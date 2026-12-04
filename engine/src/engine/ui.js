@@ -1,0 +1,102 @@
+// UI strings follow <html lang>: Korean for 'ko', English otherwise.
+const ZH = { 'loading': '載入中', 'Next': '下一步', 'Previous': '上一步', 'Fullscreen': '全螢幕', 'Autoplay': '自動播放', 'Manual': '手動', 'Sound on/off': '聲音開關', 'Sound off': '聲音關閉', 'Sound on': '聲音開啟', 'Speaker notes': '講者備註', 'Overview': '總覽', 'Help': '說明', 'Black screen': '黑屏', 'Notes': '備註', 'Notes window': '備註視窗', 'Next: ': '下一拍：', 'End': '結束', 'Advance to the next step': '前往下一步', 'All scenes': '全部場景', 'Auto': '自動', '→ · Space · click': '→ · 空白鍵 · 點擊', '🔇 Sound off': '🔇 聲音關閉', '🔊 Sound on': '🔊 聲音開啟', '🔊 Turn sound on': '🔊 開啟聲音', 'This presentation needs WebGL 2. Please open it in a recent version of Chrome, Edge, Safari or Firefox.': '這部簡報需要 WebGL 2，請用最新版的 Chrome、Edge、Safari 或 Firefox 開啟。' };
+const tr = (en, ko) => { const l = document.documentElement.lang || ''; return l.startsWith('ko') ? ko : l.startsWith('zh') ? (ZH[en] ?? en) : en; };
+// On-demand presenter UI: notes, notes window, overview grid, help, toast, sound pill, hash navigation, idle cursor.
+export function installUI(deck, scenes) {
+  const ui = document.getElementById('ui');
+  const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+  let notes = null, grid = null, help = null, win = null, t0 = 0;
+  const clock = () => { if (!t0) return '0:00'; const s = Math.floor((performance.now() - t0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const toast = (msg) => { const d = el('toast', msg); ui.append(d); setTimeout(() => (d.style.opacity = 0), 1300); setTimeout(() => d.remove(), 1800); };
+  function refresh() {
+    const i = deck.info(), S = scenes[i.index], meta = `${clock()}<br>${i.index + 1} / ${scenes.length} · ${i.beat + 1} / ${S.beats.length}`;
+    if (notes) { notes.querySelector('p').textContent = i.notes; notes.querySelector('.meta').innerHTML = meta; }
+    if (win && !win.closed) { const d = win.document; d.getElementById('n').textContent = i.notes; d.getElementById('m').innerHTML = meta; d.getElementById('s').textContent = S.title; const nx = nextNote(i); d.getElementById('x').textContent = nx ? tr('Next: ', '다음: ') + nx : ''; }
+  }
+  function nextNote(i) { const S = scenes[i.index]; if (i.beat + 1 < S.beats.length) return (S.notes || [])[i.beat + 1] || ''; const N = scenes[i.index + 1]; return N ? '[' + N.title + '] ' + ((N.notes || [])[0] || '') : ''; }
+  function hash() { const i = deck.info(); try { history.replaceState(null, '', '#' + i.scene + (i.beat ? '-' + (i.beat + 1) : '')); } catch { /* file: may refuse */ } }
+  deck.on('move', () => { if (!t0) t0 = performance.now(); refresh(); hash(); });
+  setInterval(refresh, 1000);
+  const toggleNotes = () => { if (notes) { notes.remove(); notes = null; } else { notes = el('notes', '<p></p><div class="meta"></div>'); ui.append(notes); refresh(); } };
+  const toggleGrid = () => {
+    if (grid) { grid.remove(); grid = null; return; }
+    grid = el('over');
+    scenes.forEach((s, i) => {
+      const b = document.createElement('button'); b.innerHTML = `<div class="th"></div><span>${i + 1}. ${s.title}</span>`;
+      const th = deck.R[i].thumb; const box = b.querySelector('.th'); if (th) box.style.backgroundImage = `url(${th})`; else box.classList.add('empty');
+      b.setAttribute('aria-current', String(deck.info().index === i)); b.onclick = () => { toggleGrid(); deck.jump(s.id); }; grid.append(b);
+    });
+    ui.append(grid); const c = grid.querySelector('[aria-current=true]'); c && c.focus();
+  };
+  const toggleHelp = () => {
+    if (help) { help.remove(); help = null; return; }
+    help = el('help', [[tr('Next', '다음'), tr('→ · Space · click', '→ · 스페이스 · 클릭')], [tr('Previous', '이전'), '←'], [tr('Fullscreen', '전체 화면'), 'F'], [tr('Autoplay', '자동 재생'), 'A'], [tr('Sound on/off', '소리 켜기/끄기'), 'M'], [tr('Speaker notes', '발표자 노트'), 'N'], [tr('Notes window', '새 창 노트'), 'P'], [tr('All scenes', '전체 장면'), 'O'], [tr('Black screen', '검은 화면'), '.'], [tr('Help', '도움말'), 'H · ?']].map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join(''));
+    ui.append(help);
+  };
+  const notesWindow = () => {
+    try {
+      win = open('', 'v2030-notes', 'width=960,height=640'); if (!win) throw 0;
+      win.document.title = tr('Speaker notes', '발표자 노트');
+      win.document.body.innerHTML = '<style>body{margin:0;background:#0e1118;color:#f2f4f8;font:30px/1.55 "NotoSansTC",system-ui,sans-serif;padding:44px;display:grid;gap:26px}#n{white-space:pre-line}#x{color:#8b93a3;font-size:21px;white-space:pre-line}#m,#s{color:#a4abb8;font-size:20px;font-variant-numeric:tabular-nums}</style><div id="s"></div><div id="n"></div><div id="x"></div><div id="m"></div>';
+      win.document.onkeydown = key; refresh();
+    } catch { if (!notes) toggleNotes(); }
+  };
+  function key(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key; deck.audio.unlock();
+    if (grid && k !== 'Escape' && k !== 'o' && k !== 'O') return;
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); if (!e.repeat) deck.advance(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); if (!e.repeat) deck.back(); }
+    else if (k === 'Home') deck.jump(0);
+    else if (k === 'End') deck.jump(scenes.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+    else if (k === 'a' || k === 'A') { deck.setAuto(!deck.auto); toast(deck.auto ? tr('Autoplay', '자동 재생') : tr('Manual', '수동 진행')); }
+    else if (k === 'm' || k === 'M') { deck.mute(); toast(deck.muted ? tr('Sound off', '소리 끔') : tr('Sound on', '소리 켬')); pill.update(); }
+    else if (k === 'n' || k === 'N') toggleNotes();
+    else if (k === 'p' || k === 'P') notesWindow();
+    else if (k === 'o' || k === 'O') toggleGrid();
+    else if (k === '?' || k === 'h' || k === 'H') toggleHelp();
+    else if (k === '.' || k === 'b' || k === 'B') deck.toggleBlack();
+    else if (k === 'Escape') { if (grid) toggleGrid(); if (help) toggleHelp(); }
+  }
+  addEventListener('keydown', key);
+  let idle; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2200); };
+  addEventListener('pointermove', wake); wake();
+  addEventListener('hashchange', () => { const m = /^#([a-z0-9]+)(?:-(\d+))?$/.exec(location.hash); if (!m) return; const i = deck.info(); const b = m[2] ? +m[2] - 1 : 0; if (m[1] !== i.scene || b !== i.beat) deck.jump(m[1], b); });
+  // advance cue: appears only when the current beat has finished and the deck waits for input.
+  // Dots show the position inside the scene; in autoplay a ring counts down to the automatic advance.
+  (() => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cue'; b.setAttribute('aria-label', tr('Advance to the next step', '다음으로 넘기기'));
+    const R2 = 11, C = 2 * Math.PI * R2;
+    b.innerHTML = `<span class="dots"></span><span class="lbl"></span><svg class="ring" viewBox="0 0 28 28"><circle cx="14" cy="14" r="${R2}" class="tr"/><circle cx="14" cy="14" r="${R2}" class="fg" stroke-dasharray="${C.toFixed(2)}"/></svg><i>→</i>`;
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => { e.stopPropagation(); deck.audio.unlock(); deck.advance(); });
+    ui.append(b);
+    const dots = b.querySelector('.dots'), lbl = b.querySelector('.lbl'), fg = b.querySelector('.fg');
+    let n = -1, key = '';
+    const loop = () => {
+      requestAnimationFrame(loop);
+      const c = deck.cue();
+      const on = !c.paused && !grid && !help && (c.s === 'wait' || c.s === 'end');
+      const k = [on, c.auto, c.s, c.beat, c.n].join();
+      if (k !== key) {
+        key = k; b.classList.toggle('on', on); b.classList.toggle('auto', !!c.auto); b.classList.toggle('end', c.s === 'end');
+        if (c.n !== n) { n = c.n || 0; dots.innerHTML = '<b></b>'.repeat(n); }
+        [...dots.children].forEach((d, i) => { d.className = i < c.beat ? 'done' : i === c.beat ? 'cur' : ''; });
+        lbl.textContent = c.s === 'end' ? tr('End', '끝') : c.auto ? tr('Auto', '자동') : tr('Next', '다음');
+      }
+      fg.style.strokeDashoffset = (C * (1 - (c.auto && c.s === 'wait' ? c.k : 0))).toFixed(2);
+      const nb = notes ? notes.offsetHeight + 16 + 'px' : ''; if (b.style.bottom !== nb) b.style.bottom = nb;
+    };
+    requestAnimationFrame(loop);
+  })();
+  // sound pill: visible until audio runs; dims after a while; toggles mute afterwards
+  const pill = (() => {
+    const b = document.createElement('button'); b.className = 'sound-pill'; b.type = 'button';
+    const update = () => { const run = deck.audio.running && deck.audio.running(); b.textContent = !run ? tr('🔊 Turn sound on', '🔊 소리 켜기') : deck.muted ? tr('🔇 Sound off', '🔇 소리 꺼짐') : tr('🔊 Sound on', '🔊 소리 켜짐'); };
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => { e.stopPropagation(); const run = deck.audio.running && deck.audio.running(); if (!run) deck.audio.unlock(); else deck.mute(); setTimeout(update, 120); });
+    ui.append(b); update(); setTimeout(() => b.classList.add('dim'), 5000); setInterval(update, 800);
+    return { update };
+  })();
+}

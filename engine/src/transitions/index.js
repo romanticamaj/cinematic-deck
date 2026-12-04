@@ -1,0 +1,16 @@
+// Transition registry. Interface: { dur, create(ctx) -> { start?(), render({ A, B, p, out, a, b, sa, sb, time }) } }
+import { fade } from './fade.js';
+import { dip } from './dip.js';
+import { portal } from './portal.js';
+import { cloud } from './cloud.js';
+import { thread } from './thread.js';
+import { shatter } from './shatter.js';
+import { page } from './page.js';
+import { dawn } from './dawn.js';
+import { peel } from './peel.js';
+import { flare } from './flare.js';
+import { iris } from './iris.js';
+import { wash } from './wash.js';
+
+export const TRANSITIONS = { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash };
+export { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash };

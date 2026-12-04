@@ -1,0 +1,13 @@
+{
+  "name": "from-tokens-to-agents",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "lint": "node tools/lint-deck.mjs",
+    "audit": "node tools/audit-offline.mjs engine/src deck",
+    "build": "node tools/build.mjs",
+    "verify": "node tools/verify.mjs"
+  }
+}

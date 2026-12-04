@@ -1,0 +1,252 @@
+// The film's script: one entry per scene, in play order. Edit words here; scene files only draw.
+// Rules (checked by `npm run lint`): 2–4 beats; exactly one hero beat of 9–14 s; other beats 4–7 s;
+// first beat waits 1–3 s; headlines ≤ 12 字; every source id exists in facts.js and is verified;
+// every scene opens with a learner question from questions.js.
+// headline '' = no headline on that beat. sources[i] = fact id or null. illustration[i] = label the beat 「示意」.
+
+export const SCRIPT = [
+  {
+    id: 'slide', title: '冷開場：一張普通的投影片', enterWith: 'fade', bed: 'title', heroBeat: 2,
+    question: { ref: 'Q-08', text: 'Agent 到底是什麼？跟聊天差在哪？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 3.5 }, { dur: 5, hold: 3 }],
+    headlines: ['', '每個字，都是挑出來的', '這張投影片是用接龍寫的', '從接龍，走到代理'],
+    captions: [
+      '先看一張很普通的投影片。',
+      '鏡頭拉遠：每個字出現之前，旁邊都閃過幾個沒被選上的字。',
+      '它不是想好了才寫，而是一個字一個字接出來的。',
+      '這部片，要從文字接龍一路走到會自己做事的 Agent。',
+    ],
+    notes: [
+      '開場先不解釋。大家看一張再普通不過的投影片：「什麼是 AI？」，底下三點條列。',
+      '鏡頭往後拉。你們注意看，每個字出現前，旁邊都有幾個灰色的字閃過去：那些是它考慮過、但沒選的字。',
+      '這張投影片本身就是答案：AI 不是想好一整段才寫，是一個字一個字挑出來的。這叫文字接龍，也是今天所有東西的起點。',
+      '今天這部片的路線：從接龍開始，看它怎麼長出記憶、手腳和鑰匙，最後變成會自己做事的 Agent。',
+    ],
+    sources: [null, null, null, null],
+    illustration: [false, true, false, false],
+  },
+  {
+    id: 'next', title: '文字接龍', enterWith: 'peel', bed: 'journey', heroBeat: 2,
+    question: { ref: 'Q-09', text: '比對報表為什麼漏抓、多抓？能全信嗎？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 12, hold: 3.5 }],
+    headlines: ['下一個字，看機率挑', '同一句話，換個種子', '它只會接下一個字'],
+    captions: [
+      '每個位置都有幾個候選字，柱子越高，被挑中的機會越大。',
+      '同樣的開頭再跑一次，可能接出另一句話。',
+      '步驟說得清楚的事，交給固定流程；需要判斷的事，它每次的答案都可能不同。',
+    ],
+    notes: [
+      '這是一句話正在長出來。每到一個空位，會升起幾根玻璃柱，高度就是那個字被挑中的機率。它挑一個，字落下，再往下一格。',
+      '我們把同一個開頭重跑一次。換一個隨機的種子，它可能走到另一條分支。這就是為什麼同一個問題問兩次，答案不一樣。',
+      '所以比對報表會漏抓、多抓。說得出第一步、第二步、第三步的事，做成固定流程，每次一樣；像「排班公不公平」這種判斷，它每次都可能不同，結果要你看過。',
+    ],
+    sources: [null, null, null],
+    illustration: [true, true, false],
+  },
+  {
+    id: 'stateless', title: '它沒有記憶', enterWith: 'page', bed: 'book', heroBeat: 2,
+    question: { ref: 'Q-22', text: '為什麼新開對話，它表現就不一樣？' },
+    beats: [{ dur: 5, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 10, hold: 3.5 }],
+    headlines: ['每一輪，整疊重新讀', '對話越長，紙越疊越高', '它不記得，它是重讀'],
+    captions: [
+      '你每問一句，整段對話都會被重新送上桌，從第一頁讀起。',
+      '聊得越久，每一輪要讀的紙就越多。',
+      '新開對話，桌上只剩它一開始讀到的那幾頁，所以表現會不一樣。',
+    ],
+    notes: [
+      '很多人以為 AI 記得我們剛剛聊了什麼。其實沒有。你每問一句，整疊對話紀錄被重新放上桌，它從第一頁讀到最後一頁，再接下一個字。',
+      '所以對話越長，這疊紙越高，每一輪要讀的越多。這也是為什麼聊久了會變慢、變貴。',
+      '新開一個對話，桌上只剩它最開始讀到的那幾頁，例如你的專案說明檔。表現不一樣，是因為讀到的東西不一樣。驗證結果時開新對話，就是要它用乾淨的桌面重新看。',
+    ],
+    sources: ['F-02', 'F-02', null],
+    illustration: [true, true, false],
+  },
+  {
+    id: 'truck', title: '貨車：context window', enterWith: 'shatter', bed: 'research', heroBeat: 2,
+    question: { ref: 'Q-21', text: '為什麼我用量比別人多、回覆比別人慢？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 3 }, { dur: 6, hold: 3 }, { dur: 12, hold: 4 }, { dur: 6, hold: 3 }],
+    headlines: ['一次能裝的字有上限', '快滿時，回答開始出錯', '滿了，就會忘', '重要的事，先寫進檔案'],
+    captions: [
+      '每段對話都有容量上限，像一台限載的貨車。',
+      '開到新竹快滿了，它開始答非所問。',
+      '自動壓縮時，大部分的貨被丟掉，你不知道丟了哪幾箱。',
+      '先把重點寫進檔案放在路邊倉庫，需要時再搬回車上。',
+    ],
+    notes: [
+      '把一段對話想成一台貨車，從台中開往台北，車斗能載的貨有上限。這個上限叫 context window。100 萬 token 大約是 50 萬個中文字。',
+      '每一輪都要把整車的貨重新清點一次，所以貨越多，用量越大、回得越慢。開到新竹快滿了，它開始答非所問，這就是聊久了變笨的感覺。',
+      '滿了以後它會自動 compaction：把整車貨整理一次。課堂上的例子是 99 萬壓成 20 萬，被壓掉的 79 萬就這樣忘了，而且你不知道丟的是哪些。',
+      '實戰兩招：一個任務的用量盡量控制在三成以下；重要的東西先寫成檔案，放在路邊倉庫，需要的時候再叫它讀回來。',
+    ],
+    sources: ['F-01', 'F-02', 'F-03', 'F-04'],
+    illustration: [false, false, true, false],
+  },
+  {
+    id: 'garage', title: '選大腦與成本', enterWith: 'flare', bed: 'hackathon', heroBeat: 3,
+    question: { ref: 'Q-05', text: '模型和思考強度要怎麼選？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }],
+    headlines: ['簡單的路，誰都送得到', '難的路，要換大一點的車', '想得越久，路線越好', '訂閱有上限，API 按量扣款'],
+    captions: [
+      '整理信件這種簡單的事，小模型最快、最省。',
+      '需要判斷和規劃的事，換大模型，比較不會半路出錯。',
+      '思考強度是出發前規劃路線的時間：想越久越準，也越慢、越貴。',
+      '訂閱是月費加上限，用完等重置；API 是用多少扣多少。自動化通常吃後者。',
+    ],
+    notes: [
+      '貨車開進車庫。同一批貨，三台車：機車、貨車、重型列車，就像小模型、中模型、大模型。簡單的路線，三台都送得到，機車最快也最省。整理信件用最強的模型，是殺雞用牛刀。',
+      '換一條難走的路。機車半路掉貨，列車穩穩送到。需要判斷、規劃、寫策略的事，就換大一點的模型。',
+      '思考強度是出發前花多少時間規劃路線。轉盤轉越久，地圖上的路線越好，但出發越晚、花越多。平常做事選中等，討論策略才開高。',
+      '最後是錢。訂閱像一張會用完的油卡，月費固定、有上限，用完等它重置；API 像按公升跳錢的油表，用多少扣多少。自動化、無人值守的工作，通常吃的是 API 那個錢包。',
+    ],
+    sources: [null, null, null, 'F-05'],
+    illustration: [true, true, true, false],
+  },
+  {
+    id: 'hands', title: '長出手腳：工具', enterWith: 'portal', bed: 'pivot', heroBeat: 1,
+    question: { ref: 'Q-20', text: '為什麼它只抓到摘要，讀不到全文？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 11, hold: 3.5 }, { dur: 6, hold: 3 }],
+    headlines: ['聊天：它輸出的是字', '它輸出的是指令', '先回報，再往下做'],
+    captions: [
+      '一般聊天，模型只把字印在螢幕上。',
+      'Agent 輸出的是指令：按鍵、開資料夾、操作瀏覽器。上網搜尋只拿到摘要，操作瀏覽器才帶著你的登入。',
+      '叫它先回報讀到什麼，例如「讀到 29 列」，確定工具真的有動，再往下做。',
+    ],
+    notes: [
+      '到目前為止，它只會吐字。一般聊天，字印在螢幕上就結束了，事情還是你自己做。',
+      '關鍵的一步：同樣是接龍，Agent 接出來的不是一段話，而是一個指令。鍵盤自己按下去，資料夾真的被打開。上網搜尋只是讀搜尋引擎收好的副本，所以只有摘要；操作你的瀏覽器，才帶著你的登入狀態，讀得到全文。',
+      '有了手腳，第一件事是驗證。叫它先回報讀到什麼、幾列、在第幾列，工具沒真的動，後面接出來的都是空的。',
+    ],
+    sources: [null, null, null],
+    illustration: [false, false, true],
+  },
+  {
+    id: 'bodies', title: '同一顆大腦，不同身體', enterWith: 'iris', bed: 'roadmap', heroBeat: 2,
+    question: { ref: 'Q-03', text: '電腦關掉，AI 還會繼續做事嗎？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }, { dur: 6, hold: 5 }],
+    headlines: ['Chat：你問，它答', 'Cowork：只碰你給的資料夾', '腦一樣，身體不同', '先問：它現在人在哪？'],
+    captions: [
+      '聊天視窗裡，它只能用你貼進來的東西。',
+      'Cowork 這類工作模式，在你指定的資料夾裡自己動手，動手前會先問。',
+      'Claude Code、Codex 拿到的是整台電腦；兩家出的，是同一類工具。',
+      '跑在你的電腦上，關機它就停；跑在雲端，才會繼續做。',
+    ],
+    notes: [
+      '同一顆大腦，可以裝進不同的身體。第一個身體是聊天視窗：你把資料推給它，它回你話。',
+      '第二個身體是 Cowork 這類工作模式：它只碰得到你指定的那個資料夾，自己去拉資料、做完交回來，動手前會先問你。',
+      '第三個身體是 Claude Code 或 Codex：幾乎拿到整台電腦。這兩個是兩家公司出的同一類東西，挑哪個看你訂了哪家。重點是：腦一樣，差別在身體碰得到多少。',
+      '所以「電腦關掉它還會不會做事」，要先問它現在人在哪。在你的電腦上跑，關機就停；在廠商的雲端跑，才會繼續。放上 GitHub 不會讓它自己跑，GitHub 只是同步和備份。',
+    ],
+    sources: [null, null, null, null],
+    illustration: [true, true, true, false],
+  },
+  {
+    id: 'keys', title: '四把鑰匙：權限', enterWith: 'dawn', bed: 'vision', heroBeat: 2,
+    question: { ref: 'Q-07', text: 'Connector、MCP、API Key、CLI 差在哪？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }],
+    headlines: ['先用 Connector', '不夠，再問有沒有 CLI', '鑰匙越大，責任越大'],
+    captions: [
+      '能用官方的 Connector 就先用，最省事，風險也最小。',
+      'Connector 做不到，先問這工具有沒有 CLI；沒有，才輪到 MCP。',
+      '最後一把是 API key：能做的事最多，出了事，責任也都在你身上。',
+    ],
+    notes: [
+      '一棟有很多房間的建築，你手上有四把鑰匙。第一把是 Connector：官方幫你包好的，點一下授權就能用，開的房間最少，也最安全。',
+      'Connector 做不到，先別急著裝 MCP，先問：這工具有沒有 CLI？CLI 是文字進、文字出，最適合接龍引擎。沒有 CLI，才輪到 MCP。',
+      '最後一把是 API key：幾乎每個房間都打得開。鑰匙越大，能做的事越多，出事的責任也越在你身上。能用小鑰匙，就不要拿大的。',
+    ],
+    sources: ['F-06', 'F-06', 'F-06'],
+    illustration: [false, false, false],
+  },
+  {
+    id: 'wall', title: '規定不是牆', enterWith: 'dip', bed: 'pivot', heroBeat: 1,
+    question: { ref: 'Q-06', text: '讓 AI 讀我的資料，會不會外流？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 10, hold: 4 }, { dur: 6, hold: 3.5 }],
+    headlines: ['prompt 裡的規定', '寫在 prompt 的，不是牆', '真正的牆是權限'],
+    captions: [
+      '在 prompt 裡寫「不准碰」，只是一條畫在地上的線。',
+      '它可能誤解，或被別的內容帶偏，線一下就被沖掉了。',
+      '先問它拿了哪把鑰匙。沒有登入、沒有權限，它就碰不到。',
+    ],
+    notes: [
+      '很多人的安全做法，是在 prompt 裡寫「不准碰這個資料夾」。那只是一條用粉筆畫在地上的線。',
+      '它可能誤解你的話，或讀到某份文件裡夾帶的指令，就跨過去了。寫在 prompt 裡的是約定，不是牆。',
+      '真正的牆是權限：它登入了什麼、拿了哪把鑰匙、碰得到哪些資料夾。讀信會不會外流，先問這兩件事：它人在哪、拿了什麼鑰匙。在意的資料，就不要給鑰匙，或另開帳號隔開。',
+    ],
+    sources: [null, null, null],
+    illustration: [true, true, false],
+  },
+  {
+    id: 'skill', title: 'Skill：把做對的事存成 SOP', enterWith: 'wash', bed: 'book', heroBeat: 1,
+    question: { ref: 'Q-11', text: 'Skill 是什麼？跟 Plugin 差在哪？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 11, hold: 3.5 }, { dur: 6, hold: 3.5 }],
+    headlines: ['一次成功的對話', '做對一次，存成 SOP', '打 /，叫它出來'],
+    captions: [
+      '先把一件事在對話裡做對一次。',
+      '把整個流程整理成一份 Skill：要讀什麼、怎麼做、交出什麼。',
+      '之後打斜線叫出這份 Skill，同一件事就能重跑。Plugin 則是把好幾個 Skill 包成一組。',
+    ],
+    notes: [
+      '水退去以後，地上留著一長卷對話紀錄：這是我們第一次把報表比對做對的那段對話。',
+      '把它一折再折，摺成一張小卡。這張卡就是 Skill：要讀哪些檔案、步驟是什麼、交出什麼格式。說穿了，就是給 AI 的 SOP。',
+      '之後打一個斜線，選單亮起，把卡片插進去，同一件事重跑一次就成功。Skill 是一份 SOP；Plugin 是把好幾份 SOP 和工具包在一起的一整套。',
+    ],
+    sources: [null, null, null],
+    illustration: [false, false, false],
+  },
+  {
+    id: 'plug', title: 'MCP 與 connector：接頭', enterWith: 'page', bed: 'hackathon', heroBeat: 2,
+    question: { ref: 'Q-16', text: '這個 connector 為什麼接不上？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }],
+    headlines: ['每個工具，插頭都不一樣', 'MCP：一種標準插座', 'Skill 教做法，MCP 給接觸'],
+    captions: [
+      '信箱、雲端硬碟、行事曆，各有各的接法。',
+      'MCP 是一種共同的接頭規格；Connector 是廠商幫你包好的 MCP。',
+      '接不上，多半是那一端的問題，先擱著，不必自己硬修。',
+    ],
+    notes: [
+      '卡片翻過來，背面是一排插頭針腳。每個工具的插頭形狀都不一樣：信箱一種、雲端硬碟一種、行事曆又一種。',
+      'MCP 就是一種標準插座，讓 AI 用同一種方式接上很多工具。Connector 是廠商幫你把 MCP 包好的版本，點一下授權就能用。',
+      '分清楚：Skill 教它怎麼做，MCP 讓它碰得到。一個是食譜，一個是瓦斯爐的接頭。接不上的時候，多半是那一端的 bug，先擱著，不要自己花一下午硬修。',
+    ],
+    sources: [null, null, null],
+    illustration: [true, false, false],
+  },
+  {
+    id: 'schedule', title: '記憶與排程', enterWith: 'shatter', bed: 'roadmap', heroBeat: 2,
+    question: { ref: 'Q-01', text: '我的知識庫，到底要放哪裡？' },
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }],
+    headlines: ['記憶在它的外面', 'Agent 沒有開關', '有開關的，是排程'],
+    captions: [
+      '知識庫放哪都可以：它每次需要時，從架上挑幾本搬上車。',
+      '沒有人叫它，它就不會動；關掉程式，它就停。',
+      '讓它自己定時做事的，是排程。時間到，它才開始接龍。',
+    ],
+    notes: [
+      '這是課堂上被問最多次的問題：知識庫要放哪？答案是放哪都可以。記憶不在它的腦子裡，在外面的書架上。每次要用，它從架上挑幾本搬上車，也就是放進 context。第二大腦是行銷的說法，本質就是 context。',
+      '再一個常見的誤會：Agent 要怎麼關掉？它沒有開關。沒有人觸發，它就不會接龍；把程式關掉，它就停了。',
+      '真正讓它自己動起來的，是排程。翻牌翻到早上八點，脈衝一閃，它開始做事。要它停，關掉的是排程。',
+    ],
+    sources: [null, null, null],
+    illustration: [true, false, true],
+  },
+  {
+    id: 'return', title: '收束：四個問題', enterWith: 'thread', bed: 'title', heroBeat: 1,
+    question: { ref: 'Q-44', text: '這麼多工具，我該先從哪件事開始？' },
+    beats: [{ dur: 7, delay: 1.5, hold: 3 }, { dur: 12, hold: 5 }, { dur: 6, hold: 6 }],
+    headlines: ['換工具前，先問四件事', '現在，你看得見了', '把例行公事交出去'],
+    captions: [
+      '它知道什麼、碰得到什麼、被允許做什麼、能做多久。',
+      '回到開頭那張投影片：每個字背後，都有沒被選上的字。',
+      '回頭看你花最多時間的例行公事，從那一件開始交給它。',
+    ],
+    notes: [
+      '產品名字每半年換一輪，但你只要會問四件事：它知道什麼，也就是記憶和 context；碰得到什麼，也就是手腳；被允許做什麼，也就是鑰匙；能做多久，也就是它人在哪、有沒有排程。',
+      '我們回到開場那張投影片。現在你看得見了：每個字背後，都有那些沒被選上的字。它還是同一個文字接龍，只是我們給了它記憶、手腳和鑰匙。',
+      '從哪裡開始？回頭看你每週花最多時間和錢的例行公事，從那一件開始交給它。謝謝大家。',
+    ],
+    sources: [null, null, null],
+    illustration: [false, false, false],
+  },
+];
+
+export const byId = (id) => SCRIPT.find((s) => s.id === id);

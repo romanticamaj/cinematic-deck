@@ -1,0 +1,7 @@
+fonts-src/
+deck/build/
+deck-dev-*
+node_modules/
+*.log
+engine/vendor/fonts/*.ttf
+verify-out/

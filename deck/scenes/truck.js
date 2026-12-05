@@ -16,10 +16,10 @@ const SPEED = 16, LANE = 2.6;
 export const truck = {
   id: 'truck', title: S.title, enterWith: S.enterWith, bed: S.bed, beats: S.beats, notes: S.notes,
   create(ctx) {
-    const st = stage(ctx, { sky: 'golden', fov: 34, look: { exposure: 0.95, bloom: 0.7, threshold: 1.0, contrast: 1.08, saturation: 1.02, vignette: 0.32, grain: 0.035, halation: 0.45, warm: 0.25, lift: [0.01, 0.012, 0.03] } });
+    const st = stage(ctx, { sky: 'golden', fov: 34, look: { exposure: 1.05, bloom: 0.75, threshold: 0.95, contrast: 1.14, saturation: 0.96, vignette: 0.42, grain: 0.035, halation: 0.45, warm: 0.25, lift: [0.01, 0.012, 0.03] } });
     blendSky(st.sky.U, 'golden', 'predawn', 0.38);
     const { scene, cam } = st;
-    const L = lights(scene, { sky: '#6f6fb8', ground: '#2b1d1a', sun: '#ffb27a', sunI: 2.4, hemiI: 0.55, dir: [0.35, 0.12, -0.93], fog: '#a77f88', density: 0.0085 });
+    const L = lights(scene, { sky: '#6f6fb8', ground: '#2b1d1a', sun: '#ffb27a', sunI: 2.4, hemiI: 0.22, dir: [0.35, 0.12, -0.93], fog: '#7a5a63', density: 0.011 });
     const U = L.U;
 
     // ---- road + fields (one big plane each); the road scrolls, the truck stays
@@ -111,7 +111,7 @@ export const truck = {
         void main(){ float n=vnoise(vL*7.+vR.z*30.); float th=vDie*1.15; float cut=n-1.+th; if(th>0.&&cut>0.) discard;
           vec2 e=min(vUv,1.-vUv); float frame=1.-smoothstep(.04,.09,min(e.x,e.y)); float slat=smoothstep(.45,.5,abs(fract(vUv.y*3.)-.5));
           vec3 alb=mix(vec3(.42,.3,.17),vec3(.55,.4,.22),vR.w)*(.8+.35*vnoise(vUv*vec2(2.,24.)+vR.z*9.)); alb*=1.-.35*max(frame,slat*.6);
-          vec3 c=shade(alb,normalize(vN),vW); c+=uModel*frame*.05*(1.+uWarn*2.);
+          vec3 c=shade(alb,normalize(vN),vW); c+=uModel*frame*.012*(1.+uWarn*3.);
           c+=vec3(1.,.35,.12)*uWarn*.18*frame;
           if(th>0.) c+=uModel*smoothstep(-.15,0.,cut)*3.5;
           o=vec4(fogit(c,vW),1.); }` }));
@@ -132,10 +132,10 @@ export const truck = {
 
     // ---- camera
     const cut = rig(cam, [
-      { p: [13, 2.0, -24], t: [-LANE, 2.2, -2], fov: 34 },
-      { p: [9.5, 6.2, 9], t: [-LANE, 2.6, -1], fov: 36 },
-      { p: [6.5, 13.5, 13], t: [-LANE, 2.4, 0.5], fov: 40 },
-      { p: [16, 5.5, 22], t: [-10, 3, -14], fov: 42, ease: 3 },
+      { p: [19.8, 1.9, -33.6], t: [-LANE, 2.2, -2], fov: 24 },
+      { p: [14.4, 7.7, 13.1], t: [-LANE, 2.6, -1], fov: 26 },
+      { p: [9.8, 17.5, 17.5], t: [-LANE, 2.4, 0.5], fov: 30 },
+      { p: [24.8, 6.3, 34.2], t: [-10, 3, -14], fov: 32, ease: 3 },
     ], { drift: (s, P, Tg) => { P.x += Math.sin(s.t * 0.21) * 0.6; P.y += Math.sin(s.t * 0.17) * 0.25; P.z -= Math.min(s.t, 40) * 0.05; const sh = cU.uShake.value; P.x += Math.sin(s.t * 23) * 0.04 * sh; P.y += Math.sin(s.t * 29) * 0.04 * sh; } });
 
     // ---- overlay: capacity gauge (top right) + compaction readout

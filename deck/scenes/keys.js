@@ -28,7 +28,7 @@ export const keys = {
     const look = { exposure: 1.0, bloom: 0.7, threshold: 0.95, contrast: 1.08, saturation: 1.0, vignette: 0.36, grain: 0.03, halation: 0.35, warm: 0, lift: [0.005, 0.012, 0.03] };
     const st = stage(ctx, { sky: 'night', fov: 34, look: { ...look } });
     const { scene, cam } = st;
-    const L = lights(scene, { sky: '#5068b0', ground: '#0b0c12', sun: '#9db4ff', sunI: 0.5, hemiI: 0.45, dir: [0.45, 0.6, 0.65], fog: '#0b1a33', density: 0.012 });
+    const L = lights(scene, { sky: '#5068b0', ground: '#0b0c12', sun: '#9db4ff', sunI: 0.75, hemiI: 0.26, dir: [0.85, 0.3, 0.42], fog: '#0b1a33', density: 0.012 });
     const U = L.U;
     const SK = st.sky.U; const skyNight = { z: SK.uZen.value.clone(), m: SK.uMid.value.clone(), h: SK.uHor.value.clone() };
     const BP = V('#0c2549'), BP2 = V('#081a36');

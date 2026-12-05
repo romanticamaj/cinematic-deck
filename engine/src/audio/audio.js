@@ -256,6 +256,7 @@ function transitionSound(E, name, dur, voices) {
   switch (name) {
     case 'fade': E.hit('air', t, { gain: 0.1, lp: 1500, ...tr }); break;
     case 'dip': temp('warm', hz(1, 0.25), { lp: 400 }, 0.5, 0.35, [200, 500, 200]); E.hit('sub', t + d * 0.25, { gain: 0.4, ...tr }); break;
+    case 'blackout': temp('warm', hz(1, 0.25), { lp: 300 }, 0.35, 0.22, [180, 320, 120]); E.hit('sub', t + d * 0.5, { gain: 0.3, ...tr }); break;
     case 'portal': E.hit('whoosh', t, { gain: 0.5, ...tr, hall: 0.2 }); E.hit('sub', t + d * 0.2, { gain: 0.35, ...tr }); E.hit('rise', t + d * 0.5, { gain: 0.25, ...tr, hall: 0.3 }); break;
     case 'cloud': temp('wind', 1, { lp: 600, q: 0.8 }, 0.5, 0.5, [400, 2400, 600]); E.hit('air', t + d * 0.2, { gain: 0.25, ...tr }); break;
     case 'thread': E.hit('riser', t, { gain: 0.45, ...tr, hall: 0.35 }); for (let i = 0; i < 4; i++) E.hit('spark', t + d * (0.25 + i * 0.15), { gain: 0.18, pan: (i % 2 ? 0.4 : -0.4), ...tr }); E.hit('chime', t + d * 0.85, { gain: 0.25, ...tr, hall: 0.4 }); break;
@@ -365,4 +366,4 @@ export function createAudio(opts = {}) {
 }
 
 export const SCENE_BEDS = Object.keys(BEDS);
-export const TRANSITION_SOUNDS = ['fade', 'dip', 'portal', 'cloud', 'thread', 'shatter', 'page', 'dawn', 'peel', 'flare', 'iris', 'wash'];
+export const TRANSITION_SOUNDS = ['fade', 'dip', 'portal', 'cloud', 'thread', 'shatter', 'page', 'dawn', 'peel', 'flare', 'iris', 'wash', 'blackout'];

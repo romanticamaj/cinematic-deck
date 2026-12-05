@@ -11,6 +11,7 @@ import { peel } from './peel.js';
 import { flare } from './flare.js';
 import { iris } from './iris.js';
 import { wash } from './wash.js';
+import { blackout } from './blackout.js';
 
-export const TRANSITIONS = { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash };
-export { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash };
+export const TRANSITIONS = { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash, blackout };
+export { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash, blackout };

@@ -26,7 +26,7 @@ export const SCRIPT = [
     illustration: [false, true, false, false],
   },
   {
-    id: 'next', title: '文字接龍', enterWith: 'peel', bed: 'journey', heroBeat: 2,
+    id: 'next', title: '文字接龍', enterWith: 'blackout', bed: 'journey', heroBeat: 2,
     question: { ref: 'Q-09', text: '比對報表為什麼漏抓、多抓？能全信嗎？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 12, hold: 3.5 }],
     headlines: ['下一個字，看機率挑', '同一句話，換個種子', '它只會接下一個字'],
@@ -44,7 +44,7 @@ export const SCRIPT = [
     illustration: [true, true, false],
   },
   {
-    id: 'stateless', title: '它沒有記憶', enterWith: 'page', bed: 'book', heroBeat: 2,
+    id: 'stateless', title: '它沒有記憶', enterWith: 'blackout', bed: 'book', heroBeat: 2,
     question: { ref: 'Q-22', text: '為什麼新開對話，它表現就不一樣？' },
     beats: [{ dur: 5, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 10, hold: 3.5 }],
     headlines: ['每一輪，整疊重新讀', '對話越長，紙越疊越高', '它不記得，它是重讀'],
@@ -62,7 +62,7 @@ export const SCRIPT = [
     illustration: [true, true, false],
   },
   {
-    id: 'truck', title: '貨車：context window', enterWith: 'shatter', bed: 'research', heroBeat: 2,
+    id: 'truck', title: '貨車：context window', enterWith: 'blackout', bed: 'research', heroBeat: 2,
     question: { ref: 'Q-21', text: '為什麼我用量比別人多、回覆比別人慢？' },
     beats: [{ dur: 6, delay: 1.5, hold: 3 }, { dur: 6, hold: 3 }, { dur: 12, hold: 4 }, { dur: 6, hold: 3 }],
     headlines: ['一次能裝的字有上限', '快滿時，回答開始出錯', '滿了，就會忘', '重要的事，先寫進檔案'],
@@ -82,7 +82,7 @@ export const SCRIPT = [
     illustration: [false, false, true, false],
   },
   {
-    id: 'garage', title: '選大腦與成本', enterWith: 'flare', bed: 'hackathon', heroBeat: 3,
+    id: 'garage', title: '選大腦與成本', enterWith: 'dip', bed: 'hackathon', heroBeat: 3,
     question: { ref: 'Q-05', text: '模型和思考強度要怎麼選？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }],
     headlines: ['簡單的路，誰都送得到', '難的路，要換大一點的車', '想得越久，路線越好', '訂閱有上限，API 按量扣款'],
@@ -102,7 +102,7 @@ export const SCRIPT = [
     illustration: [true, true, true, false],
   },
   {
-    id: 'hands', title: '長出手腳：工具', enterWith: 'portal', bed: 'pivot', heroBeat: 1,
+    id: 'hands', title: '長出手腳：工具', enterWith: 'blackout', bed: 'pivot', heroBeat: 1,
     question: { ref: 'Q-20', text: '為什麼它只抓到摘要，讀不到全文？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 11, hold: 3.5 }, { dur: 6, hold: 3 }],
     headlines: ['聊天：它輸出的是字', '它輸出的是指令', '先回報，再往下做'],
@@ -120,7 +120,7 @@ export const SCRIPT = [
     illustration: [false, false, true],
   },
   {
-    id: 'bodies', title: '同一顆大腦，不同身體', enterWith: 'iris', bed: 'roadmap', heroBeat: 2,
+    id: 'bodies', title: '同一顆大腦，不同身體', enterWith: 'blackout', bed: 'roadmap', heroBeat: 2,
     question: { ref: 'Q-03', text: '電腦關掉，AI 還會繼續做事嗎？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }, { dur: 6, hold: 5 }],
     headlines: ['Chat：你問，它答', 'Cowork：只碰你給的資料夾', '腦一樣，身體不同', '先問：它現在人在哪？'],
@@ -140,7 +140,7 @@ export const SCRIPT = [
     illustration: [true, true, true, false],
   },
   {
-    id: 'keys', title: '四把鑰匙：權限', enterWith: 'dawn', bed: 'vision', heroBeat: 2,
+    id: 'keys', title: '四把鑰匙：權限', enterWith: 'dip', bed: 'vision', heroBeat: 2,
     question: { ref: 'Q-07', text: 'Connector、MCP、API Key、CLI 差在哪？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }],
     headlines: ['先用 Connector', '不夠，再問有沒有 CLI', '鑰匙越大，責任越大'],
@@ -158,7 +158,7 @@ export const SCRIPT = [
     illustration: [false, false, false],
   },
   {
-    id: 'wall', title: '規定不是牆', enterWith: 'dip', bed: 'pivot', heroBeat: 1,
+    id: 'wall', title: '規定不是牆', enterWith: 'blackout', bed: 'pivot', heroBeat: 1,
     question: { ref: 'Q-06', text: '讓 AI 讀我的資料，會不會外流？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 10, hold: 4 }, { dur: 6, hold: 3.5 }],
     headlines: ['prompt 裡的規定', '寫在 prompt 的，不是牆', '真正的牆是權限'],
@@ -176,7 +176,7 @@ export const SCRIPT = [
     illustration: [true, true, false],
   },
   {
-    id: 'skill', title: 'Skill：把做對的事存成 SOP', enterWith: 'wash', bed: 'book', heroBeat: 1,
+    id: 'skill', title: 'Skill：把做對的事存成 SOP', enterWith: 'fade', bed: 'book', heroBeat: 1,
     question: { ref: 'Q-11', text: 'Skill 是什麼？跟 Plugin 差在哪？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 11, hold: 3.5 }, { dur: 6, hold: 3.5 }],
     headlines: ['一次成功的對話', '做對一次，存成 SOP', '打 /，叫它出來'],
@@ -194,7 +194,7 @@ export const SCRIPT = [
     illustration: [false, false, false],
   },
   {
-    id: 'plug', title: 'MCP 與 connector：接頭', enterWith: 'page', bed: 'hackathon', heroBeat: 2,
+    id: 'plug', title: 'MCP 與 connector：接頭', enterWith: 'blackout', bed: 'hackathon', heroBeat: 2,
     question: { ref: 'Q-16', text: '這個 connector 為什麼接不上？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }],
     headlines: ['每個工具，插頭都不一樣', 'MCP：一種標準插座', 'Skill 教做法，MCP 給接觸'],
@@ -212,7 +212,7 @@ export const SCRIPT = [
     illustration: [true, false, false],
   },
   {
-    id: 'schedule', title: '記憶與排程', enterWith: 'shatter', bed: 'roadmap', heroBeat: 2,
+    id: 'schedule', title: '記憶與排程', enterWith: 'dip', bed: 'roadmap', heroBeat: 2,
     question: { ref: 'Q-01', text: '我的知識庫，到底要放哪裡？' },
     beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 6, hold: 2.5 }, { dur: 11, hold: 4 }],
     headlines: ['記憶在它的外面', 'Agent 沒有開關', '有開關的，是排程'],

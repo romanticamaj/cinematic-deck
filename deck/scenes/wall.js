@@ -25,7 +25,7 @@ export const wall = {
     blendSky(st.sky.U, 'predawn', 'dawn', 0.22);
     st.sky.U.uStars.value = 0.25;
     const { scene, cam } = st;
-    const L = lights(scene, { sky: '#6d83c9', ground: '#10131c', sun: '#b9c6ff', sunI: 0.35, hemiI: 0.55, dir: [-0.5, 0.35, -0.8], fog: '#26305a', density: 0.03 });
+    const L = lights(scene, { sky: '#6d83c9', ground: '#10131c', sun: '#b9c6ff', sunI: 0.45, hemiI: 0.32, dir: [-0.5, 0.35, -0.8], fog: '#26305a', density: 0.03 });
     const U = L.U;
 
     // chalk lettering: drawn once into a canvas with the deck's own font, sampled by the floor shader

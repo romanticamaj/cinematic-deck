@@ -7,7 +7,7 @@ export const dip = {
   create({ gfx }) {
     const mA = mipSlot(gfx, 0), mB = mipSlot(gfx, 1);
     const P = gfx.pass(COLOR + NOISE + `uniform sampler2D mA,mB; uniform float p,uAsp;
-      vec3 night(vec2 d,float r){ vec3 c=mix(vec3(.0105,.0135,.032),vec3(.0022,.0028,.0075),ss(0.,1.15,r)); c+=vec3(.010,.016,.040)*exp(-r*r*3.)*sin(3.14159*p); return c; }
+      vec3 night(vec2 d,float r){ vec3 c=mix(vec3(.0016,.0016,.0022),vec3(.0,.0,.0),ss(0.,1.15,r)); return c; }
       void main(){ vec2 d=(vUv-.5)*vec2(uAsp,1.); float r=length(d*vec2(.86,1.));
         float a=ss(0.,.56,p), b=ss(.44,1.,p);
         vec3 c=night(d,r);

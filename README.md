@@ -50,6 +50,7 @@
 - 全片的台詞、字幕、講者備註都在 [`deck/script.js`](deck/script.js)，改字只改這一個檔。
 - 畫面上出現的每個數字或事實，都指向 [`deck/facts.js`](deck/facts.js) 的出處（[garyhsieh.com](https://www.garyhsieh.com) 部落格與 AI 概念實驗室）。
 - 角色 Gary 與 Angela 的紙紮造型由 Codex 生成（`art-src/cast/`），`python -I tools/keyart.py art-src/cast/*.png` 去背後嵌入。
+- 藍鵲是程式生成的參數化模型（`deck/scenes/lib/paper.js` 的 `MAGPIE`）：比例、配色、羽片數、尾羽長度、燈籠腹的亮度都是一個數字，`magpie(W, { tail: { len: 1.8 } })` 就能改。外形以 Codex 畫的設定圖（`art-src/bird2/magpie_sheet.png`）為參考，逐輪「找出五個最大差異 → 修 → 重拍」對齊；`deck-dev-bird/` 是只有鳥的實驗台（含拆層除錯視角）。
 - `npm run lint` 檢查每一場的節奏和字數規則；`npm test` 跑單元測試。
 
 ## 自己建置

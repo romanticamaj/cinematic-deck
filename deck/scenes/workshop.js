@@ -62,7 +62,7 @@ export const workshop = {
     // ---- the magpie on the desk, facing Gary (−x)
     const bird = magpie(W, { scale: 0.62 }); const BP = new THREE.Vector3(0.95, 1.13, -0.05); bird.group.position.copy(BP); bird.group.rotation.y = Math.PI; scene.add(bird.group);
     { const bb = blob(0.35, 0.5); bb.position.set(BP.x, 0.985, BP.z); scene.add(bb); }
-    // the eye we end on (world): rotated local eye (0.41,0.16,-0.125)*s
+    // the eye we end on (world) — a first guess; refined every frame from bird.eyeWorld() after posing
     const EYE = new THREE.Vector3(BP.x - 0.41 * 0.62, BP.y + 0.16 * 0.62, BP.z + 0.125 * 0.62);
 
     // ---- written slips that become feathers (b1): fly from all around into the bird
@@ -86,12 +86,14 @@ export const workshop = {
     const title = st.ov.add(ctx.text('一隻紙做的鳥', { x: 960, y: 250, size: 84, weight: 600, font: 'serif', color: PAPER, align: 'center', valign: 'middle', tracking: 0.3, order: 22, shadow: 0.2 }));
     const sub = st.ov.add(ctx.text('從 文 字 接 龍 ， 到 會 做 事 的 代 理', { x: 960, y: 336, size: 24, weight: 400, font: 'serif', color: PAPER, align: 'center', valign: 'middle', tracking: 0.2, order: 22, shadow: 0 }));
 
-    const cut = rig(cam, [
+    const KEYS = [
       { p: [0.4, 3.0, 19], t: [0.2, 1.8, -1], fov: 30 },
       { p: [1.9, 1.95, 4.6], t: [0.2, 1.25, -0.4], fov: 30 },
       { p: [0.55, 1.6, 2.9], t: [0.55, 1.45, -0.2], fov: 30 },
       { p: [EYE.x + 0.05, EYE.y + 0.03, EYE.z + 0.95], t: [EYE.x, EYE.y, EYE.z], fov: 22, ease: 3.5 },
-    ], { drift: (s, P) => { P.z -= s.k(0, 0, 9, E.io2) * 5.5 * (1 - s.k(1, 0, 2.4)); P.x += Math.sin(s.t * 0.13) * 0.06; P.y += Math.sin(s.t * 0.17) * 0.03; } });
+    ];
+    const EV = new THREE.Vector3();
+    const cut = rig(cam, KEYS, { drift: (s, P) => { P.z -= s.k(0, 0, 9, E.io2) * 5.5 * (1 - s.k(1, 0, 2.4)); P.x += Math.sin(s.t * 0.13) * 0.06; P.y += Math.sin(s.t * 0.17) * 0.03; } });
     const sh = shell(ctx, st, 'workshop', { headAt: null });
 
     return {
@@ -111,6 +113,8 @@ export const workshop = {
         bird.group.scale.setScalar(0.62 * lerp(0.9, 1, body)); bird.group.visible = s.p[1] > 0 || s.n === 1;
         bird.pose(s.t, { flap: s.k(2, 0.3, 1.0) * (1 - s.k(2, 1.4, 2.6)) * 0.6, glow: lerp(0.08, 1, lit), fold: 1 - s.k(2, 0.3, 1.0) * (1 - s.k(2, 1.6, 2.6)) });
         bird.body.rotation.z = 0.12 * s.k(3, 0, 1.5, E.io2);
+        // the closing shot frames the bird's actual eye (it moves with posture and the idle head turn) → centred for the match cut
+        bird.eyeWorld(0, EV); KEYS[3].p = [EV.x + 0.05, EV.y + 0.03, EV.z + 0.95]; KEYS[3].t = [EV.x, EV.y, EV.z]; cut(s); W.tick(s, cam);
         // speech chunks (b2 HERO): each chunk's candidates flicker, then the pick lands and the others fall away
         words.forEach((w) => { const a = 1.8 + w.i * 0.95; const pick = s.k(2, a + 0.45, a + 0.75, E.out3), cand = s.k(2, a, a + 0.25, E.lin) * (1 - pick);
           const out = 1 - s.k(3, 0, 1.0, E.lin);

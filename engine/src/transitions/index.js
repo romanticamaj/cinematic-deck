@@ -12,6 +12,11 @@ import { flare } from './flare.js';
 import { iris } from './iris.js';
 import { wash } from './wash.js';
 import { blackout } from './blackout.js';
+import { match } from './match.js';
+import { wipe } from './wipe.js';
+import { mist } from './mist.js';
+import { tilt } from './tilt.js';
+import { dissolve } from './dissolve.js';
 
-export const TRANSITIONS = { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash, blackout };
-export { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash, blackout };
+export const TRANSITIONS = { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash, blackout, match, wipe, mist, tilt, dissolve };
+export { fade, dip, portal, cloud, thread, shatter, page, dawn, peel, flare, iris, wash, blackout, match, wipe, mist, tilt, dissolve };

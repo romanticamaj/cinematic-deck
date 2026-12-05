@@ -1,0 +1,414 @@
+Reading additional input from stdin...
+OpenAI Codex v0.169.0
+--------
+workdir: D:\garysrc\from-tokens-to-agents
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: medium
+reasoning summaries: detailed
+session id: 01a24702-cea3-7d01-a92a-1c65e65439eb
+--------
+user
+You are a film director + an AI-literacy teacher reviewing the story design in story/STORY.md for a short animated film (procedural 3D, papercraft 紙紮 style, Traditional Chinese) that teaches non-technical office workers: LLM basics → tool use → connector/MCP → permissions → Chat vs Cowork vs Code → agent → skills/memory/schedule → multi-agent. Read story/STORY.md. Critique in ≤500 words, in Chinese: (1) any teaching claim that is wrong or misleading (be precise: e.g. MCP vs connector, Cowork behaviour, Code, compaction, scheduling, multi-agent cost); (2) where the story breaks the audience's ability to identify with Gary, or where a metaphor confuses the lesson; (3) any scene whose transition/cut is weak, with a better director's technique; (4) missing curriculum pieces that MUST be added (max 2), with where to put them. Be concrete. Do not edit files.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\gary.hsieh\.codex\config.toml): `computer_use.windows.always_allowed_app_ids` is ignored.
+warning: Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.
+  user (C:\Users\gary.hsieh\.codex\config.toml): `computer_use.windows.always_allowed_app_ids` is ignored.
+hook: SessionStart
+hook: SessionStart Completed
+codex
+我會先讀故事稿，從教學準確性、Gary 的代入感與場景轉場三方面檢視；涉及產品行為的說法會查官方資料核對。
+exec
+"C:\\Users\\gary.hsieh\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command 'Get-Content story/STORY.md; rg -n "from-tokens|STORY.md" C:/Users/gary.hsieh/.codex/memories/MEMORY.md' in D:\garysrc\from-tokens-to-agents
+ exited 1 in 77ms:
+# ???餌???曈乓?敺樴隞??嚗?鈭?嚗?
+> A continuous short film, not a deck of questions. One protagonist, one companion, two days across Taiwan's
+> landscapes, eleven scenes that cut into each other. Every scene has ONE core idea; story, picture and lesson
+> all serve that idea.
+
+## 0. Premise
+
+**Gary** is a ??閫?牧??who also runs a small bird-survey project for a national park. Volunteers send him
+photos, spreadsheets, field notes and emails; a quarterly report ???野憿迤?晞?is due. He is every learner in
+the room: competent, busy, drowning in paperwork, curious about AI but not technical.
+
+Late one night in his bamboo workshop he finishes a **蝝揹 Taiwan blue magpie (?啁?結)** ??a bamboo-strip
+skeleton covered in translucent blue paper, built from slips of written words. When the last slip goes in, the
+lantern inside lights and the bird opens its eyes. It can talk. That is all it can do ??at first.
+
+Over two days Gary takes the bird with him across Taiwan, and the bird grows: words ??memory on paper ??hands ??plugs ??keys ??bodies ??a goal ??a habit ??a flock. The audience learns AI the way Gary does: by needing it.
+
+**Why 蝝揹:** a 蝝揹 figure has a form but no life of its own ??it is animated by what you put into it. That is the
+honest picture of an LLM: shaped from enormous amounts of human writing, lit from inside, fragile, powerful when
+given hands. Tone is warm and handmade (lantern glow, bamboo, gold-foil trim), never funerary.
+
+**Look:** every world is a lit paper diorama ??layered cut-paper mountains with fog between layers, bamboo
+skeletons visible through backlit tissue paper, gold-foil edges catching light, paper grain everywhere, one
+motivated key light per scene (lantern, sun, moon). Gary is a paper standee (flat, with thickness and a white
+cut edge), animated by sway/tilt/slide like a paper theatre puppet.
+
+**Colour rule:** warm (lantern amber, paper cream) = Gary, people, files; blue/cyan (the magpie's glow) = the
+model; grey = words not chosen; red-gold = permission/keys/risk.
+
+## 1. Structure ??two days, two acts
+
+| Act | Day | Arc |
+|---|---|---|
+| 銝???芣?隤芾店 | Day 1, night ??night | What the bird *is*, and what it needs to touch the world |
+| 鈭????? | Day 2, dawn ??night | Giving it a goal, a habit, a team ??and knowing when to trust it |
+
+## 2. Scenes
+
+Each: place/time super (shown in the top letterbox bar) 繚 **core idea** 繚 story 繚 picture per beat 繚 lesson
+headline per beat 繚 cut into the next scene.
+
+### S1 蝝??野 ?????餌姘撅梁姘?瘛勗?
+**Core idea: 摰?典之??摮?箔??摮???*
+- b0 Establishing: bamboo forest at night, fireflies, one lit workshop. Push in. Gary at a desk buried in paper.
+- b1 Gary finishes the bamboo skeleton of the magpie; thousands of written paper slips (books, web pages,
+  conversations) swirl in and become its feathers. *Headline: ??冽?摮??*
+- b2 HERO The lantern inside lights; the bird opens its eyes and speaks ??a sentence assembles word by word, each
+  word chosen from grey candidates that flutter and fall. *Headline: ??隤芾店嚗?甈∩???*
+- **Cut ??* match cut: the bird's round gold-ringed eye ??the rising sun (graphic match).
+
+### S2 銝??? ???唳?餅?銝酉?啜皜
+**Core idea: 摰????航??銝????銝?亥?鈭祕??*
+- b0 Dawn over rice paddies (paper terraces, egrets). Gary asks the bird about today's birds.
+- b1 Each word of the answer flies out as a paper egret; behind each, ghost candidates with different heights
+  (probabilities). *Headline: 銝???嚗?璈?*
+- b2 HERO It says, fluently and confidently, ???Ｙ曋箔??券?控??wrong. The slip is the right shape, wrong
+  content. Gary frowns. *Headline: 隤芸???銝??潸牧敺?*
+- **Cut ??* match on action: the paper slips fall into an irrigation channel and become paper boats.
+
+### S3 瘥活?賡?霈 ???儔?餃?漯?銝?
+**Core idea: 摰????塚?瘥?頛芣??湔?撠店??銝甈∴??寡?敺?????*
+- b0 A paper boat on a clear river; the boat is the conversation; each turn adds a sheet to the boat.
+- b1 Every turn, the bird re-reads the whole stack from the bottom (pages flip in order).
+  *Headline: 瘥?頛迎?敺??* (F-02)
+- b2 HERO The boat fills; it rides low; pages fall overboard in a squeeze (compaction) ??and the bird doesn't know
+  which ones. *Headline: 頛遛鈭?撠望?敹? (F-03, F-01)
+- b3 Gary writes the important things in a waterproof notebook kept on shore ??a file. Next boat reads it first.
+  *Headline: ????嚗神??獢? (F-04)
+- **Cut ??* camera tilts up the river into a misty waterfall and through the mist into the forest (invisible cut).
+
+### S4 蝯衣?銝?? ???儔?駁?控瑼?甇??
+**Core idea: 璅∪??芣?撖怠?嚗極?瑟?摮???雿???蝯?撣嗅?靘?*
+- b0 Giant paper cypress forest, god-rays. Gary needs the volunteers' spreadsheet; the bird can only *describe*
+  opening it.  *Headline: ?予嚗?頛詨?摮?
+- b1 HERO Gary gives it hands: the bird writes an instruction slip; a little paper hand-car (the tool) carries the
+  slip to a file cabinet in a hollow tree, opens it, carries back a result slip ????29 ??
+  *Headline: 撌亙嚗?摮???雿?
+- b2 Gary asks it to report what it read before going on. *Headline: ???梧???銝?*
+- **Cut ??* cut on action: the hand-car rolls onto real rails.
+
+### S5 ?仿 ???輸?撅望??萸??
+**Core idea: 瘥??閬???哨?MCP ?臬???潘?connector ?臬鈭箏鼠雿憟賜?蝺?*
+- b0 Paper stations along a mountain railway: 靽∠拳?蝡舐′蝣?鈭? ??each with a different track gauge; the
+  hand-car can't run on them. *Headline: 瘥極?瘀??仿?賭?銝璅?
+- b1 A standard gauge is laid between all stations (MCP). *Headline: MCP嚗?蝔格?皞??
+- b2 HERO A ready-made line already built by the station owner (connector) ??Gary just switches it on; when a line
+  doesn't connect, he checks the plug, not the bird. *Headline: Connector嚗鼠雿憟賜?蝺? (F-06)
+- **Cut ??* the train enters a tunnel ??black ??exits into a gorge (tunnel cut).
+
+### S6 ?啣? ???梯?餃云擳舫撜質健?暺?
+**Core idea: 甈?瘙箏?摰１敺隞暻潘?撖怠 prompt ??摰??舐???*
+- b0 Marble gorge, a red bridge, a gate. The bird stops at a painted line on the path: ???脯?written on paper
+  ??and steps over it. *Headline: Prompt 鋆∠?閬?銝??
+- b1 Gary holds a ring of four keys (Connector ??CLI ??MCP ??API key), each heavier and redder.
+  *Headline: ???啣?嚗?靘??? (F-06)
+- b2 HERO The real wall rises ??a locked gate (permission). Only the key you hand over opens it; the API key opens
+  everything, and the responsibility is yours. *Headline: ?啣?頞之嚗痊隞餉?憭?
+- **Cut ??* J-cut: temple bells of a village start before the cut; the key turns ??a paper house door opens.
+
+### S7 銝?撅???摰?餃控?單??賬憭?**Core idea: ??憿之?佗?銝?頨恍?嚗hat ?芾隤芥owork ??蝯衣?鞈?憭整ode ?其???虫?????*
+- b0 Three 蝝揹??(paper houses) glowing in a row. The same bird visits each.
+- b1 Pavilion (Chat): it can only talk to you through a window. *Headline: Chat嚗?????*
+- b2 Workshop (Cowork): you hand it one folder; it works inside, asks before acting. *Headline: Cowork嚗蝣唬?蝯衣?鞈?憭?
+- b3 HERO Forge (Code): it works at a terminal on your computer, running commands; lights go out ??the house
+  goes dark ??work stops (it lives where your computer lives). *Headline: ?虫?璅??頨恍?銝?*
+- **Cut ??* act break. Long hold on the dark village ??black ???洵鈭予????dawn.
+
+### S8 鈭斤策???璅????啣??颱??⊥?皝暺?
+**Core idea: Agent 嚗??格? 嚗?撌亙 嚗?餈游?嚗?蝯衣?暺??撌望頝荔????靘?雿?*
+- b0 Black-faced spoonbills in a lagoon at dawn. Gary gives the bird a goal, not steps: ???梯矽?伐?撖急?摮??阮??
+  *Headline: 蝯衣?蝯?嚗?蝯行郊撽?
+- b1 HERO The loop, drawn as the bird's flight path circling the lagoon: 閬? ???典極????瑼Ｘ蝯? ??隤踵 ????.
+  Each lap a page of the draft appears. *Headline: ?喋???????
+- b2 Before sending the report email it stops and turns back to Gary with the draft (amber permission ask).
+  *Headline: ????嚗?????*
+- **Cut ??* foreground wipe: a flock of spoonbills crosses the frame.
+
+### S9 摮? SOP ???啣??餃??銝?
+**Core idea: ??銝甈∴?摮絲靘?Skill嚗?閮?函?憭嚗?獢?嚗?蝔???????*
+- b0 Terraced tea rows; the successful run is rolled into a scroll and tied (Skill). *Headline: ??銝甈∴?摮? SOP*
+- b1 The scroll goes into a cabinet in the tea house ??memory outside the bird. *Headline: 閮?函?????
+- b2 HERO A paper clock: every Monday 08:00 the bird wakes, reads the scroll, does the work, leaves the draft on
+  Gary's desk. *Headline: ????嚗??*
+- **Cut ??* graphic match: the unrolled scroll's edge becomes a mountain ridge line.
+
+### S10 銝蝢日野 ?????餃?甇∪控???
+**Core idea: 憭?agent ?極?賣敹恬?雿??犖?晷???氬???銋?梢??*
+- b0 High ridges, sea of clouds. The work is big: thousands of photos.
+- b1 HERO A lead magpie splits the job: three birds fly off (颲刻??抒? / ?渡?銵冽 / 撖怠?蝔?, return with pages;
+  the lead merges. *Headline: ?極嚗?敶*
+- b2 A fourth bird checks the merged report and sends one section back. *Headline: 閬?鈭箸???
+- b3 Each bird glows a little ??every bird spends tokens. *Headline: 曈亥?憭?頞??
+- **Cut ??* match: the birds' inner glow ??lanterns rising at night.
+
+### S11 憭拍? ???啣??餃像皞芥憭???暺?
+**Core idea: ?極?瑚??????辣鈭?*
+- b0 Sky lanterns; Gary writes on one, the bird beside him.
+- b1 HERO Four lines on four lanterns: ???暻潘?蝣啣??唬?暻潘?鋡怠?閮勗?隞暻潘??賢?憭?嚗?They rise.
+  *Headline: ?極?瑕?嚗???隞嗡?*
+- b2 Dawn. Bookend: the bamboo workshop from S1, desk now clear, report done, the bird asleep on the lamp.
+  *Headline: 雿??臭誑????
+- End.
+
+## 3. Editing grammar (why it flows)
+
+- **Continuity of motif:** the bird is in every scene; its blue glow is the "model" colour throughout.
+- **Every cut is motivated:** graphic match (eye?un, scroll?idge, glow?antern), match on action (slips?oats,
+  hand-car?ails), invisible cut (mist), tunnel cut, J-cut (bells), foreground wipe (flock). No slide transitions.
+- **Time moves forward:** night ??dawn ??morning ??noon ??afternoon ??dusk ??night | dawn ??morning ??afternoon ??  night ??dawn. Light alone tells you where you are in the story.
+- **Story first, lesson second:** narration subtitles carry the story (bottom bar); one headline per beat carries
+  the lesson (picture). Location/time super replaces question numbers (top bar).
+- **Bookends:** opens and closes in the same bamboo workshop.
+
+exec
+"C:\\Users\\gary.hsieh\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command 'Get-Content C:/Users/gary.hsieh/.codex/skills/.system/openai-docs/SKILL.md' in D:\garysrc\from-tokens-to-agents
+ succeeded in 207ms:
+---
+name: openai-docs
+description: API first-timers, Codex/Work Q&A. If the user already has an OpenAI API integration, skip this skill for API questions and use the developer docs. Read this skill before answering how Codex or ChatGPT Work behaves, where to find a feature, or how to configure or troubleshoot this app or coding agent. This includes conversation history, model and cache behavior, instruction precedence, permissions, and tool availability. Use for API onboarding only when the user is connecting to the OpenAI API for the first time. Skip action requests, such as scheduling an automation, and tasks fully answered by supplied text or data.
+---
+
+# Codex and ChatGPT Work
+
+Use this skill for Codex and ChatGPT Work capabilities and behavior, first OpenAI API integrations, and OpenAI API model migrations when the user explicitly invokes `$openai-docs`. For other requests, continue with the user's task and consult the relevant official documentation when needed.
+
+Identify the product and surface the user means. If they ask what you can do in this chat, check the tools and settings available here before making a claim about their access.
+
+For broad questions about Codex setup or team customization, first read [Codex self-knowledge](references/codex-self-knowledge.md) for guidance on choosing and combining configuration options.
+
+For other questions about product behavior, look up the current Codex guide at developers.openai.com/codex or the ChatGPT Work guide at learn.chatgpt.com. Open the page for the surface the user is asking about.
+
+For a recent change, or when a source explains only the underlying mechanism, find the feature by name in the [ChatGPT and Codex changelog](https://learn.chatgpt.com/docs/changelog). Use the entry for the relevant surface and version. For Codex client behavior, follow the linked change or tests to verify what the client actually does. Cite what establishes the answer and say which details remain uncertain.
+
+For a first OpenAI API integration, start with the [developer quickstart](https://developers.openai.com/api/docs/quickstart) and follow the guide for the user? task. Suggest the OpenAI Developers plugin for deeper implementation help.
+
+When the user explicitly invokes `$openai-docs` for an OpenAI API model migration, use the official migration guide for the requested target. For GPT-6 models, start with the [migration quickstart](https://developers.openai.com/api/docs/guides/latest-model#migration-quickstart). Inspect the existing request and prompt, verify compatibility for changed parameters, and preserve supported behavior and the user's chosen target model.
+
+**Reading encoding**
+codex
+我會用 openai-docs 技能核對 Chat／Code 的產品行為；目前最需要釐清的是權限階級、壓縮記憶，以及排程是否被畫成模型天生具備的能力。
+exec
+"C:\\Users\\gary.hsieh\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command 'Get-Content -Encoding utf8 story/STORY.md' in D:\garysrc\from-tokens-to-agents
+ succeeded in 65ms:
+# 《一隻紙做的鳥》— 從接龍到代理（故事版）
+
+> A continuous short film, not a deck of questions. One protagonist, one companion, two days across Taiwan's
+> landscapes, eleven scenes that cut into each other. Every scene has ONE core idea; story, picture and lesson
+> all serve that idea.
+
+## 0. Premise
+
+**Gary** is a 生態解說員 who also runs a small bird-survey project for a national park. Volunteers send him
+photos, spreadsheets, field notes and emails; a quarterly report 「台灣鳥類季報」 is due. He is every learner in
+the room: competent, busy, drowning in paperwork, curious about AI but not technical.
+
+Late one night in his bamboo workshop he finishes a **紙紮 Taiwan blue magpie (台灣藍鵲)** — a bamboo-strip
+skeleton covered in translucent blue paper, built from slips of written words. When the last slip goes in, the
+lantern inside lights and the bird opens its eyes. It can talk. That is all it can do — at first.
+
+Over two days Gary takes the bird with him across Taiwan, and the bird grows: words → memory on paper → hands →
+plugs → keys → bodies → a goal → a habit → a flock. The audience learns AI the way Gary does: by needing it.
+
+**Why 紙紮:** a 紙紮 figure has a form but no life of its own — it is animated by what you put into it. That is the
+honest picture of an LLM: shaped from enormous amounts of human writing, lit from inside, fragile, powerful when
+given hands. Tone is warm and handmade (lantern glow, bamboo, gold-foil trim), never funerary.
+
+**Look:** every world is a lit paper diorama — layered cut-paper mountains with fog between layers, bamboo
+skeletons visible through backlit tissue paper, gold-foil edges catching light, paper grain everywhere, one
+motivated key light per scene (lantern, sun, moon). Gary is a paper standee (flat, with thickness and a white
+cut edge), animated by sway/tilt/slide like a paper theatre puppet.
+
+**Colour rule:** warm (lantern amber, paper cream) = Gary, people, files; blue/cyan (the magpie's glow) = the
+model; grey = words not chosen; red-gold = permission/keys/risk.
+
+## 1. Structure — two days, two acts
+
+| Act | Day | Arc |
+|---|---|---|
+| 一、牠只會說話 | Day 1, night → night | What the bird *is*, and what it needs to touch the world |
+| 二、牠開始做事 | Day 2, dawn → night | Giving it a goal, a habit, a team — and knowing when to trust it |
+
+## 2. Scenes
+
+Each: place/time super (shown in the top letterbox bar) · **core idea** · story · picture per beat · lesson
+headline per beat · cut into the next scene.
+
+### S1 紙做的鳥 — 南投・竹山竹林　深夜
+**Core idea: 它是用大量文字摺出來的「接字機」。**
+- b0 Establishing: bamboo forest at night, fireflies, one lit workshop. Push in. Gary at a desk buried in paper.
+- b1 Gary finishes the bamboo skeleton of the magpie; thousands of written paper slips (books, web pages,
+  conversations) swirl in and become its feathers. *Headline: 牠是用文字摺成的*
+- b2 HERO The lantern inside lights; the bird opens its eyes and speaks — a sentence assembles word by word, each
+  word chosen from grey candidates that flutter and fall. *Headline: 牠會說話，一次一個字*
+- **Cut →** match cut: the bird's round gold-ringed eye → the rising sun (graphic match).
+
+### S2 下一個字 — 台東・池上稻田　清晨
+**Core idea: 它挑「最可能的下一個字」，不是查證事實。**
+- b0 Dawn over rice paddies (paper terraces, egrets). Gary asks the bird about today's birds.
+- b1 Each word of the answer flies out as a paper egret; behind each, ghost candidates with different heights
+  (probabilities). *Headline: 下一個字，看機率*
+- b2 HERO It says, fluently and confidently, 「黑面琵鷺住在阿里山」— wrong. The slip is the right shape, wrong
+  content. Gary frowns. *Headline: 說得順，不等於說得對*
+- **Cut →** match on action: the paper slips fall into an irrigation channel and become paper boats.
+
+### S3 每次都重讀 — 嘉義・八掌溪　上午
+**Core idea: 它沒有記憶；每一輪把整條對話重讀一次，船載得下的有限。**
+- b0 A paper boat on a clear river; the boat is the conversation; each turn adds a sheet to the boat.
+- b1 Every turn, the bird re-reads the whole stack from the bottom (pages flip in order).
+  *Headline: 每一輪，從頭重讀* (F-02)
+- b2 HERO The boat fills; it rides low; pages fall overboard in a squeeze (compaction) — and the bird doesn't know
+  which ones. *Headline: 載滿了，就會忘* (F-03, F-01)
+- b3 Gary writes the important things in a waterproof notebook kept on shore — a file. Next boat reads it first.
+  *Headline: 重要的事，寫成檔案* (F-04)
+- **Cut →** camera tilts up the river into a misty waterfall and through the mist into the forest (invisible cut).
+
+### S4 給牠一雙手 — 嘉義・阿里山檜木林　正午
+**Core idea: 模型只會寫字；工具把字變成動作，再把結果帶回來。**
+- b0 Giant paper cypress forest, god-rays. Gary needs the volunteers' spreadsheet; the bird can only *describe*
+  opening it.  *Headline: 聊天：牠輸出的是字*
+- b1 HERO Gary gives it hands: the bird writes an instruction slip; a little paper hand-car (the tool) carries the
+  slip to a file cabinet in a hollow tree, opens it, carries back a result slip 「讀到 29 列」.
+  *Headline: 工具：把字變成動作*
+- b2 Gary asks it to report what it read before going on. *Headline: 先回報，再往下做*
+- **Cut →** cut on action: the hand-car rolls onto real rails.
+
+### S5 接頭 — 阿里山林鐵　午後
+**Core idea: 每個服務都要一個接頭；MCP 是共同規格，connector 是別人幫你接好的線。**
+- b0 Paper stations along a mountain railway: 信箱、雲端硬碟、行事曆 — each with a different track gauge; the
+  hand-car can't run on them. *Headline: 每個工具，接頭都不一樣*
+- b1 A standard gauge is laid between all stations (MCP). *Headline: MCP：一種標準接頭*
+- b2 HERO A ready-made line already built by the station owner (connector) — Gary just switches it on; when a line
+  doesn't connect, he checks the plug, not the bird. *Headline: Connector：幫你接好的線* (F-06)
+- **Cut →** the train enters a tunnel → black → exits into a gorge (tunnel cut).
+
+### S6 鑰匙 — 花蓮・太魯閣峽谷　黃昏
+**Core idea: 權限決定它碰得到什麼；寫在 prompt 的規定不是牆。**
+- b0 Marble gorge, a red bridge, a gate. The bird stops at a painted line on the path: 「不准進」 written on paper
+  — and steps over it. *Headline: Prompt 裡的規定不是牆*
+- b1 Gary holds a ring of four keys (Connector → CLI → MCP → API key), each heavier and redder.
+  *Headline: 四把鑰匙，越來越重* (F-06)
+- b2 HERO The real wall rises — a locked gate (permission). Only the key you hand over opens it; the API key opens
+  everything, and the responsibility is yours. *Headline: 鑰匙越大，責任越大*
+- **Cut →** J-cut: temple bells of a village start before the cut; the key turns → a paper house door opens.
+
+### S7 三間屋 — 宜蘭・山腳村落　夜
+**Core idea: 同一顆大腦，不同身體：Chat 只能說、Cowork 動你給的資料夾、Code 在你的電腦上動手。**
+- b0 Three 紙紮厝 (paper houses) glowing in a row. The same bird visits each.
+- b1 Pavilion (Chat): it can only talk to you through a window. *Headline: Chat：你問，牠答*
+- b2 Workshop (Cowork): you hand it one folder; it works inside, asks before acting. *Headline: Cowork：只碰你給的資料夾*
+- b3 HERO Forge (Code): it works at a terminal on your computer, running commands; lights go out → the house
+  goes dark → work stops (it lives where your computer lives). *Headline: 腦一樣，身體不同*
+- **Cut →** act break. Long hold on the dark village → black → 「第二天」 → dawn.
+
+### S8 交給牠一個目標 — 台南・七股潟湖　黎明
+**Core idea: Agent ＝ 目標 ＋ 工具 ＋ 迴圈；你給終點，牠自己找路，關鍵處回來問你。**
+- b0 Black-faced spoonbills in a lagoon at dawn. Gary gives the bird a goal, not steps: 「整理本週調查，寫成季報草稿」.
+  *Headline: 給牠終點，不給步驟*
+- b1 HERO The loop, drawn as the bird's flight path circling the lagoon: 規劃 → 用工具 → 檢查結果 → 調整 → 再來.
+  Each lap a page of the draft appears. *Headline: 想、做、看、再想*
+- b2 Before sending the report email it stops and turns back to Gary with the draft (amber permission ask).
+  *Headline: 重要的事，先回來問你*
+- **Cut →** foreground wipe: a flock of spoonbills crosses the frame.
+
+### S9 存成 SOP — 新北・坪林茶園　上午
+**Core idea: 做對一次，存起來（Skill）；記憶在牠外面（檔案）；排程讓牠按時做。**
+- b0 Terraced tea rows; the successful run is rolled into a scroll and tied (Skill). *Headline: 做對一次，存成 SOP*
+- b1 The scroll goes into a cabinet in the tea house — memory outside the bird. *Headline: 記憶在牠的外面*
+- b2 HERO A paper clock: every Monday 08:00 the bird wakes, reads the scroll, does the work, leaves the draft on
+  Gary's desk. *Headline: 有開關的，是排程*
+- **Cut →** graphic match: the unrolled scroll's edge becomes a mountain ridge line.
+
+### S10 一群鳥 — 南投・合歡山　午後
+**Core idea: 多個 agent 分工能更快，但要有人分派、彙整、把關，也更花錢。**
+- b0 High ridges, sea of clouds. The work is big: thousands of photos.
+- b1 HERO A lead magpie splits the job: three birds fly off (辨識照片 / 整理表格 / 寫初稿), return with pages;
+  the lead merges. *Headline: 分工，再彙整*
+- b2 A fourth bird checks the merged report and sends one section back. *Headline: 要有人把關*
+- b3 Each bird glows a little — every bird spends tokens. *Headline: 鳥越多，越花錢*
+- **Cut →** match: the birds' inner glow → lanterns rising at night.
+
+### S11 天燈 — 新北・平溪　夜 → 黎明
+**Core idea: 換工具之前，先問四件事。**
+- b0 Sky lanterns; Gary writes on one, the bird beside him.
+- b1 HERO Four lines on four lanterns: 牠知道什麼？碰得到什麼？被允許做什麼？能做多久？ They rise.
+  *Headline: 換工具前，先問四件事*
+- b2 Dawn. Bookend: the bamboo workshop from S1, desk now clear, report done, the bird asleep on the lamp.
+  *Headline: 你也可以有一隻*
+- End.
+
+## 3. Editing grammar (why it flows)
+
+- **Continuity of motif:** the bird is in every scene; its blue glow is the "model" colour throughout.
+- **Every cut is motivated:** graphic match (eye→sun, scroll→ridge, glow→lantern), match on action (slips→boats,
+  hand-car→rails), invisible cut (mist), tunnel cut, J-cut (bells), foreground wipe (flock). No slide transitions.
+- **Time moves forward:** night → dawn → morning → noon → afternoon → dusk → night | dawn → morning → afternoon →
+  night → dawn. Light alone tells you where you are in the story.
+- **Story first, lesson second:** narration subtitles carry the story (bottom bar); one headline per beat carries
+  the lesson (picture). Location/time super replaces question numbers (top bar).
+- **Bookends:** opens and closes in the same bamboo workshop.
+
+web search: 
+web search: site.claude.com Cowork permissions folder scheduled tasks connectors ...
+**Checking Claude Code support**
+web search: 
+web search: site.code.claude.com docs Claude Code on the web cloud ...
+codex
+最需修的是 S6、S7：目前把「連接方式」畫成權限階級，又把產品介面畫成能力邊界。
+
+1. **教學準確性**
+   - **S1–2**：「一次一個字」應為 token（文字片段）；也非每次都挑機率最高者。羽毛宜畫成訓練後形成的規律，避免暗示模型收藏原文、逐張查找。
+   - **S3**：「沒有記憶、整條重讀、滿了掉頁」過度絕對。應說每輪依收到的有限上下文生成；compaction 是壓縮保留資訊，可能漏細節。檔案也須被載入才有用。[官方說明](https://openai.com/index/unrolling-the-codex-agent-loop/)
+   - **S5–6**：MCP 是協定，connector 是整合，未必由服務商建造或採 MCP；CLI 是介面，API key 是憑證，四者不能排權限大小，API key 更非萬能鑰匙。改畫「讀取／修改／寄送」三把限定範圍的鑰匙。[MCP 授權規格](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/basic/authorization.mdx)
+   - **S7**：Chat 可用工具；Cowork 可用連接服務，是否詢問取決於權限模式；Code 有雲端執行，關機未必停止。「同腦」也只能當比喻。[Cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork)、[Code](https://support.claude.com/en/articles/12618689-use-claude-code-in-the-cloud)
+   - **S9–10**：Skill 是可重用指引，不是成功紀錄自動變能力；排程靠外部系統，須交代執行環境與授權。多 agent 未必更快，成本看總用量；辨照→整理→寫稿有依賴，不能同時完成。[Skills](https://academy.claude.com/en/courses/introduction-to-agent-skills/what-are-skills)、[排程](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork)、[多代理](https://www.anthropic.com/research/multi-agent-research-system)
+
+2. **代入與隱喻**
+   
+   生態解說員兼竹藝師、兩天環島，離辦公族太遠。保留職業，但讓催稿信、漏附件、重複表格持續推動 Gary；風景由桌面紙景展開。鳥愈來愈像活物，須讓 Gary 保留判斷與驗收；紙紮厝配熄燈也可能喚起喪葬聯想。
+
+3. **轉場**
+   
+   S3→4 穿霧只有視覺連續：改讓筆記露出「缺志工表」，鳥伸翅抓空，接工具手取表。S7 熄燈接 S8 黎明，會暗示睡醒便成 agent：改由 Gary 說「別只回答，幫我完成草稿」，聲音先行跨幕。
+
+4. **必補兩項**
+   
+   **S6** 加惡意郵件指令，示範「讀到的內容不等於授權」；**S8** 加驗收與停止條件：逐筆對來源，資料不足便標註、超時回報，避免迴圈被理解為一直做就會對。
+tokens used
+33,040
+最需修的是 S6、S7：目前把「連接方式」畫成權限階級，又把產品介面畫成能力邊界。
+
+1. **教學準確性**
+   - **S1–2**：「一次一個字」應為 token（文字片段）；也非每次都挑機率最高者。羽毛宜畫成訓練後形成的規律，避免暗示模型收藏原文、逐張查找。
+   - **S3**：「沒有記憶、整條重讀、滿了掉頁」過度絕對。應說每輪依收到的有限上下文生成；compaction 是壓縮保留資訊，可能漏細節。檔案也須被載入才有用。[官方說明](https://openai.com/index/unrolling-the-codex-agent-loop/)
+   - **S5–6**：MCP 是協定，connector 是整合，未必由服務商建造或採 MCP；CLI 是介面，API key 是憑證，四者不能排權限大小，API key 更非萬能鑰匙。改畫「讀取／修改／寄送」三把限定範圍的鑰匙。[MCP 授權規格](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/basic/authorization.mdx)
+   - **S7**：Chat 可用工具；Cowork 可用連接服務，是否詢問取決於權限模式；Code 有雲端執行，關機未必停止。「同腦」也只能當比喻。[Cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork)、[Code](https://support.claude.com/en/articles/12618689-use-claude-code-in-the-cloud)
+   - **S9–10**：Skill 是可重用指引，不是成功紀錄自動變能力；排程靠外部系統，須交代執行環境與授權。多 agent 未必更快，成本看總用量；辨照→整理→寫稿有依賴，不能同時完成。[Skills](https://academy.claude.com/en/courses/introduction-to-agent-skills/what-are-skills)、[排程](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork)、[多代理](https://www.anthropic.com/research/multi-agent-research-system)
+
+2. **代入與隱喻**
+   
+   生態解說員兼竹藝師、兩天環島，離辦公族太遠。保留職業，但讓催稿信、漏附件、重複表格持續推動 Gary；風景由桌面紙景展開。鳥愈來愈像活物，須讓 Gary 保留判斷與驗收；紙紮厝配熄燈也可能喚起喪葬聯想。
+
+3. **轉場**
+   
+   S3→4 穿霧只有視覺連續：改讓筆記露出「缺志工表」，鳥伸翅抓空，接工具手取表。S7 熄燈接 S8 黎明，會暗示睡醒便成 agent：改由 Gary 說「別只回答，幫我完成草稿」，聲音先行跨幕。
+
+4. **必補兩項**
+   
+   **S6** 加惡意郵件指令，示範「讀到的內容不等於授權」；**S8** 加驗收與停止條件：逐筆對來源，資料不足便標註、超時回報，避免迴圈被理解為一直做就會對。
+EXIT 0

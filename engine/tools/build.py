@@ -42,9 +42,12 @@ for fam, file, weights in FONTS:
         fonts[f'{fam}-{w}'] = 'data:font/woff2;base64,' + base64.b64encode(buf.getvalue()).decode()
 fonts_js = 'window.__FONTS={' + ','.join(f'"{k}":"{v}"' for k, v in fonts.items()) + '};'
 assets = {}
-for f in sorted((DECK / 'assets').rglob('*.jpg')):
-    key = str(f.relative_to(DECK / 'assets')).replace('\\', '/').rsplit('.', 1)[0]
-    assets[key] = 'data:image/jpeg;base64,' + base64.b64encode(f.read_bytes()).decode()
+MIME = {'.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
+ASSET_DIR = DECK / 'assets' if (DECK / 'assets').exists() else REPO_DECK / 'assets'   # dev decks share the film's cast
+for f in (sorted(ASSET_DIR.rglob('*')) if ASSET_DIR.exists() else []):
+    if f.suffix.lower() not in MIME: continue
+    key = f.relative_to(ASSET_DIR).as_posix().rsplit('.', 1)[0]
+    assets[key] = 'data:' + MIME[f.suffix.lower()] + ';base64,' + base64.b64encode(f.read_bytes()).decode()
 fonts_js += 'window.__ASSETS={' + ','.join(f'"{k}":"{v}"' for k, v in assets.items()) + '};'
 
 

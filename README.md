@@ -1,30 +1,33 @@
-# 從接龍到代理 · From Tokens to Agents
+# 一隻紙做的鳥 · A Paper Bird — 從文字接龍到 AI Agent
 
-一部給一般人看的即時 3D 短片：從「文字接龍」一路講到會自己做事的 AI Agent。
-13 場、每場從一個課堂上學員真的問過的問題開始；全部畫面都是瀏覽器即時算出來的（three.js + GLSL），沒有影片檔、沒有圖片、不連網。
+一部給一般人看的即時 3D 故事短片，紙紮／紙雕風格，走過台灣的山、海、稻田與竹林。
+生態解說員 Gary 和鳥類攝影師 Angela 為了趕出鳥類調查季報，用竹篾和寫滿字的紙紮了一隻台灣藍鵲。牠一開始只會說話；
+兩天的旅程裡，牠一課一課長出能力：從文字接龍、context、工具、MCP／connector、權限、Chat／Cowork／Code，
+到 Agent、Skill 與排程，最後是一群鳥的 multi-agent。全部畫面都是瀏覽器即時算出來的（three.js + GLSL），不連網。
 
-- ▶ **看電影（自動播放＋字幕）**：https://romanticamaj.github.io/from-tokens-to-agents/?auto
+- ▶ **看電影（自動播放）**：https://romanticamaj.github.io/from-tokens-to-agents/?auto
 - 🎤 **上課模式（按一下走一拍）**：https://romanticamaj.github.io/from-tokens-to-agents/
+- 🗂 第一版（13 個問題卡版本）：https://romanticamaj.github.io/from-tokens-to-agents/v1.html
 
 建議用有獨立顯卡的電腦、Chrome 或 Edge 全螢幕觀看。
 
-## 片單
+## 十一場
 
-| # | 場 | 開場問題 |
-|---|---|---|
-| 1 | 冷開場：一張普通的投影片 | Agent 到底是什麼？跟聊天差在哪？ |
-| 2 | 文字接龍 | 比對報表為什麼漏抓、多抓？能全信嗎？ |
-| 3 | 它沒有記憶 | 為什麼新開對話，它表現就不一樣？ |
-| 4 | 貨車：context window | 為什麼我用量比別人多、回覆比別人慢？ |
-| 5 | 選大腦與成本 | 模型和思考強度要怎麼選？ |
-| 6 | 長出手腳：工具 | 為什麼它只抓到摘要，讀不到全文？ |
-| 7 | 同一顆大腦，不同身體 | 電腦關掉，AI 還會繼續做事嗎？ |
-| 8 | 四把鑰匙：權限 | Connector、MCP、API Key、CLI 差在哪？ |
-| 9 | 規定不是牆 | 讓 AI 讀我的資料，會不會外流？ |
-| 10 | Skill：把做對的事存成 SOP | Skill 是什麼？跟 Plugin 差在哪？ |
-| 11 | MCP 與 connector：接頭 | 這個 connector 為什麼接不上？ |
-| 12 | 記憶與排程 | 我的知識庫，到底要放哪裡？ |
-| 13 | 收束：四個問題 | 這麼多工具，我該先從哪件事開始？ |
+| # | 地點・時間 | 場 | 核心思想 |
+|---|---|---|---|
+| 1 | 南投・竹山竹林　深夜 | 紙做的鳥 | 它是從大量文字裡學會語言規律的「接字機」 |
+| 2 | 台東・池上稻田　清晨 | 下一段字 | 它挑接起來最像話的下一段，不是去查證 |
+| 3 | 嘉義・八掌溪　上午 | 一艘紙船 | 它只看得到這一輪送進來的內容，船載得下的有限 |
+| 4 | 嘉義・阿里山檜木林　正午 | 給牠一雙手 | 模型只會寫字；工具把字變成動作 |
+| 5 | 嘉義・阿里山林鐵　午後 | 接頭 | MCP 是共同規格，connector 是接好的整合 |
+| 6 | 花蓮・太魯閣峽谷　黃昏 | 鑰匙 | 權限決定它碰得到什麼；讀到的話不等於授權 |
+| 7 | 宜蘭・山腳村落　夜 | 三個工作間 | 同一隻鳥，放進不同工作間，碰得到的範圍不同 |
+| 8 | 台南・七股潟湖　第二天清晨 | 交給牠一個目標 | Agent ＝ 目標＋工具＋迴圈＋驗收 |
+| 9 | 新北・坪林茶園　上午 | 存成做法 | 做對一次寫成 Skill；記憶在外面；排程按時開始 |
+| 10 | 南投・合歡山　午後 | 一群鳥 | 拆得開才分工；要有人把關；鳥越多越花錢 |
+| 11 | 新北・平溪　夜 | 天燈 | 換工具之前，先問四件事 |
+
+故事設計與 Codex 審稿紀錄：[`story/STORY.md`](story/STORY.md)、[`story/codex-review.txt`](story/codex-review.txt)。
 
 ## 操作
 
@@ -40,13 +43,13 @@
 | F | 全螢幕 |
 | ? | 說明 |
 
-網址加 `#truck` 或 `#truck-3` 可以直接跳到某一場、某一拍；加 `?cc` 在上課模式也顯示字幕。
+網址加 `#river` 或 `#river-3` 可以直接跳到某一場、某一拍。旁白字幕一直顯示在下方黑邊。
 
 ## 文字從哪裡來
 
 - 全片的台詞、字幕、講者備註都在 [`deck/script.js`](deck/script.js)，改字只改這一個檔。
 - 畫面上出現的每個數字或事實，都指向 [`deck/facts.js`](deck/facts.js) 的出處（[garyhsieh.com](https://www.garyhsieh.com) 部落格與 AI 概念實驗室）。
-- 開場問題整理自實際上課時學員的提問，已改寫成通用說法，見 [`deck/questions.js`](deck/questions.js)。
+- 角色 Gary 與 Angela 的紙紮造型由 Codex 生成（`art-src/cast/`），`python -I tools/keyart.py art-src/cast/*.png` 去背後嵌入。
 - `npm run lint` 檢查每一場的節奏和字數規則；`npm test` 跑單元測試。
 
 ## 自己建置

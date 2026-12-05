@@ -13,7 +13,7 @@ export function countUnits(str) {
   return n;
 }
 
-export function lintScene(s, facts, questions) {
+export function lintScene(s, facts) {
   const E = [], id = s.id || '?', B = s.beats || [], n = B.length;
   if (n < 2 || n > 4) E.push(`${id}: needs 2–4 beats (has ${n})`);
   if (!s.enterWith) E.push(`${id}: missing enterWith`);
@@ -26,11 +26,11 @@ export function lintScene(s, facts, questions) {
   for (const k of ['headlines', 'captions', 'notes', 'sources', 'illustration']) if (!Array.isArray(s[k]) || s[k].length !== n) E.push(`${id}: ${k} must have one entry per beat`);
   (s.headlines || []).forEach((h, i) => { if (countUnits(h) > 12) E.push(`${id}: headline ${i} is ${countUnits(h)} > 12 字: ${h}`); });
   (s.sources || []).forEach((f, i) => { if (f == null) return; if (!facts[f]) E.push(`${id}: beat ${i} cites unknown fact ${f}`); else if (!facts[f].verified) E.push(`${id}: beat ${i} cites unverified fact ${f}`); });
-  if (!s.question || !s.question.text) E.push(`${id}: missing opening question`);
-  else {
-    if (!questions[s.question.ref]) E.push(`${id}: question ref ${s.question.ref} not in questions.js`);
-    if (countUnits(s.question.text) > 24) E.push(`${id}: question is ${countUnits(s.question.text)} > 24 字`);
-  }
+  if (!s.place) E.push(`${id}: missing place line`);
+  else if (countUnits(s.place) > 16) E.push(`${id}: place is ${countUnits(s.place)} > 16 字`);
+  if (!s.core) E.push(`${id}: missing core idea`);
+  else if (countUnits(s.core) > 34) E.push(`${id}: core idea is ${countUnits(s.core)} > 34 字`);
+  (s.captions || []).forEach((c, i) => { if (countUnits(c) > 60) E.push(`${id}: caption ${i} is ${countUnits(c)} > 60 字`); });
   return E;
 }
 
@@ -38,9 +38,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const root = new URL('../deck/', import.meta.url);
   const { SCRIPT } = await import(new URL('script.js', root));
   const { FACTS } = await import(new URL('facts.js', root));
-  const { QUESTIONS } = await import(new URL('questions.js', root));
   const ids = new Set(); const errs = [];
-  for (const s of SCRIPT) { if (ids.has(s.id)) errs.push(`duplicate id ${s.id}`); ids.add(s.id); errs.push(...lintScene(s, FACTS, QUESTIONS)); }
+  for (const s of SCRIPT) { if (ids.has(s.id)) errs.push(`duplicate id ${s.id}`); ids.add(s.id); errs.push(...lintScene(s, FACTS)); }
   if (SCRIPT.length < 8 || SCRIPT.length > 15) errs.push(`needs 8–15 scenes (has ${SCRIPT.length})`);
   const total = SCRIPT.reduce((a, s) => a + s.beats.length, 0);
   if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

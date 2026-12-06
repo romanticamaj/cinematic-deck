@@ -5,4 +5,4 @@ node_modules/
 *.log
 engine/vendor/fonts/*.ttf
 verify-out/
-codex-log.txt
+codex-log*.txt

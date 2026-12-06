@@ -56,13 +56,13 @@ vec3 fogit(vec3 c,vec3 P){ float z=length(P-uCam); float f=1.-exp(-uFogD*uFogD*z
 `;
 
 const VERT = (inst, ic) => `${P3}
-in vec3 position,normal; in vec2 uv; ${inst ? 'in mat4 instanceMatrix;' : ''} ${ic ? 'in vec3 instanceColor;' : ''}
+in vec3 position,normal; in vec2 uv; in float face; ${inst ? 'in mat4 instanceMatrix;' : ''} ${ic ? 'in vec3 instanceColor;' : ''}
 uniform mat4 modelMatrix,viewMatrix,projectionMatrix; uniform float uT,uSway;
-out vec3 vW,vN,vNL,vL; out vec2 vUv; out vec3 vIC;
+out vec3 vW,vN,vNL,vL; out vec2 vUv; out vec3 vIC; out float vFace;
 void main(){ mat4 M=modelMatrix${inst ? '*instanceMatrix' : ''}; vec4 w=M*vec4(position,1.);
   float h=max(position.y,0.); vec3 o=(M*vec4(0.,0.,0.,1.)).xyz;
   w.x+=uSway*h*h*.05*sin(uT*1.1+o.x*.35+o.z*.21); w.z+=uSway*h*h*.03*sin(uT*.8+o.x*.17);
-  vW=w.xyz; vN=normalize(mat3(M)*normal); vNL=normal; vL=position; vUv=uv; vIC=${ic ? 'instanceColor' : 'vec3(1.)'};
+  vW=w.xyz; vN=normalize(mat3(M)*normal); vNL=normal; vL=position; vUv=uv; vFace=face; vIC=${ic ? 'instanceColor' : 'vec3(1.)'};
   gl_Position=projectionMatrix*viewMatrix*w; }`;
 
 // color/color2: the sheet colour varies between the two by a low-frequency mottling (hand-dyed paper).
@@ -77,10 +77,10 @@ export function paperMat(W, { color = '#e9e1cf', color2 = null, trans = 0.25, go
     uFea: { value: feather ? 1 : 0 }, uSolid: { value: solid ? 1 : 0 }, uShaft: { value: shaft }, uShaftC: { value: V3(shaftC) }, uTipC: { value: V3(tip) }, uTipA: { value: tipAt }, uBandC: { value: V3(band) }, uBandW: { value: bandW }, uRim: { value: rim } };
   const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, side, transparent: opacity < 1, depthWrite: opacity >= 1,
     vertexShader: VERT(inst, ic),
-    fragmentShader: `${P3} in vec3 vW,vN,vNL,vL; in vec2 vUv; in vec3 vIC; out vec4 o; ${NOISE} ${PAPER_GLSL}
+    fragmentShader: `${P3} in vec3 vW,vN,vNL,vL; in vec2 vUv; in vec3 vIC; in float vFace; out vec4 o; ${NOISE} ${PAPER_GLSL}
       uniform vec3 uC,uC2,uEmit,uEdge,uShaftC,uTipC,uBandC; uniform float uTrans,uGold,uGrain,uOp,uMot,uSolid,uFea,uShaft,uTipA,uBandW,uRim;
       void main(){
-        float isEdge=(1.-smoothstep(.35,.6,abs(vNL.z)))*(1.-uSolid);                       // cut edge of an extruded card
+        float isEdge=(vFace>.5?step(vFace,1.5):1.-smoothstep(.35,.6,abs(vNL.z)))*(1.-uSolid);   // face tag (card(): 1 side, 2 cap) survives baked rotation                       // cut edge of an extruded card
         vec2 gp=vL.xy+vL.z*.7;
         float mo=vnoise(gp*uMot)*.6+vnoise(gp*uMot*3.1+3.)*.4;
         vec3 alb=mix(uC,uC2,smoothstep(.25,.8,mo))*vIC;
@@ -117,15 +117,17 @@ export function card(shape, depth = 0.012) {
   // normalise cap uvs to 0..1 over the shape bbox (for gold trim)
   g.computeBoundingBox(); const bb = g.boundingBox, uv = g.getAttribute('uv'), pos = g.getAttribute('position');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x || 1), (pos.getY(i) - bb.min.y) / (bb.max.y - bb.min.y || 1));
+  // face tag: 2 = cap (sheet), 1 = side (cream cut edge), so merged/rotated cards still shade correctly
+  const F = new Float32Array(pos.count).fill(1); for (const gr of g.groups) if (gr.materialIndex === 0) F.fill(2, gr.start, gr.start + gr.count); g.setAttribute('face', new THREE.BufferAttribute(F, 1));
   return g;
 }
 // merge non-indexed copies (position/normal/uv) — no addons dependency
 export function merge(geos) {
   const parts = geos.map((g) => (g.index ? g.toNonIndexed() : g));
   const n = parts.reduce((a, g) => a + g.getAttribute('position').count, 0);
-  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), T = new Float32Array(n * 2); let o = 0;
-  for (const g of parts) { const c = g.getAttribute('position').count; P.set(g.getAttribute('position').array, o * 3); N.set(g.getAttribute('normal').array, o * 3); const uv = g.getAttribute('uv'); if (uv) T.set(uv.array, o * 2); o += c; }
-  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(T, 2));
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), T = new Float32Array(n * 2), F = new Float32Array(n); let o = 0;
+  for (const g of parts) { const c = g.getAttribute('position').count; P.set(g.getAttribute('position').array, o * 3); N.set(g.getAttribute('normal').array, o * 3); const uv = g.getAttribute('uv'); if (uv) T.set(uv.array, o * 2); const fa = g.getAttribute('face'); if (fa) F.set(fa.array, o); o += c; }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(T, 2)); out.setAttribute('face', new THREE.BufferAttribute(F, 1));
   out.computeBoundingSphere(); return out;
 }
 const fbm1 = (R) => { const ph = [R() * 10, R() * 10, R() * 10, R() * 10]; return (x) => Math.sin(x * 1.3 + ph[0]) * 0.5 + Math.sin(x * 2.9 + ph[1]) * 0.27 + Math.sin(x * 6.1 + ph[2]) * 0.14 + Math.sin(x * 13.7 + ph[3]) * 0.07; };

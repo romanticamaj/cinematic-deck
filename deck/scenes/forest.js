@@ -13,7 +13,8 @@ import { shell } from './lib/shell.js';
 import { rig } from './lib/kit.js';
 import { paperWorld, paperMat, card, ridge, conifer, backdrop, scatter, magpie, standee, blob, merge } from './lib/paper.js';
 import { CAST } from './lib/cast.js';
-import { trunkGeo, barkStrips, fernGeo, trackGeo, handcar, tag, rays } from './lib/paper-alishan.js';
+import { trunkGeo, barkStrips, fernGeo, trackGeo, handcar, tag, rays, ballastMat } from './lib/paper-alishan.js';
+import { pheasant, cabinetFrame, drawerGeo, mossRockGeo, nestFernGeo, alishanMats, kit, box, cyl, splitCard } from './lib/props-alishan.js';
 
 const S = byId('forest');
 // the small loop of rail: an oval; θ=0 at the bird (left end), θ=π at the hollow tree (right end); front arc = θ∈(0,π)
@@ -43,50 +44,70 @@ export const forest = {
     { const m = new THREE.Mesh(ridge({ w: 140, h: 3, seed: 8, rough: 0.6 }), paperMat(W, { color: '#5c6e48', trans: 0 })); m.position.set(0, -0.3, -26); scene.add(m); }
 
     // ---- giant 紅檜 trunks: faceted, fluted, buttressed, with peeling layered bark strips
-    const bark = paperMat(W, { color: '#7a4630', color2: '#9a6244', trans: 0.05, mottle: 2.2, grain: 1.3 });
-    const barkL = paperMat(W, { color: '#b07a55', color2: '#c49069', trans: 0.2, mottle: 3 });
-    const mossM = paperMat(W, { color: '#5f8a34', color2: '#87a845', trans: 0.3, mottle: 5 });
+    const bark = paperMat(W, { color: '#7c4330', color2: '#9c5c42', trans: 0.05, mottle: 2.2, grain: 1.3 });
+    const barkL = paperMat(W, { color: '#c27a50', color2: '#d8946a', trans: 0.2, mottle: 3, solid: true });
+    const barkD = paperMat(W, { color: '#4a2418', color2: '#5e2f20', trans: 0.1, mottle: 3, solid: true });
+    const barkE = paperMat(W, { color: '#f0d2aa', color2: '#e2bb90', trans: 0.3, mottle: 2, solid: true });
+    const strips = (list, mat) => { scene.add(new THREE.Mesh(merge(list.map((x) => x.caps)), mat), new THREE.Mesh(merge(list.map((x) => x.sides)), barkE)); };
+    const mv = (o, x, z) => { o.caps.translate(x, 0, z); o.sides.translate(x, 0, z); return o; };
+    const mossM = paperMat(W, { color: '#5f8a34', color2: '#87a845', trans: 0.3, mottle: 5, solid: true });
     const TR = [[-4.7, 3.3, 1.0, 1], [8.2, 4.2, 1.15, 2], [-3.5, -2.8, 1.3, 3], [1.0, -5.0, 1.55, 4], [-7.6, -6.2, 1.7, 5], [8.0, -5.8, 1.4, 6], [-2.0, -11, 2.0, 7], [4.6, -13, 2.1, 8], [-9.5, -14, 2.2, 9], [11.5, -12, 2.0, 10], [1.4, -20, 2.5, 11], [-6.5, -22, 2.5, 12], [9.5, -24, 2.6, 13]];
-    const tGeos = [], sGeos = [];
-    for (const [x, z, r, sd] of TR) { const g = trunkGeo({ r, h: 46, seed: sd, flutes: 8 + (sd % 4), lean: (sd % 3 - 1) * 0.012 }); g.translate(x, 0, z); tGeos.push(g); const b = barkStrips({ r: r * 1.02, h: 9, n: 9, seed: sd + 40 }); b.translate(x, 0, z); sGeos.push(b); }
-    scene.add(new THREE.Mesh(merge(tGeos), bark)); scene.add(new THREE.Mesh(merge(sGeos), barkL));
+    const tGeos = [], sGeos = [], dGeos = [];
+    for (const [x, z, r, sd] of TR) { const g = trunkGeo({ r, h: 46, seed: sd, flutes: 8 + (sd % 4), lean: (sd % 3 - 1) * 0.012 }); g.translate(x, 0, z); tGeos.push(g); const near = z > -8, b1 = barkStrips({ r, h: near ? 9 : 6, n: near ? 44 : 14, seed: sd + 40, y0: 0.7, split: true }), b2 = barkStrips({ r, h: near ? 9 : 6, n: near ? 30 : 10, seed: sd + 90, y0: 0.9, out: 1.14, split: true }); sGeos.push(mv(b1, x, z)); dGeos.push(mv(b2, x, z)); }
+    scene.add(new THREE.Mesh(merge(tGeos), bark)); strips(sGeos, barkL); strips(dGeos, barkD);
     // the hollow tree (opening toward the loop) with a dark cavity, a little lantern and the file cabinet inside
     { const g = trunkGeo({ r: 0.95, h: 46, seed: 21, flutes: 10, flare: 0.5, hole: { at: HOLE, half: 0.6, top: 1.55 } }); g.translate(TREE[0], 0, TREE[1]); scene.add(new THREE.Mesh(g, bark));
-      const b = barkStrips({ r: 0.97, h: 8, n: 7, seed: 66 }); b.translate(TREE[0], 0, TREE[1]); scene.add(new THREE.Mesh(b, barkL));
+      strips([mv(barkStrips({ r: 0.95, h: 9, n: 30, seed: 66, y0: 1.7, split: true }), TREE[0], TREE[1]), mv(barkStrips({ r: 0.95, h: 1.6, n: 14, seed: 67, y0: 1.25, arc: [HOLE, 0.75], out: 1.16, split: true }), TREE[0], TREE[1])], barkL);
+      strips([mv(barkStrips({ r: 0.95, h: 9, n: 18, seed: 68, y0: 1.8, out: 1.15, split: true }), TREE[0], TREE[1])], barkD);
       const cav = trunkGeo({ r: 0.72, h: 2.0, seed: 22, flutes: 6, flare: 0.1, taper: 0.2, rows: 12, hole: { at: HOLE, half: 0.75, top: 1.6 } }); cav.translate(TREE[0], 0, TREE[1]); scene.add(new THREE.Mesh(cav, paperMat(W, { color: '#3a2116', color2: '#4c2c1c', trans: 0 })));}
     const cab = new THREE.Group(); cab.position.set(TREE[0] + HD[0] * 0.28, 0, TREE[1] + HD[1] * 0.28); cab.rotation.y = HOLE; scene.add(cab);
-    const cabM = paperMat(W, { color: '#c9a16a', color2: '#b88d58', trans: 0.15, gold: 0.5, mottle: 3 });
-    const drwM = paperMat(W, { color: '#e8d6ae', color2: '#d9c293', trans: 0.3, gold: 0.8, mottle: 3 });
-    { const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.92, 0.42), cabM); box.position.y = 0.46; cab.add(box); }
-    const drawers = [0.2, 0.48, 0.76].map((y, i) => { const d = new THREE.Group(); d.position.set(0, y, 0.0); cab.add(d);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.4), drwM); box.position.z = 0.02; d.add(box);
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), paperMat(W, { color: '#e2b04a', gold: 1, trans: 0 })); knob.position.set(0, 0, 0.23); d.add(knob); return d; });
-    const fileTag = tag(ctx, W, '志工表', { size: 52, scale: 0.0016, h: 0.085, color: '#f6ecd4', ink: '#6a3b1c' }); fileTag.group.position.set(0, 0.06, 0.226); drawers[1].add(fileTag.group);
-    { const lan = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), paperMat(W, { color: '#e0533a', trans: 1, emit: '#ff8a3a', emitK: 1.4 })); lan.scale.y = 1.3; lan.position.set(TREE[0] + HD[0] * 0.25, 1.45, TREE[1] + HD[1] * 0.25); scene.add(lan); }
+    cab.add(cabinetFrame(W));
+    const drawers = [0.2, 0.48, 0.76].map((y) => { const d = new THREE.Group(); d.position.set(0, y, 0.0); cab.add(d); d.add(drawerGeo(W)); return d; });
+    const fileTag = tag(ctx, W, '志工表', { size: 52, scale: 0.0016, h: 0.085, color: '#f6ecd4', ink: '#6a3b1c' }); fileTag.group.position.set(0, 0.045, 0.244); drawers[1].add(fileTag.group);
+    { const AM = alishanMats(W), K = kit(), lx = TREE[0] + HD[0] * 0.25, lz = TREE[1] + HD[1] * 0.25;
+      K.add(paperMat(W, { color: '#f4c27a', color2: '#ffd896', trans: 1, emit: '#ff9a40', emitK: 1.5, solid: true }), box(0.1, 0.14, 0.1, lx, 1.42, lz));
+      for (const dx of [-1, 1]) for (const dz of [-1, 1]) K.add(AM.iron, box(0.012, 0.16, 0.012, lx + dx * 0.052, 1.42, lz + dz * 0.052));
+      K.add(AM.iron, cyl(0.02, 0.085, 0.04, lx, 1.52, lz, 4, 0, Math.PI / 4), box(0.006, 0.12, 0.006, lx, 1.6, lz), box(0.006, 0.006, 0.36, lx, 1.66, lz - 0.1));
+      K.build(scene); }
 
     // ---- undergrowth: ferns, moss mounds, young 扁柏 saplings (instanced)
     const clear = (x, z) => (x > -2.6 && x < 3.8 && z > -0.6) || (x > -4 && x < 6 && z > 1.4) || (x > 1 && z > SPUR_Z - 0.45 && z < SPUR_Z + 0.45) || (x > -2.5 && x < -1.2 && z > 0.4 && z < 1.8) || Math.hypot(x - TREE[0], z - TREE[1]) < 1.5;
-    const fernM = paperMat(W, { color: '#4f8a2c', color2: '#7fae3e', trans: 0.6, sway: 0.6, inst: true, ic: true, mottle: 4 });
+    const fernM = paperMat(W, { color: '#4f8a2c', color2: '#7fae3e', trans: 0.6, sway: 0.6, inst: true, ic: true, mottle: 4, solid: true });
     const ferns = scatter(fernGeo({ n: 11, L: 0.6, seed: 9 }), fernM, 280, (i, R) => { let x, z, k = 0; do { x = -9 + R() * 20; z = -10 + Math.pow(R(), 0.8) * 15; k++; } while (clear(x, z) && k < 40);
       return { p: [x, 0, z], r: [0, R() * 6.28, 0], s: 0.45 + R() * 0.55, c: ['#ffffff', '#d6e8b8', '#b8cf98', '#eaf5cf'][i % 4] }; }, 31);
     scene.add(ferns);
-    const moundM = paperMat(W, { color: '#5d8a30', color2: '#8fb04a', trans: 0.2, inst: true, ic: true, mottle: 6 });
+    const moundM = paperMat(W, { color: '#4f7a2a', color2: '#7a9e40', trans: 0.2, inst: true, ic: true, mottle: 6, solid: true });
     const mounds = scatter(new THREE.IcosahedronGeometry(0.3, 0), moundM, 110, (i, R) => { let x, z, k = 0; do { x = -8 + R() * 17; z = -7 + R() * 10; k++; } while (clear(x, z) && k < 20); return { p: [x, 0.02, z], r: [0, R() * 6, 0], s: [0.6 + R(), 0.25 + R() * 0.3, 0.6 + R()], c: R() > 0.5 ? '#ffffff' : '#c9dca8' }; }, 33);
     scene.add(mounds);
     const sapM = paperMat(W, { color: '#2f5a30', color2: '#4a7a3a', trans: 0.3, sway: 0.25, inst: true, ic: true, mottle: 3 });
     scene.add(scatter(conifer({ h: 2.2, r: 0.7, tiers: 5, seed: 5 }), sapM, 40, (i, R) => { const x = -12 + R() * 26, z = -16 + R() * 11; return { p: [x, 0, z], r: R() * 6, s: 0.4 + R() * 0.7, c: R() > 0.5 ? '#ffffff' : '#bcd0a6' }; }, 35));
+    // moss cushions on the buttress roots of every near trunk, 山蘇 (bird's-nest ferns) up the trunks, mossy rocks
+    const mossI = paperMat(W, { color: '#4f7a2a', color2: '#86a844', trans: 0.3, inst: true, ic: true, mottle: 7, solid: true });
+    const nearT = TR.filter((t) => t[1] > -8).concat([[TREE[0], TREE[1], 0.95, 21]]);
+    scene.add(scatter(new THREE.IcosahedronGeometry(1, 1), mossI, nearT.length * 9, (i, R) => { const [x, z, r] = nearT[Math.floor(i / 9)]; let th = R() * 6.28; if (nearT[Math.floor(i / 9)][3] === 21 && Math.abs(((th - HOLE + 9.42) % 6.28) - 3.14) < 0.8) th += 1.6; const d = r * (1.25 + R() * 0.35), y = R() * 0.35;
+      return { p: [x + Math.sin(th) * d, y, z + Math.cos(th) * d], r: [0, th, 0], s: [r * (0.28 + R() * 0.2), 0.08 + R() * 0.08, r * (0.2 + R() * 0.15)], c: ['#ffffff', '#d8e8b0', '#c4d89a'][i % 3] }; }, 61));
+    const nestM = paperMat(W, { color: '#4f8a2c', color2: '#8fbf48', trans: 0.6, sway: 0.15, inst: true, ic: true, mottle: 3, solid: true });
+    const nests = [[-4.7, 3.3, 1.0, 2.6, 2.2], [-3.5, -2.8, 1.3, 3.1, 0.6], [8.2, 4.2, 1.15, 2.4, 3.6], [1.0, -5.0, 1.55, 3.4, 0.2], [TREE[0], TREE[1], 0.95, 2.6, -1.4], [-7.6, -6.2, 1.7, 2.8, 0.9]];
+    scene.add(scatter(nestFernGeo({ n: 12, L: 0.75, seed: 4 }), nestM, nests.length, (i, R) => { const [x, z, r, y, th] = nests[i], d = r * (1 - 0.45 * Math.min(1, y / 46)) * 0.98;
+      return { p: [x + Math.cos(th) * d, y, z - Math.sin(th) * d], r: [0, th, -0.55], s: 0.8 + R() * 0.4, c: i % 2 ? '#ffffff' : '#d6e8b8' }; }, 63));
+    { const AM = alishanMats(W); [[-3.3, -1.0, 0.32], [6.3, 0.7, 0.36], [-5.6, 0.6, 0.42], [2.4, -2.5, 0.3], [6.6, -2.4, 0.45], [-2.6, -3.6, 0.3]].forEach(([x, z, r], i) => {
+      const g = mossRockGeo({ r, seed: 20 + i }); const m = new THREE.Group(); m.add(new THREE.Mesh(g.rock, AM.grey), new THREE.Mesh(g.moss, AM.moss)); m.position.set(x, 0, z); m.rotation.y = i * 1.7; scene.add(m); }); }
     // foreground framing: big fern fronds right at the lens (bottom-right, out of the headline area)
-    const fgF = new THREE.Mesh(fernGeo({ n: 9, L: 1.3, seed: 41 }), paperMat(W, { color: '#3f7a26', color2: '#5f9a34', trans: 0.7, sway: 0.5, mottle: 3 })); fgF.position.set(-3.6, 0, 2.6); scene.add(fgF);
+    const fgF = new THREE.Mesh(fernGeo({ n: 9, L: 1.3, seed: 41 }), paperMat(W, { color: '#3f7a26', color2: '#5f9a34', trans: 0.7, sway: 0.5, mottle: 3, solid: true })); fgF.position.set(-3.6, 0, 2.6); scene.add(fgF);
 
     // ---- the set: a mossy stump (the bird's perch), the oval of rail, the long line to the right
     const stump = new THREE.Mesh(trunkGeo({ r: 0.27, h: 0.6, seed: 51, rows: 4, flare: 0.5, taper: 0.05, flutes: 7 }), bark); stump.position.set(-0.78, 0, 0.5); scene.add(stump);
     { const top = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), paperMat(W, { color: '#d9a878', color2: '#c48e5e', trans: 0, mottle: 9 })); top.rotation.x = -Math.PI / 2; top.position.set(-0.78, 0.6, 0.5); scene.add(top);
-      const ms = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), mossM); ms.scale.set(1.4, 0.5, 1.2); ms.position.set(-0.92, 0.07, 0.72); scene.add(ms); }
-    const railM = paperMat(W, { color: '#4a403a', color2: '#5a4c42', trans: 0.05 });
-    const slpM = paperMat(W, { color: '#8a6440', color2: '#a57a4e', trans: 0.1, mottle: 4 });
+      const ms = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), mossM); ms.scale.set(1.4, 0.5, 1.2); ms.position.set(-0.92, 0.07, 0.72); scene.add(ms);
+      const ringM = paperMat(W, { color: '#b07a4e', color2: '#a06c44', trans: 0, mottle: 6, solid: true });
+      for (const [r0, r1] of [[0.07, 0.085], [0.14, 0.152], [0.2, 0.21]]) { const rg = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 18), ringM); rg.rotation.x = -Math.PI / 2; rg.position.set(-0.78, 0.603, 0.5); scene.add(rg); }
+      const ms2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 1), mossM); ms2.scale.set(1.3, 0.35, 0.8); ms2.position.set(-0.6, 0.56, 0.28); ms2.rotation.y = 0.8; scene.add(ms2);
+      const sf = new THREE.Mesh(fernGeo({ n: 6, L: 0.32, seed: 77 }), paperMat(W, { color: '#4f8a2c', color2: '#7fae3e', trans: 0.6, sway: 0.4, mottle: 4, solid: true })); sf.position.set(-1.02, 0, 0.32); scene.add(sf); }
+    const railM = paperMat(W, { color: '#3a3330', color2: '#4a403a', trans: 0.05, solid: true });
+    const slpM = paperMat(W, { color: '#7e5a3a', color2: '#9a7048', trans: 0.08, mottle: 5, grain: 1.6, solid: true }), balM = ballastMat(W);
     const opts = [], N = 72; for (let i = 0; i <= N; i++) opts.push(oval((i / N) * Math.PI * 2));
-    const tk = trackGeo(opts, { gauge: 0.32 }); scene.add(new THREE.Mesh(tk.rails, railM), new THREE.Mesh(tk.sleepers, slpM));
-    const sp = trackGeo([[OC[0] + 0.3, SPUR_Z], [12, SPUR_Z], [26, SPUR_Z - 1.2], [40, SPUR_Z - 4]], { gauge: 0.32 }); scene.add(new THREE.Mesh(sp.rails, railM), new THREE.Mesh(sp.sleepers, slpM));
+    const tk = trackGeo(opts, { gauge: 0.32, ballast: 0.07 }); scene.add(new THREE.Mesh(tk.rails, railM), new THREE.Mesh(tk.sleepers, slpM), new THREE.Mesh(tk.ballast, balM));
+    const sp = trackGeo([[OC[0] + 0.3, SPUR_Z], [12, SPUR_Z], [26, SPUR_Z - 1.2], [40, SPUR_Z - 4]], { gauge: 0.32, ballast: 0.07 }); scene.add(new THREE.Mesh(sp.rails, railM), new THREE.Mesh(sp.sleepers, slpM), new THREE.Mesh(sp.ballast, balM));
     // three stakes with tiny tags marking the loop: 寫 → 做 → 帶回
     const stakeM = paperMat(W, { color: '#d1ad72', color2: '#b08a50', trans: 0.15 });
     const loopTags = [['模型：寫指令', [-0.55, 1.42], 0.62], ['工具：去做', [3.55, 1.05], 0.62], ['結果：帶回來', [1.4, -0.42], 0.72]].map(([s, [x, z], h]) => {
@@ -108,15 +129,7 @@ export const forest = {
     const res = tag(ctx, W, '讀到 29 列', { size: 60, scale: 0.002, h: 0.18, color: '#fbefd2', ink: '#6a3414', glow: '#ffb060', glowK: 0.35, gold: 1 }); scene.add(res.group);
 
     // ---- a 帝雉 (Mikado pheasant) picking its way across the forest floor
-    const phe = new THREE.Group(); scene.add(phe);
-    { const navy = paperMat(W, { color: '#1c2348', color2: '#2d3a6e', trans: 0.2, mottle: 4 }), wht = paperMat(W, { color: '#f0ece2', trans: 0.4 }), rd = paperMat(W, { color: '#d02a22', trans: 0.4 });
-      const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), navy); b.scale.set(1.35, 0.8, 0.7); b.position.y = 0.32; phe.add(b);
-      const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), navy); h.position.set(0.27, 0.48, 0); phe.add(h); phe.userData.head = h;
-      for (const zs of [-1, 1]) { const f = new THREE.Mesh(card([[0, 0], [0.05, 0.02], [0.04, 0.06], [-0.01, 0.05]], 0.004), rd); f.position.set(0.27, 0.46, 0.06 * zs); phe.add(f); }
-      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 4), paperMat(W, { color: '#d8d0b8' })); bk.rotation.z = -Math.PI / 2; bk.position.set(0.36, 0.47, 0); phe.add(bk);
-      for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(card([[0, -0.035], [0.13, -0.03], [0.13, 0.03], [0, 0.035]], 0.004), i % 2 ? navy : wht); m.position.set(-0.2 - i * 0.12, 0.33 + i * 0.03, 0); m.rotation.z = 0.24; phe.add(m); }
-      for (const zs of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 4), paperMat(W, { color: '#6a6a6a' })); l.position.set(0.02, 0.1, 0.05 * zs); phe.add(l); }
-      const ps = blob(0.28, 0.35); phe.add(ps); }
+    const PH = pheasant(W), phe = PH.group; scene.add(phe); phe.add(blob(0.28, 0.35)); phe.userData.head = PH.head;
     phe.scale.setScalar(1.25);
 
     // ---- noon god-rays through the canopy + dust motes floating in them
@@ -171,7 +184,7 @@ export const forest = {
         const hop = s.k(2, 3.0, 3.55, E.io2);
         bird.group.rotation.set(0, yaw, 0);
         bird.group.position.copy(BP); bird.group.position.x += lunge * 0.14 * Math.cos(yaw); bird.group.position.z -= lunge * 0.14 * Math.sin(yaw); bird.group.position.y += lunge * 0.06;
-        if (hop > 0) { const onCar = V.set(-0.1, 0.13, 0).applyMatrix4(car.group.matrixWorld); onCar.y += 0.3; arc(BP, onCar, hop, 0.35, bird.group.position); }
+        if (hop > 0) { const onCar = V.copy(car.perch).setY(car.perch.y + 0.345 * 0.5).applyMatrix4(car.group.matrixWorld); arc(BP, onCar, hop, 0.35, bird.group.position); }
         bird.body.rotation.z = -lunge * 0.35 + s.k(1, 2.0, 2.4) * (1 - s.k(1, 2.8, 3.2)) * -0.35 + s.k(1, 10.0, 10.5) * (1 - s.k(2, 0.4, 1.0)) * 0.15;
         const writing = s.k(1, 2.0, 2.3) * (1 - s.k(1, 2.9, 3.2));
         const glow = lerp(0.55, 1, Math.max(writing, s.k(2, 0.4, 1.2) * (1 - s.k(2, 3.0, 4)))) + 0.25 * s.k(0, 3.4, 3.8) * (1 - s.k(0, 4.8, 5.4));
@@ -218,7 +231,7 @@ export const forest = {
 
         // 帝雉 strolls and pecks
         const px = -4.8 + s.t * 0.2; phe.position.set(Math.min(px, 3.0), 0, -3.3 + Math.sin(s.t * 0.2) * 0.2); phe.rotation.y = 0.1;
-        phe.userData.head.position.y = 0.48 - Math.max(0, Math.sin(s.t * 1.7)) * 0.08;
+        const peck = Math.max(0, Math.sin(s.t * 1.7)); PH.head.position.y = 0.52 - peck * 0.1; PH.head.position.x = 0.28 + peck * 0.04; PH.head.rotation.z = -peck * 0.5; PH.tail.rotation.z = 0.12 + Math.sin(s.t * 1.3) * 0.03 + peck * 0.05;
         sh.update(s);
       },
       render(rt, s) { st.render(rt, s); },

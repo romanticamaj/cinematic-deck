@@ -12,6 +12,7 @@ import { shell } from './lib/shell.js';
 import { rig } from './lib/kit.js';
 import { paperWorld, paperMat, card, conifer, broadleaf, cloudCard, backdrop, water, scatter, magpie, standee, blob, merge, V3 } from './lib/paper.js';
 import { marbleMat, crag, keyGeo, plaque, flock } from './lib/paper-taroko.js';
+import { waterfall, lantern, pavilion, suspensionBridge, latticeGeo, fernTuft } from './lib/props-taroko.js';
 import { CAST } from './lib/cast.js';
 
 const S = byId('gorge');
@@ -43,6 +44,11 @@ export const gorge = {
     for (const [w, d, x, z] of [[2.9, 70, -2.05, -12], [4.6, 14.6, -5.8, -9.1]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, GY + 0.6, d), marble); b.position.set(x, (GY - 0.6) / 2, z); scene.add(b); }
     const road = paperMat(W, { color: '#aa9e8c', color2: '#9a8e7c', trans: 0, mottle: 2.5, grain: 1.3 });
     for (const [w, d, x, z] of [[2.75, 70, -2.05, -12], [4.5, 14.4, -5.8, -9.1]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(w, d, 0.04), road); r.rotation.x = -Math.PI / 2; r.position.set(x, GY + 0.01, z); scene.add(r); }
+    // the bridgehead plaza is paved with cut marble flags (seeded sizes and tones, dark joints between)
+    { const flags = paperMat(W, { color: '#b9b0a2', color2: '#a49a8b', trans: 0, solid: true, mottle: 4, inst: true, ic: true });
+      const cells = []; for (let x = -7.95; x < -3.6; x += 0.58) for (let z = -16.2; z < -2.0; z += 0.5) cells.push([x, z]);
+      scene.add(scatter(new THREE.BoxGeometry(1, 1, 1), flags, cells.length, (i, R) => { const [x, z] = cells[i]; const w = 0.52 + R() * 0.03, d = 0.44 + R() * 0.03;
+        return { p: [x + 0.29, GY + 0.02, z + 0.25 + (Math.floor((x + 8) / 0.58) % 2) * 0.12], r: [0, (R() - 0.5) * 0.04, 0], s: [w, 0.03, d], c: ['#ffffff', '#e6ddd0', '#d3cabd', '#f2eadc'][Math.floor(R() * 4)] }; }, 61)); }
     // railing on the gorge side of the road (gap at the bridge)
     { const parts = []; for (let z = 13; z > -44; z -= 1.3) { if (z < -10.9 && z > -13.1) continue; const p = new THREE.BoxGeometry(0.09, 0.72, 0.09); p.translate(-0.78, GY + 0.36, z); parts.push(p); }
       for (const [a, b] of [[13.3, -10.9], [-13.1, -44]]) { const r = new THREE.BoxGeometry(0.07, 0.07, a - b); r.translate(-0.78, GY + 0.7, (a + b) / 2); parts.push(r); const r2 = r.clone(); r2.translate(0, -0.32, 0); parts.push(r2); }
@@ -54,7 +60,13 @@ export const gorge = {
       const portal = new THREE.Mesh(card(sh, 0.8), marbleMat(W, { c: ['#8f8a84', '#77736e', '#615e5b', '#47474d'] })); portal.position.z = 14; scene.add(portal);
       const rock = paperMat(W, { color: '#3b3836', color2: '#4a4541', trans: 0, mottle: 1.2 });
       const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 9, 14, 1, true, -Math.PI / 2, Math.PI), rock); tw.rotation.x = -Math.PI / 2; tw.position.set(-1.9, GY + 2.2, 18.5); scene.add(tw);
-      for (const sx of [-1, 1]) { const wl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.3, 9), rock); wl.position.set(-1.9 + sx * 1.58, GY + 1.1, 18.5); scene.add(wl); } }
+      for (const sx of [-1, 1]) { const wl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.3, 9), rock); wl.position.set(-1.9 + sx * 1.58, GY + 1.1, 18.5); scene.add(wl); }
+      // concrete lining ribs and a kerb inside the tunnel; a ring of voussoir blocks round the mouth
+      const rib = []; for (let z = 15.0; z < 19.5; z += 1.5) { const t = new THREE.TorusGeometry(1.5, 0.045, 4, 16, Math.PI); t.translate(0, 0, 0); t.translate(-1.9, GY + 2.2, z); rib.push(t); for (const sx of [-1, 1]) rib.push(new THREE.BoxGeometry(0.09, 2.2, 0.09).translate(-1.9 + sx * 1.5, GY + 1.1, z)); }
+      for (const sx of [-1, 1]) rib.push(new THREE.BoxGeometry(0.22, 0.14, 9).translate(-1.9 + sx * 1.4, GY + 0.07, 18.5));
+      for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI, b = new THREE.BoxGeometry(0.34, 0.24, 0.3); b.rotateZ(a); b.translate(-1.9 + Math.cos(a) * 1.68, GY + 2.2 + Math.sin(a) * 1.68, 14.25); rib.push(b); }
+      for (const sx of [-1, 1]) for (let j = 0; j < 4; j++) rib.push(new THREE.BoxGeometry(0.3, 0.5, 0.3).translate(-1.9 + sx * 1.68, GY + 0.25 + j * 0.55, 14.25));
+      scene.add(new THREE.Mesh(merge(rib.map((g) => g.index ? g.toNonIndexed() : g)), paperMat(W, { color: '#6e6a64', color2: '#5a5650', trans: 0, solid: true, mottle: 4 }))); }
 
     // ---- turquoise river (砂卡礑 water), marble boulders
     const river = water(W, { size: [9.6, 180], color: '#2aa39e', color2: '#9ff0de', depth: '#0e4f58', flow: [0.04, 0.55] }); river.position.set(3.9, 0, -60); scene.add(river);
@@ -72,48 +84,55 @@ export const gorge = {
     // dusk haze cards between the far layers
     const haze = paperMat(W, { color: '#ffd9b8', trans: 0.8, opacity: 0.28, grain: 0.3 });
     [[2, 7, -38, 14, 2.2], [4, 9.5, -62, 18, 2.6], [1, 6, -84, 22, 3]].forEach(([x, y, z, w, h], i) => { const c = new THREE.Mesh(cloudCard({ w, h, seed: 60 + i }), haze); c.position.set(x, y, z); scene.add(c); });
+    // ---- 長春祠-style ribbon waterfalls down the marble into the 立霧溪, and a shrine pavilion on a ledge
+    const FALLS = [
+      { p: [8.3, 0, -18.5], ry: -Math.PI / 2, o: { h: 17, w: 0.8, seed: 3, ledges: [0.38, 0.7], speed: 1.1 } },          // behind the bridge
+      { p: [8.3, 0, -33], ry: -Math.PI / 2, o: { h: 21, w: 1.0, seed: 5, ledges: [0.3, 0.62, 0.82], speed: 1.0 } },     // down the opposite wall
+      { p: [8.3, 0, -36.2], ry: -Math.PI / 2, o: { h: 12, w: 0.45, seed: 9, ledges: [0.5], speed: 1.3, foam: 4, mist: 2 } },
+      { p: [7.6, 0, -57.6], ry: 0, o: { h: 18, w: 1.2, seed: 7, ledges: [0.45, 0.75], speed: 0.9 } },                  // the far wing
+      { p: [0.0, 0, -45.6], ry: 0, o: { h: 9.2, w: 0.6, seed: 11, ledges: [0.55], speed: 1.0, foam: 4 } },              // falling from under the shrine
+    ].map(({ p, ry, o }) => { const f = waterfall(W, o); f.group.position.set(...p); f.group.rotation.y = ry; scene.add(f.group); return f; });
+    { const pv = pavilion(W, { s: 1.15, marble }); pv.group.position.set(-1.6, 9.7, -44.6); pv.group.rotation.y = 0.15; scene.add(pv.group);
+      const ledge = new THREE.Mesh(crag({ w: 4.6, h: 0.6, seed: 77, jag: 0.3, below: 1.6, depth: 2.6, step: 0.6 }), marble); ledge.position.set(-4.0, 9.0, -45.0); scene.add(ledge); }
+    // fern / grass tufts clinging along the strata of the near walls
+    { const fern = paperMat(W, { color: '#3c5a34', color2: '#5e7e44', trans: 0.4, sway: 0.25, inst: true, ic: true, mottle: 5 });
+      scene.add(scatter(fernTuft({ seed: 47 }), fern, 160, (i, R) => { const left = i % 3 !== 0; const z = 13 - R() * 58; const x = left ? (z < -2 && z > -17 ? -7.95 : -3.38) : 8.35; const y = (left ? (z > -1 ? 4.2 : 2.6) : 0.6) + Math.pow(R(), 1.6) * 14;
+        return { p: [x, y, z], r: [0, R() * 6, (left ? -1 : 1) * (1.0 + R() * 0.4)], s: 0.55 + R() * 0.8, c: ['#ffffff', '#d4e0b0', '#b6c89a'][i % 3] }; }, 48)); }
     // swallows of 燕子口 looping in the gorge
     const birds = flock(W, 46, 51, (i, R) => ({ c: [2 + R() * 4, 6 + R() * 6, -8 - R() * 30], r: 2 + R() * 5, ry: 0.5 + R() * 0.5, h: 0.6 + R() * 1.4, sp: (R() > 0.5 ? 1 : -1) * (0.5 + R() * 0.5), ph: R() * 6.28, s: 0.7 + R() * 0.4 }));
     scene.add(birds.mesh);
 
     // ---- the red suspension bridge (z = −12) and its gate
-    const red = paperMat(W, { color: '#b8302a', color2: '#cf4632', trans: 0.2, mottle: 3 });
     const redG = paperMat(W, { color: '#b02a26', color2: '#c4382c', trans: 0.15, gold: 1 });
     const plank = paperMat(W, { color: '#7a4a32', color2: '#8c5a3a', trans: 0.05, mottle: 6 });
     const BZ = -12, X0 = -0.45, X1 = 8.25;
-    { const dk = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, 1.5, 0.12), plank); dk.rotation.x = -Math.PI / 2; dk.position.set((X0 + X1) / 2, GY - 0.02, BZ); scene.add(dk);
-      for (const zs of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, 0.22, 0.08), red); b.position.set((X0 + X1) / 2, GY - 0.1, BZ + zs * 0.76); scene.add(b); }
-      const parts = [];
-      for (const X of [X0, X1]) { for (const zs of [-1, 1]) { const p = new THREE.BoxGeometry(0.24, 3.5, 0.24); p.translate(X, GY + 1.75, BZ + zs * 0.92); parts.push(p); }
-        const cb = new THREE.BoxGeometry(0.3, 0.12, 2.0); cb.translate(X, GY + 2.75, BZ); parts.push(cb); }
-      scene.add(new THREE.Mesh(merge(parts), red));
-      for (const X of [X0, X1]) { const top = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 2.5), redG); top.position.set(X, GY + 3.55, BZ); scene.add(top);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 2.7), paperMat(W, { color: '#2a1d16', gold: 1 })); cap.position.set(X, GY + 3.76, BZ); scene.add(cap); }
-      // cables + hangers
-      const cab = [];
-      for (const zs of [-1, 1]) { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(new THREE.Vector3(lerp(X0, X1, t), GY + 3.3 - 2.55 * Math.sin(Math.PI * t) ** 0.8, BZ + zs * 0.84)); }
-        cab.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.035, 5));
-        for (let i = 1; i < 14; i++) { const t = i / 14, x = lerp(X0, X1, t), y = GY + 3.3 - 2.55 * Math.sin(Math.PI * t) ** 0.8; const h = new THREE.CylinderGeometry(0.012, 0.012, y - GY, 4); h.translate(x, GY + (y - GY) / 2, BZ + zs * 0.8); cab.push(h); }
-        const hr = new THREE.BoxGeometry(X1 - X0, 0.05, 0.05); hr.translate((X0 + X1) / 2, GY + 0.75, BZ + zs * 0.8); cab.push(hr); }
-      scene.add(new THREE.Mesh(merge(cab.map((g) => g.index ? g.toNonIndexed() : g)), red)); }
+    const bridge = suspensionBridge(W, { span: X1 - X0 }); bridge.group.position.set(X0, GY, BZ); scene.add(bridge.group);
     // gate: two red lattice leaves with gold trim, a gold padlock, a 寄送 plaque, two lanterns
     const gate = new THREE.Group(); gate.position.set(X0, GY, BZ); scene.add(gate);
     const leaves = [];
+    const latM = paperMat(W, { color: '#c8382c', color2: '#d8483a', trans: 0.1, solid: true, mottle: 3 }), goldF = paperMat(W, { color: '#e0b052', color2: '#c9973c', gold: 0.8, trans: 0, solid: true });
+    const panM = paperMat(W, { color: '#6e1a18', color2: '#84221e', trans: 0.1, mottle: 3 });
+    const latG = latticeGeo({ w: 0.7, h: 1.62, step: 0.16, bar: 0.03, depth: 0.05 });
     for (const zs of [-1, 1]) { const lf = new THREE.Group(); lf.position.set(0, 0, zs * 0.82); gate.add(lf);
-      const pan = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.05, 0.07), redG); pan.rotation.y = Math.PI / 2; pan.position.set(0, 1.08, -zs * 0.4); lf.add(pan);
-      const bars = []; for (let i = 1; i < 4; i++) { const b = new THREE.BoxGeometry(0.035, 2.0, 0.1); b.translate(zs * 0.2 * i, 1.08, 0); bars.push(b); } for (const y of [0.55, 1.6]) { const b = new THREE.BoxGeometry(0.8, 0.04, 0.1); b.translate(zs * 0.4, y, 0); bars.push(b); }
-      { const bm = new THREE.Mesh(merge(bars), paperMat(W, { color: '#e0b052', gold: 1, trans: 0 })); bm.rotation.y = Math.PI / 2; lf.add(bm); } leaves.push(lf); }
+      const inner = new THREE.Group(); inner.rotation.y = Math.PI / 2; lf.add(inner);            // leaf frame: local x runs from the hinge toward the middle
+      const pan = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.0, 0.03), panM); pan.position.set(zs * 0.4, 1.08, 0.02); inner.add(pan);
+      const lt = new THREE.Mesh(latG, latM); lt.position.set(zs * 0.4 - 0.35, 0.3, -0.03); inner.add(lt);
+      const fr = [new THREE.BoxGeometry(0.06, 2.06, 0.09).translate(zs * 0.03, 1.08, 0), new THREE.BoxGeometry(0.06, 2.06, 0.09).translate(zs * 0.77, 1.08, 0),
+        new THREE.BoxGeometry(0.8, 0.07, 0.09).translate(zs * 0.4, 0.08, 0), new THREE.BoxGeometry(0.8, 0.07, 0.09).translate(zs * 0.4, 1.95, 0), new THREE.BoxGeometry(0.8, 0.05, 0.09).translate(zs * 0.4, 0.27, 0)];
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const st2 = new THREE.SphereGeometry(0.026, 6, 4); st2.translate(zs * (0.16 + c * 0.24), 0.27, -0.05); if (r === 0) fr.push(st2); }
+      inner.add(new THREE.Mesh(merge(fr), goldF));
+      const kn = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 5, 14), goldF); kn.position.set(zs * 0.66, 1.08, -0.06); inner.add(kn);
+      leaves.push(lf); }
     const lock = new THREE.Group(); lock.position.set(-0.1, 1.05, 0); gate.add(lock);
     const goldM = paperMat(W, { color: '#d9a441', color2: '#e8bc5c', trans: 0, gold: 1, emit: '#ff9a3a', emitK: 0.0 });
     { const bd = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.09), goldM); bd.rotation.y = Math.PI / 2; lock.add(bd); const sk = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 6, 14, Math.PI), goldM); sk.rotation.y = Math.PI / 2; sk.position.y = 0.15; lock.add(sk); }
     const holeMat = new THREE.MeshBasicMaterial({ color: V3('#ff7a2a', 0.2) });
     { const kh = new THREE.Mesh(card([[-0.022, -0.07], [0.022, -0.07], [0.012, 0.0], [0.03, 0.03], [0, 0.06], [-0.03, 0.03], [-0.012, 0]], 0.004), holeMat); kh.rotation.y = -Math.PI / 2; kh.position.x = -0.05; lock.add(kh); }
     const sign = plaque(ctx, W, '寄送', { w: 0.95, h: 0.44, size: 72, scale: 0.0052, color: '#9e2424', ink: '#ffe2a0', gain: 1.4 }); sign.group.rotation.y = -Math.PI / 2; sign.group.position.set(-0.14, 1.72, 0); gate.add(sign.group);
-    { const lanMat = paperMat(W, { color: '#c8322a', color2: '#e0533a', trans: 1, emit: '#ff7a3a', emitK: 1.8, mottle: 2 });
-      for (const zs of [-1, 1]) { const lb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 9), lanMat); lb.scale.y = 1.3; lb.position.set(-0.35, 2.35, zs * 1.22); gate.add(lb);
-        const cd = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.9, 4), plank); cd.position.set(-0.35, 2.9, zs * 1.22); gate.add(cd); } }
+    const gateLans = [-1, 1].map((zs) => { const L = lantern(W, { r: 0.17, h: 0.42, cord: 0.42, k: 1.8 }); L.group.position.set(-0.35, 2.35, zs * 1.22); gate.add(L.group);
+      const arm = new THREE.Mesh(merge([new THREE.BoxGeometry(0.36, 0.05, 0.05).translate(-0.18, 2.98, zs * 1.22), new THREE.BoxGeometry(0.05, 0.05, 0.2).translate(0, 2.98, zs * 1.12)]), bridge.red); gate.add(arm); return L; });
     // a 台灣獼猴 on the far tower
-    const monkey = new THREE.Group(); monkey.position.set(X1 - 0.05, GY + 3.8, BZ + 0.6); monkey.rotation.y = -0.9; scene.add(monkey);
+    const monkey = new THREE.Group(); monkey.position.set(X1 - 0.02, GY + 3.22, BZ + 0.35); monkey.rotation.y = -0.9; scene.add(monkey);
     { const fur = paperMat(W, { color: '#6d5a48', color2: '#857058', trans: 0.25, mottle: 5 }), face = paperMat(W, { color: '#d99a86', trans: 0.3 });
       const ell = (rx, ry, n = 20) => { const s = new THREE.Shape(); s.absellipse(0, 0, rx, ry, 0, Math.PI * 2, false, 0); return s; };
       const b = new THREE.Mesh(card(ell(0.2, 0.26), 0.04), fur); b.position.y = 0.26; monkey.add(b);
@@ -132,7 +151,7 @@ export const gorge = {
     const garyB = standee(W, 'gary_front', { h: 1.72, aspect: CAST.gary_front }); garyB.group.position.set(-3.6, GY, -10.3); scene.add(garyB.group);
 
     // ---- the magpie
-    const bird = magpie(W, { scale: 0.6 }); scene.add(bird.group);
+    const bird = magpie(W, { scale: 0.6, paper: { perch: 0.3 } }); scene.add(bird.group);          // on the ground: body near level, tail held clear of the road
     const bsh = blob(0.32, 0.45); scene.add(bsh);
     const BH = 0.22;
 
@@ -182,7 +201,7 @@ export const gorge = {
     const lockP = new THREE.Vector3(X0 - 0.16, GY + 1.08, BZ);
     return {
       update(s) {
-        cut(s); W.tick(s, cam); birds.update(s.t);
+        cut(s); W.tick(s, cam); birds.update(s.t); FALLS.forEach((f) => f.update(s.t));
         const b1 = s.p[1] > 0 || s.n > 1 && s.beat >= 1, b2 = s.beat >= 2;
         // ---------------- bird path
         let bx = -1.95, bz = -2.4, by = 0, ry = Math.PI / 2, pitch = 0, flap = 0, glow = 0.55;

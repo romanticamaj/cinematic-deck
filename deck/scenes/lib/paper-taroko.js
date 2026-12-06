@@ -13,9 +13,10 @@ import { rng } from '@engine/engine/util.js';
 import { NOISE } from '@engine/engine/glsl.js';
 import { P3 } from './kit.js';
 import { V3, PAPER_GLSL, card, merge, paperMat } from './paper.js';
+import { gableRoof, bracketGeo, lantern } from './props-taroko.js';
 
 // ---------------------------------------------------------------- marble paper
-export function marbleMat(W, { c = ['#ebe6dc', '#c9c2b6', '#a29b92', '#676870'], freq = 0.7, slant = 0.4, warp = 1.4, trans = 0.05, edge = '#f1ead8', inst = false } = {}) {
+export function marbleMat(W, { c = ['#ebe6dc', '#c9c2b6', '#a29b92', '#676870'], freq = 0.95, slant = 0.45, warp = 1.4, trans = 0.05, edge = '#f1ead8', inst = false } = {}) {
   const u = { ...W.U, uC0: { value: V3(c[0]) }, uC1: { value: V3(c[1]) }, uC2: { value: V3(c[2]) }, uC3: { value: V3(c[3]) }, uEdge: { value: V3(edge) },
     uFreq: { value: freq }, uSlant: { value: slant }, uWarp: { value: warp }, uTrans: { value: trans } };
   return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, side: THREE.DoubleSide,
@@ -24,12 +25,21 @@ export function marbleMat(W, { c = ['#ebe6dc', '#c9c2b6', '#a29b92', '#676870'],
     fragmentShader: `${P3} in vec3 vW,vN,vNL; out vec4 o; ${NOISE} ${PAPER_GLSL} uniform vec3 uC0,uC1,uC2,uC3,uEdge; uniform float uFreq,uSlant,uWarp,uTrans;
       void main(){ float isEdge=1.-smoothstep(.35,.6,abs(vNL.z));
         vec2 q=vec2(vW.x*.7+vW.z*.8, vW.y);
-        float h=(q.y+q.x*uSlant)*uFreq + uWarp*(vnoise(q*.07)*2.-1.) + .55*(vnoise(q*.3+3.)-.5);
+        float fold=uWarp*(vnoise(q*.07)*2.-1.)+1.7*sin(q.x*.14+vnoise(q*.05)*3.);         // folded strata
+        float h=(q.y+q.x*uSlant)*uFreq + fold + .55*(vnoise(q*.3+3.)-.5);
         float id=floor(h), f=fract(h);
         float r=fract(sin(id*12.9898+4.1)*43758.5453);
         vec3 alb = r<.38?uC0: r<.64?uC1: r<.87?uC2:uC3;
         alb=mix(alb,uC0*1.05,smoothstep(.86,.92,f)*(1.-smoothstep(.95,1.,f))*.75);
         alb*=1.-.22*(1.-smoothstep(.0,.05,f));
+        alb*=1.-.09*smoothstep(.55,1.,sin(h*25.+vnoise(q*.9)*5.));                    // fine laminations inside a band
+        float cx=q.x*.33+.6*vnoise(vec2(q.y*.15,3.))+.12*vnoise(vec2(q.y*.9,9.));        // joints: jagged near-vertical cracks
+        float fd=min(fract(cx),1.-fract(cx));
+        float crack=(1.-smoothstep(.0,.012,fd))*smoothstep(.45,.7,vnoise(vec2(floor(cx)*3.1,q.y*.12)));
+        float vn=abs(vnoise(vec2(q.x*.5+q.y*.4,q.y*.5-q.x*.3)*1.1+2.)-.5);                  // hairline veins across the bands
+        alb=mix(alb,uC3*.8,(1.-smoothstep(0.,.01,vn))*.45);
+        alb=mix(alb,uC3*.5,crack*.8);
+        alb*=1.-.12*smoothstep(.55,.8,vnoise(vec2(q.x*1.4,q.y*.06)+4.))*(1.-smoothstep(2.,12.,q.y));   // damp drip stains low on the face
         alb*=1.+(fiber(q*.35)-.5)*.18;
         alb=mix(alb,uEdge,isEdge*.85);
         vec3 c=paperShade(alb,normalize(vN),vW,uTrans*(1.-isEdge));
@@ -109,36 +119,75 @@ export function riceTuft({ seed = 9, n = 6, h = 0.42 } = {}) {
 }
 
 // a lantern-lit paper workshop, open at the front (+z) unless `front` is given ('window' → round window).
-export function hut(W, { w = 3.4, d = 2.6, h = 2.2, fl = 0.4, glow = '#ffb15a', glowK = 0.7, wall = '#ecd6ab', roof = '#5a3f2c', roof2 = '#71503a', front = null, winR = 0.62, winY = 1.25 } = {}) {
-  const G = new THREE.Group();
-  const wood = paperMat(W, { color: '#5e4128', color2: '#74513a', trans: 0.05, mottle: 3 });
-  const cane = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, grain: 1.4 });
+// Built like the reference sheet: stone footings and stilts under a planked floor that runs out into a porch with steps,
+// dark posts with curved brackets and a lintel, wainscot boards under glowing shoji walls with a kumiko grid,
+// a cut-strip tile roof with barrel rolls, swallow-tail ridge, fascia and rafter ends, and two ribbed eave lanterns.
+export const HUT = { porch: 0.55, post: 0.11, wains: 0.42, rail: 0.36 };
+export function hut(W, { w = 3.4, d = 2.6, h = 2.2, fl = 0.4, glow = '#ffb15a', glowK = 0.7, wall = '#ecd6ab', roof = '#3b3d44', roof2 = '#4e5058', front = null, winR = 0.62, winY = 1.25, seed = 1, rails = true } = {}) {
+  const G = new THREE.Group(), P = HUT;
+  const wood = paperMat(W, { color: '#5e4128', color2: '#74513a', trans: 0.05, mottle: 3, solid: true });
+  const woodD = paperMat(W, { color: '#3e2a1a', color2: '#4e3522', trans: 0.02, mottle: 3, solid: true });
+  const cane = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, grain: 1.4, solid: true });
+  const stoneM = paperMat(W, { color: '#6d6962', color2: '#827d74', trans: 0, mottle: 4, solid: true });
   const shoji = paperMat(W, { color: wall, color2: '#dcc193', trans: 0.85, emit: glow, emitK: glowK, mottle: 2.5 });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, d + 0.3, fl), wood); floor.rotation.x = -Math.PI / 2; floor.position.y = fl / 2; G.add(floor);
-  const step = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.35, fl * 0.5), wood); step.rotation.x = -Math.PI / 2; step.position.set(0, fl * 0.25, d / 2 + 0.32); G.add(step);
-  for (const [x, z] of [[-w / 2, d / 2], [w / 2, d / 2], [-w / 2, -d / 2], [w / 2, -d / 2]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, h + 0.1, 7), cane); p.position.set(x, fl + h / 2, z); G.add(p); }
+  const D2 = d / 2 + P.porch;                                       // floor runs out to a porch
+  // footings, stilts, floor with plank seams
+  const st = [], stl = [];
+  for (const x of [-w / 2, 0, w / 2]) for (const z of [-d / 2, d / 2, D2 - 0.08]) { st.push(new THREE.BoxGeometry(0.24, 0.12, 0.24).translate(x, 0.06, z)); stl.push(new THREE.BoxGeometry(0.09, fl - 0.12, 0.09).translate(x, 0.12 + (fl - 0.12) / 2, z)); }
+  G.add(new THREE.Mesh(merge(st), stoneM));
+  const fw = [new THREE.BoxGeometry(w + 0.24, 0.08, d / 2 + D2 + 0.1).translate(0, fl - 0.04, (D2 - d / 2) / 2), ...stl];
+  // two steps up to the porch
+  for (let i = 0; i < 2; i++) fw.push(new THREE.BoxGeometry(1.0, 0.05, 0.26).translate(0, fl * (i + 1) / 3 - 0.025, D2 + 0.18 + (1 - i) * 0.24));
+  for (let i = 0; i < 2; i++) for (const sx of [-1, 1]) fw.push(new THREE.BoxGeometry(0.05, fl * (i + 1) / 3, 0.05).translate(sx * 0.46, fl * (i + 1) / 6, D2 + 0.18 + (1 - i) * 0.24));
+  G.add(new THREE.Mesh(merge(fw), wood));
+  const seams = []; for (let x = -w / 2 + 0.2; x < w / 2; x += 0.2) seams.push(new THREE.BoxGeometry(0.012, 0.004, d / 2 + D2).translate(x, fl + 0.002, (D2 - d / 2) / 2));
+  G.add(new THREE.Mesh(merge(seams), woodD));
+  // posts (corners + porch) with brackets, lintels
+  const pst = [], brk = [];
+  const postAt = (x, z, hh) => pst.push(new THREE.BoxGeometry(P.post, hh, P.post).translate(x, fl + hh / 2, z));
+  for (const [x, z] of [[-w / 2, d / 2], [w / 2, d / 2], [-w / 2, -d / 2], [w / 2, -d / 2]]) postAt(x, z, h);
+  for (const x of [-w / 2, w / 2]) postAt(x, D2 - 0.06, h);
+  pst.push(new THREE.BoxGeometry(w + P.post, 0.14, 0.12).translate(0, fl + h - 0.07, D2 - 0.06), new THREE.BoxGeometry(w + P.post, 0.1, 0.1).translate(0, fl + h - 0.05, d / 2), new THREE.BoxGeometry(w + P.post, 0.1, 0.1).translate(0, fl + h - 0.05, -d / 2));
+  for (const sx of [-1, 1]) pst.push(new THREE.BoxGeometry(0.1, 0.1, D2 + d / 2).translate(sx * w / 2, fl + h - 0.05, (D2 - d / 2) / 2));
+  for (const sx of [-1, 1]) { const b = bracketGeo(0.36, 0.05); b.scale(-sx, 1, 1); b.translate(sx * (w / 2 - P.post / 2), fl + h - 0.14, D2 - 0.06); brk.push(b); }
+  for (const sx of [-1, 1]) for (const z of [D2 - 0.06, d / 2]) { const b = bracketGeo(0.26, 0.05); b.rotateY(z > d / 2 ? -Math.PI / 2 : Math.PI / 2); b.translate(sx * w / 2, fl + h - 0.1, z); brk.push(b); }
+  G.add(new THREE.Mesh(merge(pst), woodD)); G.add(new THREE.Mesh(merge(brk), wood));
+  // porch railings (gap for the steps)
+  if (rails) { const rl = [];
+    for (const sx of [-1, 1]) { const x0 = sx * w / 2, x1 = sx * 0.55; rl.push(new THREE.BoxGeometry(Math.abs(x1 - x0), 0.04, 0.05).translate((x0 + x1) / 2, fl + P.rail, D2 - 0.06), new THREE.BoxGeometry(Math.abs(x1 - x0), 0.03, 0.04).translate((x0 + x1) / 2, fl + 0.1, D2 - 0.06));
+      rl.push(new THREE.BoxGeometry(0.07, P.rail + 0.06, 0.07).translate(x1, fl + (P.rail + 0.06) / 2, D2 - 0.06));
+      for (let x = Math.min(x0, x1) + 0.12; x < Math.max(x0, x1) - 0.06; x += 0.12) rl.push(new THREE.BoxGeometry(0.022, P.rail - 0.1, 0.022).translate(x, fl + 0.1 + (P.rail - 0.1) / 2, D2 - 0.06)); }
+    G.add(new THREE.Mesh(merge(rl), cane)); }
+  // walls: wainscot boards below, glowing shoji above with a kumiko grid
   const rect = (a, b) => [[-a / 2, 0], [a / 2, 0], [a / 2, b], [-a / 2, b]];
-  const back = new THREE.Mesh(card(rect(w, h), 0.02), shoji); back.position.set(0, fl, -d / 2); G.add(back);
-  for (const sx of [-1, 1]) { const sd = new THREE.Mesh(card(rect(d, h), 0.02), shoji); sd.rotation.y = Math.PI / 2; sd.position.set(sx * w / 2, fl, 0); G.add(sd); }
-  const lat = [];
-  for (let i = 1; i < 6; i++) { const v = new THREE.BoxGeometry(0.025, h, 0.03); v.translate(-w / 2 + i * w / 6, fl + h / 2, -d / 2 + 0.03); lat.push(v); }
-  for (let j = 1; j < 4; j++) { const hb = new THREE.BoxGeometry(w, 0.025, 0.03); hb.translate(0, fl + j * h / 4, -d / 2 + 0.03); lat.push(hb); }
-  for (const sx of [-1, 1]) for (let i = 1; i < 4; i++) { const v = new THREE.BoxGeometry(0.03, h, 0.025); v.translate(sx * (w / 2 - 0.03), fl + h / 2, -d / 2 + i * d / 4); lat.push(v); }
+  const hs = h - P.wains;
+  const back = new THREE.Mesh(card(rect(w, hs), 0.02), shoji); back.position.set(0, fl + P.wains, -d / 2); G.add(back);
+  for (const sx of [-1, 1]) { const sd = new THREE.Mesh(card(rect(d, hs), 0.02), shoji); sd.rotation.y = Math.PI / 2; sd.position.set(sx * w / 2, fl + P.wains, 0); G.add(sd); }
+  const wn = [new THREE.BoxGeometry(w, P.wains, 0.05).translate(0, fl + P.wains / 2, -d / 2)];
+  for (const sx of [-1, 1]) wn.push(new THREE.BoxGeometry(0.05, P.wains, d).translate(sx * w / 2, fl + P.wains / 2, 0));
+  const wb = []; for (let x = -w / 2 + 0.16; x < w / 2; x += 0.16) wb.push(new THREE.BoxGeometry(0.01, P.wains - 0.04, 0.012).translate(x, fl + P.wains / 2, -d / 2 + 0.03));
+  G.add(new THREE.Mesh(merge(wn), wood)); G.add(new THREE.Mesh(merge(wb), woodD));
+  const lat = [], nV = Math.round(w / 0.34), nH = 5;
+  for (let i = 1; i < nV; i++) lat.push(new THREE.BoxGeometry(0.022, hs, 0.03).translate(-w / 2 + i * w / nV, fl + P.wains + hs / 2, -d / 2 + 0.03));
+  for (let j = 0; j <= nH; j++) lat.push(new THREE.BoxGeometry(w, j === 0 ? 0.05 : 0.022, 0.03).translate(0, fl + P.wains + j * hs / nH, -d / 2 + 0.03));
+  for (const sx of [-1, 1]) { const nS = Math.round(d / 0.34);
+    for (let i = 1; i < nS; i++) lat.push(new THREE.BoxGeometry(0.03, hs, 0.022).translate(sx * (w / 2 - 0.03), fl + P.wains + hs / 2, -d / 2 + i * d / nS));
+    for (let j = 0; j <= nH; j++) lat.push(new THREE.BoxGeometry(0.03, j === 0 ? 0.05 : 0.022, d).translate(sx * (w / 2 - 0.03), fl + P.wains + j * hs / nH, 0)); }
   if (front === 'window') {
     const sh = new THREE.Shape(rect(w, h).map(([x, y]) => new THREE.Vector2(x, y))); const hole = new THREE.Path(); hole.absarc(0, winY, winR, 0, Math.PI * 2, true); sh.holes.push(hole);
-    const fw = new THREE.Mesh(card(sh, 0.02), shoji); fw.position.set(0, fl, d / 2); G.add(fw);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(winR, 0.04, 6, 32), paperMat(W, { color: '#7a5434', gold: 0.0 })); ring.position.set(0, fl + winY, d / 2 + 0.02); G.add(ring);
-    for (const sx of [-1, 1]) for (let i = 1; i < 3; i++) { const v = new THREE.BoxGeometry(0.025, h, 0.03); v.translate(sx * (w / 2 - i * 0.42), fl + h / 2, d / 2 + 0.02); lat.push(v); }
+    const fwm = new THREE.Mesh(card(sh, 0.02), shoji); fwm.position.set(0, fl, d / 2); G.add(fwm);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(winR, 0.045, 6, 40), paperMat(W, { color: '#7a5434', color2: '#5e4128', solid: true })); ring.position.set(0, fl + winY, d / 2 + 0.02); G.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(winR + 0.09, 0.018, 5, 40), cane); ring2.position.set(0, fl + winY, d / 2 + 0.025); G.add(ring2);
+    for (const sx of [-1, 1]) for (let i = 1; i < 3; i++) lat.push(new THREE.BoxGeometry(0.025, h, 0.03).translate(sx * (w / 2 - i * 0.42), fl + h / 2, d / 2 + 0.02));
+    for (let j = 1; j < 5; j++) for (const sx of [-1, 1]) lat.push(new THREE.BoxGeometry(0.84, 0.022, 0.03).translate(sx * (w / 2 - 0.42), fl + j * h / 5, d / 2 + 0.02));
   }
   G.add(new THREE.Mesh(merge(lat), cane));
-  // gabled roof (ridge along x) with gold-foil trim, deep eaves
-  const rw = w + 1.0, rd = d / 2 + 0.6, pitch = 0.5;
-  const roofMat = paperMat(W, { color: roof, color2: roof2, trans: 0.15, gold: 0.55, mottle: 4 });
-  for (const zs of [-1, 1]) { const r = new THREE.Mesh(card(rect(rw, rd / Math.cos(pitch)), 0.05), roofMat); r.rotation.x = zs * (Math.PI / 2 + pitch); r.position.set(0, fl + h + rd * Math.tan(pitch) + 0.03, 0); G.add(r); }
-  const gable = new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(0, (d / 2) * Math.tan(pitch))]);
-  for (const sx of [-1, 1]) { const gm = new THREE.Mesh(card(gable, 0.02), shoji); gm.rotation.y = Math.PI / 2; gm.position.set(sx * w / 2, fl + h, 0); G.add(gm); }
-  // two red eave lanterns
-  const lanMat = paperMat(W, { color: '#c8322a', color2: '#e0533a', trans: 1, emit: '#ff7a3a', emitK: 1.5, mottle: 2 });
-  for (const sx of [-1, 1]) { const lb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), lanMat); lb.scale.y = 1.25; lb.position.set(sx * (w / 2 + 0.15), fl + h - 0.15, d / 2 + 0.35); G.add(lb); }
-  return { group: G, shoji, wood, cane, lanMat, setGlow(k) { shoji.uniforms.uEmit.value.copy(V3(glow, k)); } };
+  // the roof
+  const rf = gableRoof(W, { w, d: d + P.porch, eaveY: fl + h, seed, pitch: 0.5, over: 0.38, side: 0.42, rows: 10, tile: 0.19, tileC: roof, tileC2: roof2 });
+  rf.position.z = P.porch / 2; G.add(rf);
+  const gable = new THREE.Shape([new THREE.Vector2(-(d + P.porch) / 2, 0), new THREE.Vector2((d + P.porch) / 2, 0), new THREE.Vector2(0, ((d + P.porch) / 2) * Math.tan(0.5))]);
+  for (const sx of [-1, 1]) { const gm = new THREE.Mesh(card(gable, 0.02), shoji); gm.rotation.y = Math.PI / 2; gm.position.set(sx * w / 2, fl + h, P.porch / 2); G.add(gm); }
+  // two ribbed eave lanterns
+  const lans = [-1, 1].map((sx) => { const L = lantern(W, { r: 0.13, h: 0.3, cord: 0.32, k: 1.5 }); L.group.position.set(sx * (w / 2 + 0.12), fl + h - 0.36, D2 + 0.12); G.add(L.group); return L; });
+  return { group: G, shoji, wood, cane, lans, lanMat: lans[0].mat, roof: rf, porch: D2, setGlow(k) { shoji.uniforms.uEmit.value.copy(V3(glow, k)); } };
 }

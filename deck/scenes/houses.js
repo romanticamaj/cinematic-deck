@@ -14,6 +14,7 @@ import { shell } from './lib/shell.js';
 import { rig } from './lib/kit.js';
 import { paperWorld, paperMat, card, ridge, bambooStalk, broadleaf, cloudCard, backdrop, water, scatter, magpie, standee, blob, merge, V3 } from './lib/paper.js';
 import { hut, pool, streak, plaque, riceTuft, keyGeo } from './lib/paper-taroko.js';
+import { farmhouse, lantern } from './lib/props-taroko.js';
 import { CAST } from './lib/cast.js';
 
 const S = byId('houses');
@@ -43,12 +44,15 @@ export const houses = {
       x = Math.round(x / 0.55) * 0.55 + (R() - 0.5) * 0.08; z = Math.round(z / 0.6) * 0.6 + (R() - 0.5) * 0.08; return { p: [x, 0, z], r: [0, R() * 6, 0], s: 0.8 + R() * 0.5, c: ['#ffffff', '#d4e6b8', '#b9cf9f'][i % 3] }; }, 13));
     // village bamboo + trees behind the workshops
     const bam = paperMat(W, { color: '#2f4a30', color2: '#466a3a', trans: 0.35, sway: 0.3, inst: true, ic: true, mottle: 4 });
-    scene.add(scatter(bambooStalk({ h: 8, r: 0.07, leaves: 9, seed: 14 }), bam, 55, (i, R) => ({ p: [-22 + R() * 44, 0, -6.5 - R() * 12], r: [(R() - 0.5) * 0.12, R() * 6, (R() - 0.5) * 0.12], s: [1, 0.6 + R() * 0.6, 1], c: ['#ffffff', '#c9d9b8', '#9fb08f'][i % 3] }), 15));
+    scene.add(scatter(bambooStalk({ h: 8, r: 0.07, leaves: 9, seed: 14 }), bam, 55, (i, R) => ({ p: (() => { const x = -22 + R() * 44; let z = -6.5 - R() * 12; if (Math.abs(x) > 8.5 && Math.abs(x) < 17.5 && z > -13.5) z -= 7; return [x, 0, z]; })(), r: [(R() - 0.5) * 0.12, R() * 6, (R() - 0.5) * 0.12], s: [1, 0.6 + R() * 0.6, 1], c: ['#ffffff', '#c9d9b8', '#9fb08f'][i % 3] }), 15));
     scene.add(scatter(broadleaf({ h: 4.5, r: 1.9, seed: 16 }), bam, 16, (i, R) => ({ p: [(i % 2 ? 1 : -1) * (10 + R() * 12), 0, -4 - R() * 10], r: [0, R() * 6, 0], s: 0.8 + R() * 0.5, c: '#b4c6a2' }), 17));
 
+    // red-brick 三合院 farmhouses tucked into the bamboo, a few windows still lit
+    const FARMS = [[-10.8, -8.6, 0.3, 1], [11.0, -9.4, -0.28, 2], [-19, -14, 0.15, 3]].map(([x, z, ry, sd]) => { const f = farmhouse(W, { seed: sd, lit: 0.9 }); f.group.position.set(x, 0, z); f.group.rotation.y = ry; f.group.scale.setScalar(0.9); scene.add(f.group); return f; });
     // ---- the three workshops
-    const H = HX.map((x, i) => { const h = hut(W, { w: HW, d: HD, h: HH, fl: FL, front: i === 0 ? 'window' : null, winR: 0.6, winY: 1.2, glow: '#ffb15a', glowK: 0.4 }); h.group.position.set(x, 0, HZ); scene.add(h.group);
-      const sg = plaque(ctx, W, ['Chat', 'Cowork', 'Code'][i], { w: 1.15, h: 0.36, size: 60, scale: 0.0042, color: '#3a2618', color2: '#4a3220', ink: '#ffd98a', gain: 1.6, gold: 1, font: 'sans' }); sg.group.position.set(x, FL + HH - 0.2, HZ + HD / 2 + 0.62); scene.add(sg.group);
+    const H = HX.map((x, i) => { const h = hut(W, { w: HW, d: HD, h: HH, fl: FL, front: i === 0 ? 'window' : null, winR: 0.6, winY: 1.2, glow: '#ffb15a', glowK: 0.4, seed: i + 1 }); h.group.position.set(x, 0, HZ); scene.add(h.group);
+      const sg = plaque(ctx, W, ['Chat', 'Cowork', 'Code'][i], { w: 1.15, h: 0.36, size: 60, scale: 0.0042, color: '#3a2618', color2: '#4a3220', ink: '#ffd98a', gain: 1.6, gold: 1, font: 'sans' }); sg.group.position.set(x, FL + HH - 0.2, HZ + h.porch + 0.08); scene.add(sg.group);
+      { const fr = new THREE.Mesh(merge([new THREE.BoxGeometry(1.27, 0.05, 0.04).translate(0, 0.205, 0), new THREE.BoxGeometry(1.27, 0.05, 0.04).translate(0, -0.205, 0), new THREE.BoxGeometry(0.05, 0.46, 0.04).translate(-0.61, 0, 0), new THREE.BoxGeometry(0.05, 0.46, 0.04).translate(0.61, 0, 0)]), h.wood); fr.position.copy(sg.group.position); scene.add(fr); }
       const rf = streak(W, '#ffb35a', 0.9); rf.mesh.scale.set(2.2, 1, 9); rf.mesh.position.set(x, 0.03, 6.2); scene.add(rf.mesh);
       return h; });
     const hutC = H[0], hutW = H[1], hutK = H[2];
@@ -111,6 +115,31 @@ export const houses = {
     const NB = 27, BOXC = ['#ffffff', '#ffe0b0', '#f0d6c0'];
     const files = scatter(new THREE.BoxGeometry(0.26, 0.3, 0.13), boxM, NB, (i, R) => ({ p: [cx(2, 1.38), FL + 0.6 + Math.floor(i / 9) * 0.55 + 0.165, HZ - 0.85 + (i % 9) * 0.2], r: [0, Math.PI / 2 + (R() - 0.5) * 0.1, (R() - 0.5) * 0.06], c: BOXC[i % 3] }), 18);
     scene.add(files);
+    // finer interiors: shelf uprights, a keyboard and cup at the Code desk; brush pot, ink stone, books and a stool at the Cowork table;
+    // a hanging scroll on the Chat wall (seen through the round window)
+    { const inkM = paperMat(W, { color: '#2a2622', color2: '#3a342e', trans: 0, solid: true }), cream = paperMat(W, { color: '#f1e6cc', color2: '#e2d2b0', trans: 0.4, solid: true }), clay = paperMat(W, { color: '#8a5a3a', color2: '#a06a44', trans: 0, solid: true });
+      const wd = [new THREE.BoxGeometry(0.42, 1.75, 0.035).translate(cx(2, 1.38), FL + 0.875, HZ - 0.98)]; for (const dx of [-0.19, 0.19]) wd.push(new THREE.BoxGeometry(0.035, 1.75, 0.035).translate(cx(2, 1.38) + dx, FL + 0.875, HZ + 0.98)); wd.push(new THREE.BoxGeometry(0.03, 1.75, 1.96).translate(cx(2, 1.58), FL + 0.875, HZ));
+      for (const dx of [-0.85, 0.85]) wd.push(new THREE.BoxGeometry(0.04, 0.04, 0.66).translate(cx(1) + dx, FL + 0.18, HZ - 0.15));
+      wd.push(new THREE.BoxGeometry(0.4, 0.05, 0.3).translate(cx(1, 0.3), FL + 0.42, HZ + 0.25)); for (const [a, b] of [[-0.16, -0.11], [0.16, -0.11], [-0.16, 0.11], [0.16, 0.11]]) wd.push(new THREE.BoxGeometry(0.04, 0.42, 0.04).translate(cx(1, 0.3) + a, FL + 0.2, HZ + 0.25 + b));
+      scene.add(new THREE.Mesh(merge(wd), woodM));
+      const kb = [new THREE.BoxGeometry(0.5, 0.025, 0.18).translate(cx(2, 0.45), TY + 0.0125, HZ - 0.32)];
+      const keys = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) keys.push(new THREE.BoxGeometry(0.04, 0.012, 0.04).translate(cx(2, 0.45) - 0.2 + c * 0.05, TY + 0.031, HZ - 0.38 + r * 0.055));
+      scene.add(new THREE.Mesh(merge(kb), woodM)); scene.add(new THREE.Mesh(merge(keys), cream));
+      const cup = new THREE.CylinderGeometry(0.04, 0.034, 0.08, 10).translate(cx(2, 0.85), TY + 0.04, HZ - 0.3);
+      const pot = new THREE.CylinderGeometry(0.055, 0.05, 0.14, 10).translate(cx(1, -0.78), TY + 0.07, HZ - 0.4);
+      scene.add(new THREE.Mesh(merge([cup.toNonIndexed(), pot.toNonIndexed()]), clay));
+      const br = []; for (let k = 0; k < 3; k++) { const b = new THREE.CylinderGeometry(0.008, 0.006, 0.26, 5); b.rotateZ((k - 1) * 0.18); b.translate(cx(1, -0.78) + (k - 1) * 0.02, TY + 0.2, HZ - 0.4); br.push(b.toNonIndexed()); }
+      br.push(new THREE.BoxGeometry(0.16, 0.03, 0.1).translate(cx(1, -0.55), TY + 0.015, HZ - 0.42));
+      scene.add(new THREE.Mesh(merge(br), inkM));
+      const bk = paperMat(W, { color: '#7a2e2a', color2: '#2f4a5a', trans: 0.1, solid: true, mottle: 9 });
+      scene.add(new THREE.Mesh(merge([0, 1, 2].map((k) => new THREE.BoxGeometry(0.26, 0.045, 0.19).rotateY(k * 0.12 - 0.1).translate(cx(1, 0.82), TY + 0.023 + k * 0.046, HZ - 0.38))), bk));
+      const sc = new THREE.Group(); sc.position.set(cx(0), FL + 0.78, HZ - HD / 2 + 0.07); scene.add(sc);
+      const scP = paperMat(W, { color: '#f3ead2', color2: '#e4d6b4', trans: 0.3, mottle: 3 });
+      sc.add(new THREE.Mesh(card([[-0.22, 0], [0.22, 0], [0.22, 0.95], [-0.22, 0.95]], 0.006), scP));
+      const sl = [new THREE.CylinderGeometry(0.018, 0.018, 0.54, 6).rotateZ(Math.PI / 2).translate(0, 0, 0.01), new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6).rotateZ(Math.PI / 2).translate(0, 0.96, 0.01)];
+      for (let k = 0; k < 4; k++) sl.push(new THREE.BoxGeometry(0.028, 0.12 + (k % 2) * 0.06, 0.004).translate(0.09 - k * 0.06, 0.72 - k * 0.09, 0.006));
+      sl.push(new THREE.BoxGeometry(0.03, 0.03, 0.004).translate(-0.13, 0.25, 0.006));
+      sc.add(new THREE.Mesh(merge(sl.map((g) => g.index ? g.toNonIndexed() : g)), inkM)); }
     const term = new THREE.Group(); term.position.set(cx(2, 0.1), FL + 1.62, HZ - HD / 2 + 0.12); scene.add(term);
     const cane = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, grain: 1.4 });
     { const scr = new THREE.Mesh(card([[-0.72, -0.46], [0.72, -0.46], [0.72, 0.46], [-0.72, 0.46]], 0.01), paperMat(W, { color: '#141c30', color2: '#1a2440', trans: 0.3, emit: '#1a3050', emitK: 0.6, mottle: 2 })); term.add(scr);
@@ -131,7 +160,7 @@ export const houses = {
     // ---- the magpie (and its echoes for the side-by-side)
     const BS = 0.42, BOFF = 0.36 * BS;
     const bird = magpie(W, { scale: BS }); scene.add(bird.group);
-    const echo = [0, 1].map(() => { const b = magpie(W, { scale: BS }); scene.add(b.group); return b; });
+    const echo = [0, 1].map((i) => { const b = magpie(W, { scale: BS, paper: { perch: i ? 0.3 : 0.85 } }); scene.add(b.group); return b; });
     const ECHO = [[cx(0), FL + 0.6 + BOFF, FZ - 0.05, -0.9], [cx(1, 0.42), TY + BOFF, HZ - 0.2, -Math.PI / 2]];
 
     // ---- fireflies
@@ -168,13 +197,14 @@ export const houses = {
         { const m = s.k(3, 0.0, 1.5, E.io2); bx = lerp(bx, cx(2, -0.15), m); by = lerp(by, TY + BOFF, m) + Math.sin(m * Math.PI) * 0.7; bz = lerp(bz, HZ - 0.3, m); flap = Math.max(flap * (1 - m), Math.sin(m * Math.PI) * 0.9); ry = lerp(ry, Math.PI / 2 - 0.25, m); pitch *= 1 - m;
           const ty = s.k(3, 1.2, 4.6, E.lin); glow += 0.2 * (ty > 0 && ty < 1 ? 1 : 0); }
         bird.group.position.set(bx, by, bz); bird.group.rotation.y = ry; bird.body.rotation.z = pitch;
+        bird.params.paper.perch = lerp(0.85, 0.3, s.k(2, 0.6, 1.4, E.io2));       // upright on the window rim, level on the work tables
         bird.pose(s.t, { flap, glow: Math.min(glow, 1.2), fold: flap > 0.05 ? 0 : 1, bob: 0.6 });
         bird.body.rotation.x = talk * Math.sin(s.t * 14) * 0.06;
         const pb = s.k(3, 5.6, 7.6, E.io2);
         echo.forEach((e, i) => { const [x, y, z, r] = ECHO[i]; e.group.position.set(x, y, z); e.group.rotation.y = r; e.skin(pb); e.group.visible = pb > 0.01; e.pose(s.t + i * 2, { glow: 0.85 * pb, fold: 1 }); });
         // ---------------- workshops light up as the bird visits
         H.forEach((h, i) => { const near = Math.exp(-((bx - HX[i]) ** 2) / 4) * (by > 2 ? 1 : 0.6); const act = [s.k(1, 0, 1.5) * (1 - s.k(2, 0, 1.5)), s.k(2, 0, 1.5) * (1 - s.k(3, 0, 1.5)), s.k(3, 0, 1.5)][i];
-          h.setGlow(0.32 + 0.4 * near + 0.18 * act + 0.2 * pb); });
+          h.setGlow(0.32 + 0.4 * near + 0.18 * act + 0.2 * pb); h.lans.forEach((L, j) => L.set(1.5 * (0.9 + 0.1 * Math.sin(s.t * 6.3 + i * 2 + j) * Math.sin(s.t * 2.3 + j)))); });
         const lampTo = [[0, 2.2, -1.2], [cx(0), 2.0, -1.4], [cx(1), 2.1, -1.4], [cx(2), 2.0, -1.4]];
         V.set(...lampTo[0]); for (let b = 1; b < 4; b++) V.lerp(V2.set(...lampTo[b]), s.k(b, 0, 1.5, E.io2)); V.lerp(V2.set(0, 2.6, -0.5), pb); W.U.uLampP.value.copy(V);
         W.U.uLampC.value.copy(V3('#ffb060', (3.0 + 1.5 * pb) * (0.95 + 0.05 * Math.sin(s.t * 6.1) * Math.sin(s.t * 1.7))));

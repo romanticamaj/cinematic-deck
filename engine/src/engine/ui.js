@@ -1,5 +1,5 @@
 // UI strings follow <html lang>: Korean for 'ko', English otherwise.
-const ZH = { 'loading': '載入中', 'Next': '下一步', 'Previous': '上一步', 'Fullscreen': '全螢幕', 'Autoplay': '自動播放', 'Manual': '手動', 'Sound on/off': '聲音開關', 'Sound off': '聲音關閉', 'Sound on': '聲音開啟', 'Speaker notes': '講者備註', 'Overview': '總覽', 'Help': '說明', 'Black screen': '黑屏', 'Notes': '備註', 'Notes window': '備註視窗', 'Next: ': '下一拍：', 'End': '結束', 'Advance to the next step': '前往下一步', 'All scenes': '全部場景', 'Auto': '自動', '→ · Space · click': '→ · 空白鍵 · 點擊', '🔇 Sound off': '🔇 聲音關閉', '🔊 Sound on': '🔊 聲音開啟', '🔊 Turn sound on': '🔊 開啟聲音', 'This presentation needs WebGL 2. Please open it in a recent version of Chrome, Edge, Safari or Firefox.': '這部簡報需要 WebGL 2，請用最新版的 Chrome、Edge、Safari 或 Firefox 開啟。' };
+const ZH = { 'loading': '載入中', 'Previous': '上一步', 'Fullscreen': '全螢幕', 'Autoplay': '自動播放', 'Manual': '手動', 'Sound on/off': '聲音開關', 'Sound off': '聲音關閉', 'Sound on': '聲音開啟', 'Speaker notes': '講者備註', 'Overview': '總覽', 'Help': '說明', 'Black screen': '黑屏', 'Notes': '備註', 'Notes window': '備註視窗', 'Next: ': '下一拍：', 'End': '終', 'Advance to the next step': '前往下一步', 'All scenes': '全部場景', 'Auto': '自動', 'Turn sound on': '開啟聲音', 'Next': '繼續', '→ · Space · click': '→ · 空白鍵 · 點擊', '🔇 Sound off': '🔇 聲音關閉', '🔊 Sound on': '🔊 聲音開啟', '🔊 Turn sound on': '🔊 開啟聲音', 'This presentation needs WebGL 2. Please open it in a recent version of Chrome, Edge, Safari or Firefox.': '這部簡報需要 WebGL 2，請用最新版的 Chrome、Edge、Safari 或 Firefox 開啟。' };
 const tr = (en, ko) => { const l = document.documentElement.lang || ''; return l.startsWith('ko') ? ko : l.startsWith('zh') ? (ZH[en] ?? en) : en; };
 // On-demand presenter UI: notes, notes window, overview grid, help, toast, sound pill, hash navigation, idle cursor.
 export function installUI(deck, scenes) {
@@ -67,12 +67,13 @@ export function installUI(deck, scenes) {
   // Dots show the position inside the scene; in autoplay a ring counts down to the automatic advance.
   (() => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'cue'; b.setAttribute('aria-label', tr('Advance to the next step', '다음으로 넘기기'));
-    const R2 = 11, C = 2 * Math.PI * R2;
-    b.innerHTML = `<span class="dots"></span><span class="lbl"></span><svg class="ring" viewBox="0 0 28 28"><circle cx="14" cy="14" r="${R2}" class="tr"/><circle cx="14" cy="14" r="${R2}" class="fg" stroke-dasharray="${C.toFixed(2)}"/></svg><i>→</i>`;
+    // film-slate cue: scene number · beat ticks | label + hairline arrow (in autoplay the hairline fills as a countdown)
+    b.innerHTML = `<span class="sc"><b></b><span></span></span><span class="ticks"></span><span class="sep"></span><span class="lbl"></span><span class="ar"><i></i></span>`;
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
     b.addEventListener('click', (e) => { e.stopPropagation(); deck.audio.unlock(); deck.advance(); });
     ui.append(b);
-    const dots = b.querySelector('.dots'), lbl = b.querySelector('.lbl'), fg = b.querySelector('.fg');
+    const dots = b.querySelector('.ticks'), lbl = b.querySelector('.lbl'), fg = b.querySelector('.ar i'), no = b.querySelector('.sc b'), of = b.querySelector('.sc span');
+    const two = (v) => String(v).padStart(2, '0');
     let n = -1, key = '';
     const loop = () => {
       requestAnimationFrame(loop);
@@ -84,16 +85,19 @@ export function installUI(deck, scenes) {
         if (c.n !== n) { n = c.n || 0; dots.innerHTML = '<b></b>'.repeat(n); }
         [...dots.children].forEach((d, i) => { d.className = i < c.beat ? 'done' : i === c.beat ? 'cur' : ''; });
         lbl.textContent = c.s === 'end' ? tr('End', '끝') : c.auto ? tr('Auto', '자동') : tr('Next', '다음');
+        if (on) { no.textContent = two(deck.info().index + 1); of.textContent = '/ ' + two(scenes.length); }
       }
-      fg.style.strokeDashoffset = (C * (1 - (c.auto && c.s === 'wait' ? c.k : 0))).toFixed(2);
-      const nb = notes ? notes.offsetHeight + 16 + 'px' : ''; if (b.style.bottom !== nb) b.style.bottom = nb;
+      fg.style.transform = `scaleX(${(c.auto && c.s === 'wait' ? c.k : 0).toFixed(3)})`;
+      const nb = notes ? `calc(${notes.offsetHeight + 16}px + 20 * var(--u))` : ''; if (b.style.bottom !== nb) b.style.bottom = nb;
     };
     requestAnimationFrame(loop);
   })();
   // sound pill: visible until audio runs; dims after a while; toggles mute afterwards
   const pill = (() => {
     const b = document.createElement('button'); b.className = 'sound-pill'; b.type = 'button';
-    const update = () => { const run = deck.audio.running && deck.audio.running(); b.textContent = !run ? tr('🔊 Turn sound on', '🔊 소리 켜기') : deck.muted ? tr('🔇 Sound off', '🔇 소리 꺼짐') : tr('🔊 Sound on', '🔊 소리 켜짐'); };
+    b.innerHTML = '<svg viewBox="0 0 22 22"><path d="M3 8.5h3.5L11 4.5v13l-4.5-4H3z"/><path class="w" d="M14.5 8a4 4 0 0 1 0 6M17 5.5a7.5 7.5 0 0 1 0 11"/></svg><span></span>';
+    const t = b.querySelector('span');
+    const update = () => { const run = deck.audio.running && deck.audio.running(); b.classList.toggle('off', !run || deck.muted); t.textContent = !run ? tr('Turn sound on', '소리 켜기') : deck.muted ? tr('Sound off', '소리 꺼짐') : tr('Sound on', '소리 켜짐'); };
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
     b.addEventListener('click', (e) => { e.stopPropagation(); const run = deck.audio.running && deck.audio.running(); if (!run) deck.audio.unlock(); else deck.mute(); setTimeout(update, 120); });
     ui.append(b); update(); setTimeout(() => b.classList.add('dim'), 5000); setInterval(update, 800);

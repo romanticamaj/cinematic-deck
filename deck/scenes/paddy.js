@@ -15,6 +15,7 @@ import { P3 } from './lib/kit.js';
 import { paperWorld, paperMat, card, ridge, broadleaf, backdrop, scatter, magpie, standee, blob, water, cloudCard, V3 } from './lib/paper.js';
 import { flock, riceTuft, taiwanPts, twXY } from './lib/paper-water.js';
 import { CAST } from './lib/cast.js';
+import { paddyWater, farmShed, poleLine } from './lib/props-water.js';
 
 const S = byId('paddy');
 const DUR = S.beats.map((b) => b.dur);
@@ -50,7 +51,9 @@ export const paddy = {
     scene.add(scatter(broadleaf({ h: 2.2, r: 1.0, seed: 6 }), treeM, 90, (i, R) => { const band = i % 3; const z = [-24, -36, -44][band] + (R() - 0.5) * 3; return { p: [(R() - 0.5) * 120, 0, z], r: R() * 6.28, s: 0.7 + R() * 0.8, c: ['#ffffff', '#d8e0c8', '#b9c6a8'][band] }; }, 31));
 
     // ---- the plain: one flooded sheet of water, earth levees (田埂) in a grid, green plots, rice tufts in rows
-    const wat = water(W, { size: [420, 420], color: '#8ea6c2', color2: '#ffd09a', depth: '#566e88', flow: [0.06, 0.02], y: 0.02 }); scene.add(wat);
+    // semi-clear water over dark mud, so the mirrored rice below reads as its reflection
+    const wat = paddyWater(W, { size: [420, 420], color: '#8ea6c2', color2: '#ffd09a', depth: '#566e88', sky: '#f0c4a0', flow: [0.06, 0.02], y: 0.02, alpha: 0.74 }); scene.add(wat);
+    { const mud = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), paperMat(W, { color: '#4d5f78', color2: '#5a6a80', trans: 0, mottle: 0.4, grain: 0.5 })); mud.rotation.x = -Math.PI / 2; mud.position.y = -0.5; scene.add(mud); }
     const leveeM = paperMat(W, { color: '#7d8b4c', color2: '#93975e', trans: 0.1, inst: true, ic: true, mottle: 2 });
     const LZ = [-7, -14, -22, -31, -42], LX = [-16, -9, -1.2, 5, 12, 19];
     const lev = [];
@@ -70,7 +73,16 @@ export const paddy = {
     // young rice: hundreds of tufts in rows standing in the water
     const rice = paperMat(W, { color: '#6f9a3e', color2: '#8fb44c', trans: 0.6, sway: 1.1, inst: true, ic: true, mottle: 4 });
     const tufts = []; for (let x = -11; x <= 12; x += 0.42) for (let z = -13; z <= 10; z += 0.4) { if (Math.abs(z) < 0.6) continue; if (Math.abs(x + 5) < 1.3) continue; if (LZ.some((l) => Math.abs(z - l) < 0.3)) continue; if (LX.some((l) => Math.abs(x - l) < 0.3)) continue; tufts.push([x, z]); }
-    scene.add(scatter(riceTuft({ h: 0.3, seed: 12 }), rice, tufts.length, (i, R) => ({ p: [tufts[i][0] + (R() - 0.5) * 0.06, 0.02, tufts[i][1] + (R() - 0.5) * 0.06], r: R() * 6.28, s: 0.8 + R() * 0.5, c: ['#ffffff', '#e4f0c8', '#c8dca8', '#f2f6d8'][i % 4] }), 19));
+    const tuftAt = (i, R) => ({ p: [tufts[i][0] + (R() - 0.5) * 0.06, 0.02, tufts[i][1] + (R() - 0.5) * 0.06], r: R() * 6.28, s: 0.8 + R() * 0.5, c: ['#ffffff', '#e4f0c8', '#c8dca8', '#f2f6d8'][i % 4] });
+    const riceGeo = riceTuft({ h: 0.3, seed: 12 });
+    scene.add(scatter(riceGeo, rice, tufts.length, tuftAt, 19));
+    // their reflections: the same tufts mirrored under the surface, darker and cooler
+    const riceR = paperMat(W, { color: '#4c6a52', color2: '#5d7a58', trans: 0, sway: 1.1, inst: true, ic: true, mottle: 4 });
+    scene.add(scatter(riceGeo, riceR, tufts.length, (i, R) => { const d = tuftAt(i, R); return { ...d, s: [d.s, -d.s * 0.85, d.s] }; }, 19));
+    // the farm shed (工寮) on its earth pad off the left levees, and a line of power poles along the farm road on the right
+    // (both placed outside the opening sun frame, so the S1→S2 match cut is untouched)
+    { const shed = farmShed(W, {}, 7); shed.position.set(-10, 0.0, -16); shed.rotation.y = 0.4; scene.add(shed); const b = blob(2.2, 0.3); b.position.set(-10, 0.17, -15.8); scene.add(b); }
+    scene.add(poleLine(W, [[11.2, 7], [11.0, -1], [10.8, -9], [10.6, -17]], { h: 6.0, sag: 0.4 }));
     // foreground framing: tall grass on the near levee end, close to the lens
     const grassM = paperMat(W, { color: '#4f6e36', color2: '#6b8a40', trans: 0.7, sway: 0.8, inst: true, ic: true });
     scene.add(scatter(riceTuft({ h: 1.0, seed: 3 }), grassM, 26, (i, R) => ({ p: [5.2 + R() * 2.2, 0.1, 8.6 + R() * 1.4], r: R() * 6.28, s: 0.9 + R() * 0.6, c: '#ffffff' }), 8));

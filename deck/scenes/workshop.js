@@ -11,8 +11,11 @@ import { shell, PAPER } from './lib/shell.js';
 import { rig } from './lib/kit.js';
 import { paperWorld, paperMat, card, ridge, bambooStalk, backdrop, scatter, magpie, standee, blob, merge } from './lib/paper.js';
 import { CAST } from './lib/cast.js';
+import { bucket, bx, cy, rod as prod, bamboo, lashing, tileSlope, lanternGeo, stoneGeo } from './lib/props-coast.js';
+import { rng } from '@engine/engine/util.js';
 
 const S = byId('workshop');
+const place2 = (g, x, y, z) => { g.rotateY(Math.PI / 2); g.translate(x, y, z); return g; };
 export const workshop = {
   id: S.id, title: S.title, enterWith: S.enterWith, bed: S.bed, beats: S.beats, notes: S.notes,
   create(ctx) {
@@ -33,34 +36,72 @@ export const workshop = {
     scene.add(stalks);
 
     // ---- the open workshop: raised floor, bamboo posts, a paper roof, a translucent back wall glowing from the lantern
-    const wood = paperMat(W, { color: '#6b4a2e', color2: '#80593a', trans: 0.05, mottle: 3 });
-    const cane = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, grain: 1.4 });
+    const wood = paperMat(W, { color: '#6b4a2e', color2: '#80593a', trans: 0.05, mottle: 3, solid: true });
+    const cane = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, grain: 1.4, solid: true });
     const shoji = paperMat(W, { color: '#cdbb98', color2: '#bca883', trans: 0.6, mottle: 2 });
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.25, 3.2), wood); floor.position.set(0, 0.12, -0.4); scene.add(floor);
-    for (const [x, z] of [[-2.2, 1.1], [2.2, 1.1], [-2.2, -1.9], [2.2, -1.9]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 3.2, 8), cane); p.position.set(x, 1.6, z); scene.add(p); }
-    const roofShape = [[-2.7, 0], [2.7, 0], [2.4, 0.9], [-2.4, 0.9]];
-    for (const zs of [-1, 1]) { const r = new THREE.Mesh(card(roofShape, 0.05), paperMat(W, { color: '#8a6a3c', color2: '#a07a44', trans: 0.25, gold: 0.6, mottle: 5 })); r.rotation.x = -Math.PI / 2 + zs * 0.0; r.position.set(0, 3.15, -0.4); r.rotation.set(-Math.PI / 2 + 0.38 * zs, 0, 0); r.position.z = -0.4 + zs * 0.95; r.position.y = 3.15 + 0.12; scene.add(r); }
+    { const B = bucket(), R = rng(13), plank = paperMat(W, { color: '#7a5636', color2: '#8c6440', trans: 0.05, mottle: 4, solid: true }), seam = paperMat(W, { color: '#2e2016', solid: true });
+      const stone = paperMat(W, { color: '#6a6a66', color2: '#7e7c74', trans: 0, solid: true, mottle: 5 }), green = paperMat(W, { color: '#7d8f4a', color2: '#9aa458', trans: 0.1, grain: 1.4, solid: true }), rope = paperMat(W, { color: '#d8c49a', color2: '#bfa878', solid: true });
+      // raised plank floor on sleepers and stone footings
+      for (let x = -2.3; x < 2.3; x += 0.22) B.add(R() > 0.5 ? wood : plank, bx(0.205, 0.08, 3.2, x + 0.11, 0.21, -0.4 + (R() - 0.5) * 0.02));
+      B.add(seam, bx(4.62, 0.17, 3.18, 0, 0.085, -0.4));
+      for (const z of [1.0, -0.4, -1.8]) B.add(wood, bx(4.7, 0.12, 0.12, 0, 0.11, z));
+      for (const [x, z] of [[-2.2, 1.1], [2.2, 1.1], [-2.2, -1.9], [2.2, -1.9], [0, 1.1], [0, -1.9]]) B.add(stone, cy(0.15, 0.2, 0.16, x, 0.03, z, 7));
+      // bamboo posts with nodes, rope lashings at the plate and the floor
+      for (const [x, z] of [[-2.2, 1.1], [2.2, 1.1], [-2.2, -1.9], [2.2, -1.9]]) { B.add(green, bamboo([x, 0.1, z], [x, 3.25, z], 0.085, { seed: x * 7 + z * 3 + 20, seg: 0.62 })); B.add(rope, lashing(x, 3.06, z, 0.085, { n: 4, w: 0.02 }), lashing(x, 0.36, z, 0.085, { n: 3, w: 0.02 })); }
+      // plates, tie beams, the lantern beam, ridge pole (all bamboo)
+      for (const z of [1.1, -1.9]) B.add(cane, bamboo([-2.6, 3.12, z], [2.6, 3.12, z], 0.06, { seed: z * 9 + 30, seg: 0.7 }));
+      for (const x of [-2.2, 2.2]) B.add(cane, bamboo([x, 3.2, 1.35], [x, 3.2, -2.15], 0.05, { seed: x * 5 + 40, seg: 0.7 }));
+      B.add(cane, bamboo([-2.3, 3.2, 0.2], [2.3, 3.2, 0.2], 0.045, { seed: 44, seg: 0.7 }));
+      for (const x of [-2.2, 2.2]) B.add(cane, prod([x, 3.2, -0.4], [x, 3.82, -0.4], 0.045, 6), prod([x, 3.2, 1.1], [x, 3.82, -0.4], 0.03, 5), prod([x, 3.2, -1.9], [x, 3.82, -0.4], 0.03, 5));
+      // rafters seen from below
+      const th = Math.atan2(0.68, 1.75), L = Math.hypot(0.68, 1.75);
+      for (const zs of [-1, 1]) for (let i = -6; i <= 6; i++) { const g = prod([0, 0, 0], [0, 0, zs * L], 0.022, 5); g.rotateX(zs * th); g.translate(i * 0.42, 3.82, -0.4); B.add(cane, g); }
+      B.add(green, bamboo([-2.95, 3.9, -0.4], [2.95, 3.9, -0.4], 0.11, { seed: 50, seg: 0.6 }));
+      for (let i = -5; i <= 5; i++) B.add(rope, lashing(i * 0.55, 3.9, -0.4, 0.11, { axis: 'x', n: 2, w: 0.02 }));
+      B.build(scene); }
+    // the roof: overlapping rows of split-bamboo shingles (scalloped cut strips), slight upturn at the corners
+    { const TS = tileSlope({ w: 5.8, run: 1.75, drop: 0.68, rows: 7, tile: 0.16, upturn: 0.06, seed: 6 });
+      const sA = paperMat(W, { color: '#8a6a3c', color2: '#a07a44', trans: 0.25, mottle: 6, solid: true, gold: 0.3 }), sB = paperMat(W, { color: '#9d7b48', color2: '#b08a52', trans: 0.25, mottle: 6, solid: true });
+      for (const zs of [1, -1]) { const g = new THREE.Group(); g.position.set(0, 3.86, -0.4); g.rotation.y = zs > 0 ? 0 : Math.PI; scene.add(g); g.add(new THREE.Mesh(TS.a, sA), new THREE.Mesh(TS.b, sB), new THREE.Mesh(TS.ribs, sA)); } }
+    // shoji back wall: three framed panels with a fine kumiko lattice
     const back = new THREE.Mesh(card([[-2.1, 0], [2.1, 0], [2.1, 2.8], [-2.1, 2.8]], 0.02), shoji); back.position.set(0, 0.25, -1.85); scene.add(back);
-    for (let i = -3; i <= 3; i++) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.8, 0.03), cane); v.position.set(i * 0.6, 1.65, -1.82); scene.add(v); }
-    for (let j = 1; j <= 4; j++) { const h = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 0.03), cane); h.position.set(0, 0.25 + j * 0.56, -1.82); scene.add(h); }
-    // desk + paper piles + notebook
+    { const B = bucket(), frame = paperMat(W, { color: '#4a3220', color2: '#5a3e28', solid: true, mottle: 3 });
+      for (const x of [-2.1, -0.7, 0.7, 2.1]) B.add(frame, bx(0.07, 2.8, 0.05, x, 1.65, -1.82));
+      for (const y of [0.29, 3.02]) B.add(frame, bx(4.27, 0.08, 0.05, 0, y, -1.82));
+      B.add(frame, bx(4.2, 0.05, 0.04, 0, 0.85, -1.82));
+      for (let p = 0; p < 3; p++) { const x0 = -2.1 + p * 1.4; for (let k = 1; k < 4; k++) B.add(cane, bx(0.022, 2.17, 0.025, x0 + k * 0.35, 1.94, -1.825)); for (let k = 1; k < 6; k++) B.add(cane, bx(1.36, 0.022, 0.025, x0 + 0.7, 0.85 + k * 0.36, -1.825)); for (let k = 1; k < 4; k++) B.add(cane, bx(0.022, 0.52, 0.025, x0 + k * 0.35, 0.57, -1.825)); }
+      B.build(scene); }
+    // desk with apron, drawer and stretchers; paper piles, a tied bundle of scrolls, a brush pot, an ink stone
     const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 0.9), wood); desk.position.set(0.55, 0.95, -0.2); scene.add(desk);
-    for (const x of [-0.45, 1.55]) for (const z of [-0.55, 0.15]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), wood); l.position.set(x, 0.6, z); scene.add(l); }
+    { const B = bucket(), dark = paperMat(W, { color: '#4a3220', color2: '#5a3e28', solid: true }), pot = paperMat(W, { color: '#5d6e58', color2: '#6e8068', solid: true, mottle: 4 }), brush = paperMat(W, { color: '#c9a46a', solid: true }), tip = paperMat(W, { color: '#1c1a18', solid: true }), scrl = paperMat(W, { color: '#efe6d0', color2: '#e0d4b6', solid: true }), red = paperMat(W, { color: '#a8301f', solid: true });
+      for (const x of [-0.5, 1.6]) for (const z of [-0.6, 0.2]) B.add(wood, bx(0.07, 0.86, 0.07, x, 0.5, z));
+      B.add(wood, bx(2.06, 0.1, 0.03, 0.55, 0.87, 0.22), bx(2.06, 0.1, 0.03, 0.55, 0.87, -0.62), bx(0.03, 0.1, 0.8, -0.5, 0.87, -0.2), bx(0.03, 0.1, 0.8, 1.6, 0.87, -0.2));
+      for (const x of [-0.5, 1.6]) B.add(wood, bx(0.05, 0.05, 0.8, x, 0.32, -0.2)); B.add(wood, bx(2.1, 0.05, 0.05, 0.55, 0.32, -0.2));
+      B.add(dark, bx(0.6, 0.08, 0.01, 1.05, 0.865, 0.24)); B.add(paperMat(W, { color: '#c8a24a', gold: 1, solid: true }), cy(0.015, 0.015, 0.03, 1.05, 0.865, 0.255, 8, Math.PI / 2));
+      B.add(pot, cy(0.06, 0.055, 0.16, 1.42, 1.06, -0.52, 12)); for (let k = 0; k < 5; k++) { const a = k * 1.3, x = 1.42 + Math.cos(a) * 0.025, z = -0.52 + Math.sin(a) * 0.025; B.add(brush, prod([x, 1.02, z], [x + Math.cos(a) * 0.05, 1.3, z + Math.sin(a) * 0.05], 0.007, 5)); B.add(tip, prod([x + Math.cos(a) * 0.05, 1.3, z + Math.sin(a) * 0.05], [x + Math.cos(a) * 0.056, 1.36, z + Math.sin(a) * 0.056], 0.009, 5, 0.002)); }
+      B.add(tip, bx(0.16, 0.025, 0.24, -0.32, 0.995, 0.08)); B.add(dark, bx(0.12, 0.012, 0.08, -0.32, 1.012, 0.03));
+      for (let k = 0; k < 4; k++) B.add(scrl, cy(0.035, 0.035, 0.42, -0.3 + (k % 2) * 0.07, 1.02 + Math.floor(k / 2) * 0.06, -0.52, 10, 0, 0.3, Math.PI / 2)); B.add(red, place2(new THREE.TorusGeometry(0.075, 0.008, 4, 12), -0.27, 1.05, -0.52));
+      B.build(scene); }
     const sheet = paperMat(W, { color: '#f1ead9', color2: '#e3d6b8', trans: 0.3, inst: true, ic: true });
     const piles = scatter(new THREE.BoxGeometry(0.3, 0.004, 0.4), sheet, 90, (i, R) => { const pile = i % 3, k = Math.floor(i / 3); const base = [[-0.2, -0.35], [0.05, -0.1], [1.35, -0.4]][pile]; return { p: [base[0] + (R() - 0.5) * 0.04, 0.985 + k * 0.006, base[1] + (R() - 0.5) * 0.04], r: [0, (R() - 0.5) * 0.4, 0], c: R() > 0.8 ? '#d8e4f0' : null }; }, 4);
     scene.add(piles);
+    // the forest floor: fallen bamboo leaves and low cut-paper undergrowth around the clearing
+    { const leaf = card([[0, 0], [0.09, 0.025], [0.26, 0], [0.09, -0.025]], 0.003); leaf.rotateX(-Math.PI / 2);
+      scene.add(scatter(leaf, paperMat(W, { color: '#6a6a3a', color2: '#8a7a48', trans: 0.2, inst: true, ic: true, solid: true }), 1400, (i, R) => { const a = R() * 6.28, r = 2.6 + Math.pow(R(), 0.8) * 16; return { p: [Math.cos(a) * r, 0.005 + R() * 0.01, Math.sin(a) * r - 3], r: [0, R() * 6.28, 0], s: 0.8 + R() * 0.6, c: ['#ffffff', '#c9b88a', '#8a9a6a', '#b0a070'][i % 4] }; }, 61));
+      const fern = []; for (let k = 0; k < 7; k++) { const f = card([[-0.04, 0], [0.04, 0], [0.12, 0.35], [0, 0.62], [-0.12, 0.35]], 0.004); f.rotateZ((k - 3) * 0.32); f.rotateY(k * 0.9); fern.push(f); }
+      scene.add(scatter(merge(fern), paperMat(W, { color: '#2e4a3a', color2: '#3f5e48', trans: 0.4, inst: true, ic: true, solid: true, sway: 0.4 }), 160, (i, R) => { const a = R() * 6.28, r = 3.6 + Math.pow(R(), 0.7) * 14; let x = Math.cos(a) * r, z = Math.sin(a) * r - 3; if (z > 2.5 && Math.abs(x) < 5) z -= 7; if (Math.abs(x) < 3.0 && z > -2.6 && z < 1.9) x += x < 0 ? -3.2 : 3.2; return { p: [x, 0, z], r: [0, R() * 6.28, 0], s: 0.7 + R() * 0.8, c: ['#ffffff', '#c9d9b8', '#9fb08f'][i % 3] }; }, 62)); }
     // hanging lantern (red-gold, emissive tissue)
     const lantern = new THREE.Group(); lantern.position.set(0.2, 2.25, 0.2); scene.add(lantern);
-    const lanMat = paperMat(W, { color: '#c8322a', color2: '#e0533a', trans: 1, emit: '#ff7a3a', emitK: 1.6, mottle: 2 });
-    const lb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), lanMat); lb.scale.y = 1.25; lantern.add(lb);
-    for (const y of [-0.24, 0.24]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 12), paperMat(W, { color: '#2a1d14', gold: 1 })); cap.position.y = y; lantern.add(cap); }
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.7, 4), cane); cord.position.y = 0.6; lantern.add(cord);
+    const lanMat = paperMat(W, { color: '#a8201a', color2: '#c8322a', trans: 1, emit: '#ff4a20', emitK: 1.15, mottle: 2, solid: true });
+    { const LG = lanternGeo({ r: 0.21, h: 0.48, ribs: 8 }); lantern.add(new THREE.Mesh(LG.body, lanMat), new THREE.Mesh(LG.hoops, paperMat(W, { color: '#3a1a10', solid: true })), new THREE.Mesh(LG.tassel, paperMat(W, { color: '#b8221c', color2: '#d8a040', solid: true, gold: 0.4 }))); }
+    for (const y of [-0.25, 0.25]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.05, 14), paperMat(W, { color: '#2a1d14', gold: 1, solid: true })); cap.position.y = y; lantern.add(cap); }
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.7, 4), cane); cord.position.y = 0.62; lantern.add(cord);
 
     // ---- Gary (paper standee, sitting, faces right toward the bird)
     const gary = standee(W, 'gary_sit', { h: 1.5, aspect: CAST.gary_sit || 0.62 }); gary.group.position.set(-0.75, 0.25, 0.05); scene.add(gary.group);
 
     // ---- the magpie on the desk, facing Gary (−x)
-    const bird = magpie(W, { scale: 0.62 }); const BP = new THREE.Vector3(0.95, 1.13, -0.05); bird.group.position.copy(BP); bird.group.rotation.y = Math.PI; scene.add(bird.group);
+    const bird = magpie(W, { scale: 0.62 }); const BP = new THREE.Vector3(0.95, 1.13, 0.17); bird.group.position.copy(BP); bird.group.rotation.y = Math.PI; scene.add(bird.group);
     { const bb = blob(0.35, 0.5); bb.position.set(BP.x, 0.985, BP.z); scene.add(bb); }
     // the eye we end on (world) — a first guess; refined every frame from bird.eyeWorld() after posing
     const EYE = new THREE.Vector3(BP.x - 0.41 * 0.62, BP.y + 0.16 * 0.62, BP.z + 0.125 * 0.62);

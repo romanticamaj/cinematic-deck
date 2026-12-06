@@ -26,7 +26,7 @@ export function shell(ctx, st, id, { headY = 930, heroY = 930, align = 'left', s
   const tag = ov.add(ctx.text('示 意', { x: 1800, y: BAR / 2, size: 18, weight: 400, font: 'serif', color: PAPER, tracking: 0.5, align: 'right', valign: 'middle', order: 22, shadow: 0 }));
   const tagRule = ov.add(new ctx.Panel({ x: 1690, y: BAR / 2, w: 26, h: 1, r: 0, color: PAPER, order: 22 }));
   const heads = S.headlines.map((h, b) => h ? ov.add(ctx.text(h, { x: cx, y: b === S.heroBeat ? heroY : headY, size: b === S.heroBeat ? 92 : 70, weight: b === S.heroBeat ? 700 : 600, font: 'serif', color: headColor, align, valign: 'bottom', tracking: 0.02, maxWidth: 1500, leading: 1.2, order: 15, shadow: 0.35 })) : null);
-  const caps = S.captions.map((c) => ov.add(ctx.text(c, { x: 960, y: 1080 - BAR / 2, size: 27, weight: 500, color: '#f4f1ea', align: 'center', valign: 'middle', maxWidth: 1460, leading: 1.35, order: 22, shadow: 0.4 })));
+  const caps = S.captions.map((c) => ov.add(ctx.text(c, { x: 960, y: 1080 - BAR / 2, size: 27, weight: 500, color: '#f4f1ea', align: 'center', valign: 'middle', maxWidth: 1240, leading: 1.3, order: 22, shadow: 0.4 })));
 
   const api = {
     S, heads, caps,

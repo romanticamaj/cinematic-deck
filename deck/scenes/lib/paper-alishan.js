@@ -11,6 +11,7 @@ import { rng } from '@engine/engine/util.js';
 import { NOISE } from '@engine/engine/glsl.js';
 import { P3 } from './kit.js';
 import { paperMat, card, merge, V3 } from './paper.js';
+import { kit, box, beam, cyl, splitCard } from './props-alishan.js';
 
 // ---------------------------------------------------------------- giant cypress trunk (non-indexed → flat paper facets)
 // hole: { at: angle (0 = +z, +π/2 = +x), half: half-width angle, top: arch height }
@@ -36,11 +37,21 @@ export function trunkGeo({ r = 1, h = 30, seed = 1, flutes = 9, seg = 26, rows =
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
-// loose bark strips peeling off a trunk (layered paper)
-export function barkStrips({ r = 1, h = 6, n = 8, seed = 3 } = {}) {
+// loose bark strips peeling off a trunk (layered torn paper, ref art-src/ref/alishan/cypress.png): long ragged vertical strips
+// laid over the trunk surface (radius follows trunkGeo's taper so they sit ON it), bottoms curling out a little.
+// arc: [centre angle, half-width] restricts them to a sector (e.g. the lip over a hollow).
+export function barkStrips({ r = 1, h = 6, n = 8, seed = 3, y0 = 0.5, taper = 0.45, H = 46, arc = null, out = 1.1, split = false } = {}) {
   const R = rng(seed), parts = [];
-  for (let i = 0; i < n; i++) { const L = 1.2 + R() * h * 0.5, w = 0.08 + R() * 0.12; const s = card([[-w, 0], [w * 0.8, 0.05], [w * 0.4, L], [-w * 0.3, L * 0.97]], 0.006);
-    const th = R() * Math.PI * 2, y = R() * h * 0.5; s.rotateX(-0.04 - R() * 0.06); s.translate(0, 0, r * (0.98 + R() * 0.05)); s.rotateY(th); s.translate(0, y, 0); parts.push(s); }
+  for (let i = 0; i < n; i++) {
+    const L = 0.9 + R() * h * 0.35, w = 0.09 + R() * 0.14, k = 10, pts = [];
+    for (let j = 0; j <= k; j++) { const t = j / k; pts.push([w * (0.5 + (R() - 0.5) * 0.6) * (1 - t * 0.55), L * t]); }
+    pts.push([0, L * (1.02 + R() * 0.05)]);
+    for (let j = k; j >= 0; j--) { const t = j / k; pts.push([-w * (0.5 + (R() - 0.5) * 0.6) * (1 - t * 0.55), L * t + (j === 0 ? -0.05 - R() * 0.12 : 0)]); }
+    const s = card(pts, 0.008);
+    const th = arc ? arc[0] + (R() * 2 - 1) * arc[1] : R() * Math.PI * 2, y = y0 + R() * h * 0.6, rr = r * (1 - taper * Math.min(1, (y + L / 2) / H)) * (out + R() * 0.05);
+    s.rotateX(-0.03 - R() * 0.06); s.rotateZ((R() - 0.5) * 0.08); s.translate(0, 0, rr); s.rotateY(th); s.translate(0, y, 0); parts.push(s);
+  }
+  if (split) { const sp = parts.map(splitCard); return { caps: merge(sp.map((x) => x.caps)), sides: merge(sp.map((x) => x.sides)) }; }
   return merge(parts);
 }
 
@@ -59,46 +70,72 @@ export function fernGeo({ n = 7, L = 0.8, seed = 9 } = {}) {
 }
 
 // ---------------------------------------------------------------- track along a polyline [[x,z],...]
-export function trackGeo(pts, { gauge = 0.32, every = 0.16, railW = 0.026, railH = 0.034, sleeperW = 0.07, over = 0.11 } = {}) {
-  const rails = [], sl = [];
-  const seg = (ax, az, bx, bz, off) => { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1e-4, nx = -dz / L, nz = dx / L; const g = new THREE.BoxGeometry(L + 0.012, railH, railW);
+// rails: I-profile (head / web / foot) + tie plates; sleepers: seeded jitter; ballast: a trapezoid gravel bed (solid material)
+export function railProfile(L, { railW = 0.026, railH = 0.034 } = {}) {
+  return merge([new THREE.BoxGeometry(L, 0.011, railW * 1.15).translate(0, railH / 2 - 0.0055, 0), new THREE.BoxGeometry(L, railH - 0.016, railW * 0.42), new THREE.BoxGeometry(L, 0.007, railW * 1.9).translate(0, -railH / 2 + 0.0035, 0)]);
+}
+export function trackGeo(pts, { gauge = 0.32, every = 0.16, railW = 0.026, railH = 0.034, sleeperW = 0.07, over = 0.11, seed = 5, ballast = 0.12 } = {}) {
+  const rails = [], sl = [], bl = [], R = rng(seed);
+  const seg = (ax, az, bx, bz, off) => { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1e-4, nx = -dz / L, nz = dx / L; const g = railProfile(L + 0.012, { railW, railH });
     g.rotateY(-Math.atan2(dz, dx)); g.translate((ax + bx) / 2 + nx * off, 0.022 + railH / 2, (az + bz) / 2 + nz * off); return g; };
   for (let i = 0; i < pts.length - 1; i++) for (const s of [-1, 1]) rails.push(seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], s * gauge / 2));
   let acc = 0;
-  for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az);
-    while (acc <= L) { const t = acc / L, x = ax + (bx - ax) * t, z = az + (bz - az) * t; const g = new THREE.BoxGeometry(sleeperW, 0.022, gauge + over * 2); g.rotateY(-Math.atan2(bz - az, bx - ax)); g.translate(x, 0.011, z); sl.push(g); acc += every; }
-    acc -= L; }
-  return { rails: merge(rails), sleepers: merge(sl) };
+  for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), yaw = -Math.atan2(bz - az, bx - ax);
+    while (acc <= L) { const t = acc / L, x = ax + (bx - ax) * t, z = az + (bz - az) * t, j = (R() - 0.5);
+      const g = new THREE.BoxGeometry(sleeperW * (0.9 + R() * 0.25), 0.022 + R() * 0.004, gauge + over * 2 + j * 0.03); g.rotateY(yaw + j * 0.07); g.translate(x, 0.011, z); sl.push(g);
+      if (gauge > 0) for (const s of [-1, 1]) { const tp = new THREE.BoxGeometry(sleeperW * 0.8, 0.005, railW * 2.6); tp.translate(0, 0, s * gauge / 2); tp.rotateY(yaw); tp.translate(x, 0.0245, z); rails.push(tp); }
+      acc += every; }
+    acc -= L;
+    if (ballast > 0) { const T = gauge / 2 + over + 0.02, B = T + ballast, g = card([[-B, 0], [B, 0], [T, 0.013], [-T, 0.013]], L + 0.02); g.rotateY(Math.atan2(bx - ax, bz - az)); g.translate((ax + bx) / 2, 0, (az + bz) / 2); bl.push(g); } }
+  return { rails: merge(rails), sleepers: merge(sl), ballast: bl.length ? merge(bl) : null };
 }
 export const RAIL_TOP = 0.056;
+// gravel ballast material (solid so the sloped shoulders read as gravel, not cut edge)
+export const ballastMat = (W) => paperMat(W, { color: '#8a8780', color2: '#a6a198', trans: 0, mottle: 11, grain: 2.2, solid: true });
 
 // ---------------------------------------------------------------- the hand-car (the TOOL). Origin on the track centre, faces +x.
+// Matches art-src/ref/alishan/handcar.png: red plank deck with brass trim, red A-frame with a brass see-saw lever and dark grips,
+// spoked iron wheels with brass hubs, a gearbox, a little tool box at the back, coupling rings.
 export function handcar(W, { gauge = 0.32 } = {}) {
   const G = new THREE.Group(), body = new THREE.Group(); G.add(body);
-  const red = paperMat(W, { color: '#b8412c', color2: '#cf5a38', trans: 0.2, mottle: 3 });
-  const trim = paperMat(W, { color: '#e2b04a', trans: 0, gold: 1 });
-  const dark = paperMat(W, { color: '#2a2422', color2: '#3a302a', trans: 0.05 });
-  const bam = paperMat(W, { color: '#d1ad72', color2: '#b08a50', trans: 0.15, grain: 1.4 });
+  const red = paperMat(W, { color: '#b8412c', color2: '#cf5a38', trans: 0.2, mottle: 3, solid: true });
+  const red2 = paperMat(W, { color: '#a5372a', color2: '#bf4a32', trans: 0.2, mottle: 3, solid: true });
+  const trim = paperMat(W, { color: '#e2b04a', trans: 0, mottle: 3, solid: true });
+  const dark = paperMat(W, { color: '#2a2422', color2: '#3a302a', trans: 0.05, solid: true });
+  const bam = paperMat(W, { color: '#d1ad72', color2: '#b08a50', trans: 0.15, grain: 1.4, solid: true });
   const cream = paperMat(W, { color: '#f1e8d2', trans: 0.4 });
-  const wr = 0.085, wy = RAIL_TOP + wr;
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, gauge + 0.14), red); deck.position.y = wy + 0.06; body.add(deck);
-  const top = new THREE.Mesh(card([[-0.31, -(gauge + 0.1) / 2], [0.31, -(gauge + 0.1) / 2], [0.31, (gauge + 0.1) / 2], [-0.31, (gauge + 0.1) / 2]], 0.004), trim); top.rotation.x = -Math.PI / 2; top.position.y = wy + 0.093; body.add(top);
-  const inner = new THREE.Mesh(card([[-0.29, -(gauge + 0.06) / 2], [0.29, -(gauge + 0.06) / 2], [0.29, (gauge + 0.06) / 2], [-0.29, (gauge + 0.06) / 2]], 0.004), red); inner.rotation.x = -Math.PI / 2; inner.position.y = wy + 0.096; body.add(inner);
+  const boxM = paperMat(W, { color: '#6e4a2c', color2: '#84593a', trans: 0.05, mottle: 4, solid: true });
+  const K = kit(), wr = 0.085, wy = RAIL_TOP + wr, dw = gauge + 0.14, dy = wy + 0.045;
+  // under-frame sills + deck planks with gaps + brass edge trim and corner stakes
+  for (const zs of [-1, 1]) K.add(red2, box(0.68, 0.05, 0.035, 0, dy - 0.02, zs * (gauge / 2 + 0.04)));
+  const np = 5; for (let i = 0; i < np; i++) { const pw = dw / np; K.add(i % 2 ? red : red2, box(0.66, 0.026, pw - 0.006, 0, dy + 0.013, -dw / 2 + pw * (i + 0.5))); }
+  for (const zs of [-1, 1]) K.add(trim, box(0.67, 0.012, 0.012, 0, dy + 0.03, zs * dw / 2));
+  for (const xs of [-1, 1]) K.add(trim, box(0.012, 0.012, dw + 0.012, xs * 0.335, dy + 0.03, 0));
+  for (const xs of [-1, 1]) for (const zs of [-1, 1]) { K.add(red, box(0.025, 0.07, 0.025, xs * 0.32, dy + 0.06, zs * (dw / 2 - 0.012))); K.add(trim, box(0.05, 0.03, 0.006, xs * 0.3, dy - 0.01, zs * (gauge / 2 + 0.06))); }
+  for (const xs of [-1, 1]) K.add(trim, new THREE.TorusGeometry(0.018, 0.005, 4, 10).rotateY(Math.PI / 2).translate(xs * 0.36, dy - 0.02, 0));
+  // axles + gearbox
+  for (const x of [-0.21, 0.21]) K.add(dark, cyl(0.01, 0.01, gauge + 0.04, x, wy, 0, 6, Math.PI / 2));
+  K.add(dark, box(0.08, 0.1, 0.08, -0.02, dy + 0.08, 0)); K.add(trim, cyl(0.008, 0.008, 0.2, 0.0, dy + 0.18, 0.05, 5, 0, 0, 0.35));
+  // A-frame (red, both sides) with cross ties
+  const ax = -0.02, ay = wy + 0.45;
+  for (const z of [-0.075, 0.075]) { K.add(red, beam([-0.19, dy + 0.03, z], [ax, ay, z], 0.028, 0.028, [0, 0, 1]), beam([0.15, dy + 0.03, z], [ax, ay, z], 0.028, 0.028, [0, 0, 1]), box(0.25, 0.022, 0.022, ax - 0.01, dy + 0.17, z)); }
+  K.add(trim, cyl(0.012, 0.012, 0.19, ax, ay, 0, 8, Math.PI / 2));
+  // tool box at the back
+  K.add(boxM, box(0.12, 0.08, 0.13, -0.24, dy + 0.07, 0.06)); K.add(trim, box(0.125, 0.008, 0.135, -0.24, dy + 0.1, 0.06), box(0.012, 0.025, 0.006, -0.24, dy + 0.09, 0.128));
+  K.build(body);
   const wheels = [];
-  for (const x of [-0.21, 0.21]) for (const z of [-gauge / 2, gauge / 2]) { const w = new THREE.Group(); w.position.set(x, wy, z); body.add(w);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(wr, wr, 0.03, 14), dark); disc.rotation.x = Math.PI / 2; w.add(disc);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.036, 8), trim); hub.rotation.x = Math.PI / 2; w.add(hub);
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(wr * 1.8, 0.012, 0.036), bam); w.add(spoke); wheels.push(w); }
-  // A-frame + see-saw pump lever
-  for (const z of [-0.07, 0.07]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.36, 5), bam); p.position.set(-0.02, wy + 0.27, z); body.add(p); }
-  const lever = new THREE.Group(); lever.position.set(-0.02, wy + 0.45, 0); body.add(lever);
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 5), bam); bar.rotation.z = Math.PI / 2; lever.add(bar);
-  for (const x of [-0.31, 0.31]) { const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 5), red); grip.rotation.x = Math.PI / 2; grip.position.x = x; lever.add(grip); }
+  for (const x of [-0.21, 0.21]) for (const z of [-gauge / 2, gauge / 2]) { const w = new THREE.Group(); w.position.set(x, wy, z); body.add(w); const k = kit();
+    k.add(dark, new THREE.TorusGeometry(wr - 0.01, 0.012, 5, 20), new THREE.CylinderGeometry(wr + 0.012, wr + 0.012, 0.006, 20).rotateX(Math.PI / 2).translate(0, 0, -Math.sign(z) * 0.012));
+    for (let i = 0; i < 4; i++) k.add(dark, box(wr * 1.8, 0.01, 0.01, 0, 0, 0, 0, 0, (i * Math.PI) / 4));
+    k.add(trim, cyl(0.022, 0.022, 0.03, 0, 0, 0, 8, Math.PI / 2)); k.build(w); wheels.push(w); }
+  // see-saw pump lever
+  const lever = new THREE.Group(); lever.position.set(ax, ay, 0); body.add(lever);
+  { const k = kit(); k.add(trim, cyl(0.011, 0.011, 0.5, 0, 0, 0, 6, 0, 0, Math.PI / 2)); for (const x of [-0.29, 0.29]) k.add(dark, cyl(0.016, 0.016, 0.1, x, 0, 0, 6, 0, 0, Math.PI / 2)); k.add(trim, cyl(0.03, 0.03, 0.03, 0, 0, 0, 10, Math.PI / 2)); k.build(lever); }
   // slip holder at the front: a cream backboard with gold rim
-  const hold = new THREE.Mesh(card([[-0.1, 0], [0.1, 0], [0.1, 0.05], [-0.1, 0.05]], 0.01), cream); hold.rotation.y = Math.PI / 2; hold.position.set(0.25, wy + 0.09, 0); body.add(hold);
+  const hold = new THREE.Mesh(card([[-0.1, 0], [0.1, 0], [0.1, 0.05], [-0.1, 0.05]], 0.01), cream); hold.rotation.y = Math.PI / 2; hold.position.set(0.25, dy + 0.03, 0); body.add(hold);
   const slot = new THREE.Vector3(0.2, wy + 0.2, 0);
   return {
-    group: G, body, lever, wheels, slot, mats: { red, trim },
+    group: G, body, lever, wheels, slot, mats: { red, trim }, perch: new THREE.Vector3(-0.24, dy + 0.11, 0.06),
     roll(dist, pump = 1) { for (const w of wheels) w.rotation.z = -dist / wr; lever.rotation.z = Math.sin(dist * 7) * 0.32 * pump; body.position.y = Math.abs(Math.sin(dist * 22)) * 0.006 * pump; },
   };
 }

@@ -15,7 +15,8 @@ import { shell } from './lib/shell.js';
 import { rig } from './lib/kit.js';
 import { paperWorld, paperMat, card, ridge as ridgeGeo, broadleaf, backdrop, scatter, magpie, standee, blob, V3 } from './lib/paper.js';
 import { CAST } from './lib/cast.js';
-import { glow, lanternGeo, lanternFace, bambooWorkshop } from './lib/paper-ridge.js';
+import { glow, bambooWorkshop } from './lib/paper-ridge.js';
+import { skyLanternGeo, lanternMat, flameCard, shophouseStreet } from './lib/props-lanterns.js';
 
 const S = byId('lanterns');
 const Q4 = ['牠知道\n什麼？', '碰得到\n什麼？', '被允許\n做什麼？', '能做\n多久？'];
@@ -35,52 +36,40 @@ export const lanterns = {
     [['#1a2444', 90, 14, -95, 1, 0], ['#17213a', 70, 10, -65, 2, -8], ['#141d2e', 50, 7, -42, 3, 10]].forEach(([c, w, h, z, sd, x]) => { const m = new THREE.Mesh(ridgeGeo({ w, h, seed: sd + 10, rough: 0.7, peaks: 1.4 }), paperMat(W, { color: c, color2: c, trans: 0, grain: 0.6 })); m.position.set(x, -0.5, z); night.add(m); });
     night.add(scatter(broadleaf({ h: 3, r: 1.3, seed: 4 }), paperMat(W, { color: '#1d2a22', color2: '#26362a', edge: '#2e3e32', trans: 0.1, inst: true, ic: true, mottle: 3 }), 70, (i, R) => { const side = i % 2 ? 1 : -1; const x = side * (11 + R() * 16), z = -10 - R() * 30; return { p: [x, 0, z], r: R() * 6, s: 1 + R() * 1.2, c: R() > 0.5 ? '#ffffff' : '#c8d0c0' }; }, 5));
     const gnd = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), paperMat(W, { color: '#2a2520', color2: '#332c24', trans: 0, mottle: 0.4 })); gnd.rotation.x = -Math.PI / 2; night.add(gnd);
-    // railway: gravel bed, sleepers, two rails
-    const gravel = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 90), paperMat(W, { color: '#4a443c', color2: '#5a5248', trans: 0, mottle: 6 })); gravel.rotation.x = -Math.PI / 2; gravel.position.set(0, 0.01, -35); night.add(gravel);
-    night.add(scatter(new THREE.BoxGeometry(2.1, 0.08, 0.22), paperMat(W, { color: '#4a3424', color2: '#5a4030', edge: '#6a503a', trans: 0, inst: true, mottle: 4 }), 140, (i) => ({ p: [0, 0.04, 8 - i * 0.62], r: 0 }), 6));
-    const railMat = paperMat(W, { color: '#8a8a90', color2: '#a0a0a8', edge: '#c8c8d0', trans: 0, gold: 0 });
-    for (const x of [-0.72, 0.72]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 90), railMat); r.position.set(x, 0.13, -35); night.add(r); }
-    // shophouses (paper boxes) on both sides with lit windows, eaves and red street lanterns
-    const wallMat = paperMat(W, { color: '#cbbfa6', color2: '#b8a98c', edge: '#e0d6c0', trans: 0.1, inst: true, ic: true, mottle: 2 });
-    const winMat = paperMat(W, { color: '#ffd59a', trans: 0.8, emit: '#ffb565', emitK: 1.4, inst: true });
-    const redMat = paperMat(W, { color: '#c8322a', trans: 1, emit: '#ff5a30', emitK: 1.8, inst: true });
-    const houses = []; { const R = rng(17); for (const side of [-1, 1]) { let z = 5; while (z > -46) { const w = 2.6 + R() * 1.6, h = 3.4 + R() * 2.8; houses.push({ side, z: z - w / 2, w, h, c: ['#ffffff', '#e8dcc8', '#d9cdb6', '#f0e6d6'][houses.length % 4] }); z -= w + 0.08; } } }
-    night.add(scatter(new THREE.BoxGeometry(1, 1, 1), wallMat, houses.length, (i) => { const H = houses[i]; return { p: [H.side * 6.0, H.h / 2, H.z], s: [3, H.h, H.w], c: H.c }; }, 8));
-    const wins = []; houses.forEach((H) => { for (let f = 0; f < Math.floor(H.h / 1.5); f++) for (let k = 0; k < 2; k++) wins.push({ x: H.side * 4.49, y: 1.0 + f * 1.5, z: H.z + (k - 0.5) * H.w * 0.45, side: H.side }); });
-    night.add(scatter(new THREE.PlaneGeometry(0.8, 0.85), winMat, wins.length, (i) => ({ p: [wins[i].x, wins[i].y, wins[i].z], r: wins[i].side * -Math.PI / 2 }), 9));
-    night.add(scatter(new THREE.BoxGeometry(0.9, 0.06, 1), paperMat(W, { color: '#3a2a22', color2: '#4a3428', trans: 0, inst: true, gold: 0.4 }), houses.length, (i) => { const H = houses[i]; return { p: [H.side * 4.3, 2.4, H.z], s: [1, 1, H.w] }; }, 10));
-    const reds = []; houses.forEach((H) => { reds.push({ x: H.side * 4.05, z: H.z - H.w * 0.25 }); reds.push({ x: H.side * 4.05, z: H.z + H.w * 0.25 }); });
-    night.add(scatter(new THREE.SphereGeometry(0.17, 10, 8), redMat, reds.length, (i) => ({ p: [reds[i].x, 2.1, reds[i].z], s: [1, 1.25, 1] }), 11));
+    // 十分老街: a seeded street of brick / plaster shophouses hugging the 平溪線 track (props-lanterns.js#shophouseStreet)
+    const street = shophouseStreet(W, ctx, { seed: 17 }); night.add(street.group);
     // the little 平溪線 train waiting further down the line
     const train = new THREE.Group(); train.position.set(0, 0, -30); night.add(train);
     for (let c = 0; c < 2; c++) { const car = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 8), paperMat(W, { color: '#e6e0d0', color2: '#d4ccb8', trans: 0.05 })); car.position.set(0, 1.45, -c * 8.3); train.add(car);
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.3, 8.02), paperMat(W, { color: '#2f5f9a', trans: 0 })); stripe.position.set(0, 0.85, -c * 8.3); train.add(stripe);
       const face = new THREE.Mesh(card([[-0.9, 0], [0.9, 0], [0.9, 0.7], [-0.9, 0.7]], 0.01), paperMat(W, { color: '#ffe0a8', emit: '#ffc070', emitK: 1.2 })); face.position.set(0, 1.6, 4.01 - c * 8.3); train.add(face); }
 
-    // ---- hundreds of sky lanterns rising (three tissue colours)
-    const LG = lanternGeo({ h: 1, r0: 0.3, r1: 0.42 });
-    const skyL = ['#ff9a40', '#ff6a3a', '#ffd070'].map((e, k) => { const m = new THREE.InstancedMesh(LG, paperMat(W, { color: ['#f2c27a', '#e86a48', '#f6e0a0'][k], trans: 1, emit: e, emitK: 1.5, gold: 0.7, inst: true, mottle: 3 }), 110); m.frustumCulled = false; night.add(m); return m; });
-    const SL = []; { const R = rng(23); for (let i = 0; i < 330; i++) SL.push({ x: (R() - 0.5) * 60, z: -6 - R() * 85, ph: R(), sp: 0.5 + R() * 0.6, s: 0.7 + R() * 0.5, w: R() * 6.28 }); }
+    // ---- hundreds of sky lanterns rising: hand-made 天燈 (tissue panels, seams, brush wishes, hoop + burning pad),
+    //      one instanced mesh; some sewn from four colours, one per face, like the real ones
+    const LG = skyLanternGeo({ h: 1, w0: 0.42, w1: 0.6 }).geo;
+    const NSL = 330, SKYC = ['#f2c27a', '#e86a48', '#f6e0a0', '#f0a860', '#f3d6b0', '#ea8a5a'];
+    const skyL = new THREE.InstancedMesh(LG, lanternMat(W, { inst: true, ic: true, multi: 0.3, glowK: 1.5, glow: '#ff9a48', inkK: 0.9 }), NSL); skyL.frustumCulled = false; night.add(skyL);
+    const SL = []; { const R = rng(23); for (let i = 0; i < NSL; i++) { SL.push({ x: (R() - 0.5) * 60, z: -6 - R() * 85, ph: R(), sp: 0.5 + R() * 0.6, s: 0.7 + R() * 0.5, w: R() * 6.28 }); skyL.setColorAt(i, V3(SKYC[i % SKYC.length])); } skyL.instanceColor.needsUpdate = true; }
     // the match lantern: the first thing we see, rising at screen (.5,.55)
-    const LM = new THREE.Mesh(LG, paperMat(W, { color: '#f2c27a', trans: 1, emit: '#ffa050', emitK: 1.7, gold: 0.7, mottle: 3 })); night.add(LM);
+    const LM = new THREE.Mesh(skyLanternGeo({ h: 1, w0: 0.42, w1: 0.6, rows: 12, cols: 6, hoopSeg: 32, lash: 8 }).geo, lanternMat(W, { seed: 4.2, color: '#f2c27a', glowK: 1.6, glow: '#ffa050' })); night.add(LM);
     const LMp = (t, out) => out.set(0.6 + Math.sin(t * 0.3) * 0.1, 7.2 + t * 0.35, -6);
 
-    // ---- the four question lanterns (big, cream tissue, ink writing on the front face)
-    const QH = 1.9, QR0 = 0.42, QR1 = 0.6;
-    const QG = lanternGeo({ h: QH, r0: QR0, r1: QR1 });
-    const qMat = paperMat(W, { color: '#f6e6bc', color2: '#f0d898', trans: 1, emit: '#ffb860', emitK: 0.55, gold: 0.9, mottle: 2 });
-    const bamboo = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1 });
-    const QL = Q4.map((q, i) => { const g = new THREE.Group(); night.add(g); g.add(new THREE.Mesh(QG, qMat));
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(QR0 * 1.18, 0.018, 4, 4), bamboo); ring.rotation.set(Math.PI / 2, 0, Math.PI / 4); ring.position.y = 0.02; g.add(ring);
-      const flame = glow('#ffb050', 0.5, 0); flame.mesh.position.y = 0.12; g.add(flame.mesh);
+    // ---- the four question lanterns (big, cream tissue; the question in ink on the front, other wishes on the sides)
+    const QH = 1.9;
+    const QL0 = skyLanternGeo({ h: QH, w0: 0.6, w1: 0.86, rows: 16, cols: 8, hoopSeg: 48, lash: 8, pad: 0.17 });
+    const QL = Q4.map((q, i) => { const g = new THREE.Group(); night.add(g);
+      const mat = lanternMat(W, { seed: 11 + i * 3.3, color: ['#f6e2b8', '#f4dcae', '#f7e6c2', '#f2d8a8'][i], ink: [0, 1, 1, 1], glowK: 0.75, glow: '#ffb060', inkK: 0.8 });
+      g.add(new THREE.Mesh(QL0.geo, mat));
+      const flame = glow('#ffb050', 0.5, 0); flame.mesh.position.y = 0.0; g.add(flame.mesh);
+      const fc = flameCard(0.2); fc.mesh.position.y = -0.04; g.add(fc.mesh);
       const t = ctx.text(q, { size: 88, weight: 700, font: 'serif', color: '#2a160c', align: 'center', valign: 'middle', leading: 1.12, shadow: 0 }); const tg = t.in3D(0.0031, { gain: 1 });
-      const fy = QH * 0.6; tg.position.set(0, fy, lanternFace(fy, { h: QH, r0: QR0, r1: QR1 }) + 0.05); tg.rotation.x = 0.08; g.add(tg);
-      return { g, t, flame, home: new THREE.Vector3(-2.4 + i * 1.6, 0.0, 0.2 - Math.abs(i - 1.5) * 0.25), up: new THREE.Vector3(-2.55 + i * 1.7, [6.0, 7.1, 6.5, 7.6][i], -1.8 - (i % 2) * 0.6) }; });
+      const fy = QH * 0.56; tg.position.set(0, fy, QL0.faceZ(fy) + 0.012); tg.rotation.x = QL0.faceLean(fy); g.add(tg);
+      return { g, t, flame, fc, mat, home: new THREE.Vector3(-2.4 + i * 1.6, 0.0, 0.2 - Math.abs(i - 1.5) * 0.25), up: new THREE.Vector3(-2.55 + i * 1.7, [6.0, 7.1, 6.5, 7.6][i], -1.8 - (i % 2) * 0.6) }; });
 
     // ---- Gary (pointing at the lanterns), Angela, and the magpie on the rail
     const gary = standee(W, 'gary_point', { h: 1.7, aspect: CAST.gary_point }); gary.group.position.set(-3.6, 0, 0.75); gary.group.rotation.y = 0.35; night.add(gary.group);
     const angela = standee(W, 'angela_front', { h: 1.64, aspect: CAST.angela_front }); angela.group.position.set(3.4, 0, 0.7); angela.group.rotation.y = -0.3; night.add(angela.group);
-    const bird = magpie(W, { scale: 0.42 }); const BP = new THREE.Vector3(-0.72, 0.18 + 0.27 * 0.42, 1.25); bird.group.position.copy(BP); bird.group.rotation.y = -Math.PI * 0.62; night.add(bird.group);
+    const bird = magpie(W, { scale: 0.42 }); const BP = new THREE.Vector3(-0.72, street.rail.y + 0.27 * 0.42, 1.25); bird.group.position.copy(BP); bird.group.rotation.y = -Math.PI * 0.62; night.add(bird.group);
     { const b = blob(0.35, 0.4); b.position.set(BP.x, 0.03, BP.z); night.add(b); }
 
     // ---- dawn: S1's bamboo workshop, desk clear with one finished report; the magpie asleep on the hanging lantern
@@ -118,10 +107,9 @@ export const lanterns = {
         veilM.opacity = s.k(2, 0.4, 1.6, E.in2) * (1 - s.k(2, 1.65, 3.8, E.out2)); veil.visible = veilM.opacity > 0.002;
         if (!isDawn) {
           // sky lanterns
-          let n = 0;
-          skyL.forEach((m, k) => { for (let i = 0; i < 110; i++, n++) { const L = SL[n]; const y = 0.8 + ((L.ph * 48 + t * L.sp) % 48); const a = clamp((y - 0.8) / 2.5);
-            PP.set(L.x + Math.sin(t * 0.2 + L.w) * 0.6 + y * 0.05, y, L.z); QQ.setFromEuler(EU.set(Math.sin(t * 0.7 + L.w) * 0.06, L.w + t * 0.05, Math.sin(t * 0.5 + L.w) * 0.06)); SC.setScalar(L.s * a); M4.compose(PP, QQ, SC); m.setMatrixAt(i, M4); }
-            m.instanceMatrix.needsUpdate = true; });
+          for (let i = 0; i < NSL; i++) { const L = SL[i]; const y = 0.8 + ((L.ph * 48 + t * L.sp) % 48); const a = clamp((y - 0.8) / 2.5);
+            PP.set(L.x + Math.sin(t * 0.2 + L.w) * 0.6 + y * 0.05, y, L.z); QQ.setFromEuler(EU.set(Math.sin(t * 0.7 + L.w) * 0.06, L.w + t * 0.05, Math.sin(t * 0.5 + L.w) * 0.06)); SC.setScalar(L.s * a); M4.compose(PP, QQ, SC); skyL.setMatrixAt(i, M4); }
+          skyL.instanceMatrix.needsUpdate = true; street.update(t);
           LMp(t, lmPos); LM.position.copy(lmPos); LM.rotation.y = t * 0.1;
           // question lanterns: written (b0 for the first, b1 for the rest), lit, then released one by one
           QL.forEach((q, i) => {
@@ -130,7 +118,7 @@ export const lanterns = {
             const rA = 0.6 + i * 2.1, rise = s.k(1, rA, rA + 4.6, E.io2), lit = i === 0 ? s.k(0, 4.4, 5.4) : s.k(1, wA + 1.2, wA + 1.8);
             q.g.position.lerpVectors(q.home, q.up, rise); q.g.position.y += rise > 0 ? s.k(1, rA + 4.6, 12, E.lin) * 0.5 + Math.sin(t * 0.8 + i) * 0.05 * rise : 0;
             q.g.rotation.set(Math.sin(t * 0.6 + i) * 0.04 * rise, Math.sin(t * 0.3 + i) * 0.08 * rise, Math.sin(t * 0.5 + i * 2) * 0.05 * rise);
-            q.flame.set(null, 2.4 * lit * (0.85 + 0.15 * Math.sin(t * 11 + i * 3)), 0.55);
+            q.flame.set(null, 1.6 * lit * (0.85 + 0.15 * Math.sin(t * 11 + i * 3)), 0.5); q.fc.set(t + i * 1.7, lit); q.mat.uniforms.uLit.value = 0.12 + 0.88 * lit;
             q.t.show(wr, { style: 'fade', by: 'glyph', stagger: 0.85 });
           });
           // the lamp light follows the newest rising lantern
@@ -144,7 +132,7 @@ export const lanterns = {
         } else {
           // dawn: the lantern dim and breathing, the sleeping bird glowing faintly in time
           const br = 0.5 + 0.5 * Math.sin(t * 1.25);
-          WS.lanMat.uniforms.uEmit.value.copy(V3('#ff7a3a', 0.35 + 0.25 * br)); W.U.uLampC.value.copy(V3('#ff9a50', 0.45 + 0.3 * br));
+          WS.lanMat.uniforms.uEmK.value = 0.4 + 0.35 * br; W.U.uLampC.value.copy(V3('#ff9a50', 0.45 + 0.3 * br));
           sleeper.pose(t, { flap: 0, fold: 1, glow: 0.12 + 0.12 * br, bob: 0.15 }); sleeper.body.rotation.z = -0.28; sleeper.body.position.y += br * 0.012;
           WS.lantern.rotation.z = Math.sin(t * 0.5) * 0.015; motes.U.uT.value = t;
         }

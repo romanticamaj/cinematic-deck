@@ -14,12 +14,15 @@ import { shell } from './lib/shell.js';
 import { rig } from './lib/kit.js';
 import { paperWorld, paperMat, card, ridge, conifer, broadleaf, cloudCard, backdrop, scatter, magpie, standee, blob, V3 } from './lib/paper.js';
 import { CAST } from './lib/cast.js';
-import { trackGeo, handcar, tag, paperBox, RAIL_TOP } from './lib/paper-alishan.js';
+import { trackGeo, handcar, tag, paperBox, RAIL_TOP, ballastMat, railProfile, fernGeo } from './lib/paper-alishan.js';
+import { station, trainCar, kit, switchStand, signalPost, fence, mossRockGeo, alishanMats } from './lib/props-alishan.js';
 
 const S = byId('rail');
 const G = 0.45;                 // the standard gauge (the hand-car's, ×1.4 of the forest car)
 const MZ = 0.6, CZ = 2.7;       // main line z, connector line z
 const STN = [['信箱', -3.6, 0.2, 'square', '#5d7fa8'], ['雲端硬碟', 0.6, 0.98, 'circle', '#4f9a74'], ['行事曆', 4.8, 0, 'tri', '#9a62a8']];
+// each station's build: wall stain, width, small extras (seeded, see props-alishan.js STATION)
+const STB = [{ wall: '#6e2a22', wall2: '#7c3326', w: 2.1, seed: 3 }, { wall: '#5b3a26', wall2: '#6a4630', w: 2.3, seed: 5, ticket: true, bench: false }, { wall: '#7a3324', wall2: '#86402a', w: 2.0, seed: 8, chimney: true }];
 const JOIN = [4.7, 5.7];        // the connector-line join that isn't seated
 const PORTAL = 8.8;
 
@@ -43,7 +46,8 @@ export const rail = {
     const top = paperBox(paperMat(W, { color: '#6f8a44', color2: '#89a052', trans: 0, mottle: 0.35 }), 34, 1.6, 13, { faces: 'pypznz' }); top.position.set(0, -0.8, 1.6); scene.add(top);
     { const cliff = new THREE.Mesh(ridge({ w: 34, h: 0.6, seed: 12, rough: 1.4, peaks: 4, below: 4 }), paperMat(W, { color: '#6b5a44', color2: '#7d6a50', trans: 0 })); cliff.position.set(0, -0.62, -4.95); scene.add(cliff); }
     // gravel bed under the main line and the connector line
-    for (const [z, w] of [[MZ, 1.1], [CZ, 1.1]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(40, w), paperMat(W, { color: '#a89a84', color2: '#b8ab92', trans: 0, mottle: 6 })); b.rotation.x = -Math.PI / 2; b.position.set(0, 0.004, z); scene.add(b); }
+    const balM = ballastMat(W);
+    { const t = trackGeo([[-20, MZ], [PORTAL + 0.2, MZ]], { gauge: G, ballast: 0.3, every: 99 }); scene.add(new THREE.Mesh(t.ballast, balM)); }
 
     // ---- trees: 山櫻 (pink), 楓 (red), 紅檜/柳杉 conifers; falling petals
     const blM = paperMat(W, { color: '#ffffff', color2: '#f2eee8', trans: 0.55, sway: 0.3, inst: true, ic: true, mottle: 3 });
@@ -65,10 +69,11 @@ export const rail = {
       const mouth = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.0), new THREE.MeshBasicMaterial({ color: 0x020203, fog: false })); mouth.rotation.y = -Math.PI / 2; mouth.position.set(PORTAL + 3.5, 0.95, CZ); scene.add(mouth); }
 
     // ---- materials for track
-    const railM = paperMat(W, { color: '#4a403a', color2: '#5a4c42', trans: 0.05 });
-    const slpM = paperMat(W, { color: '#8a6440', color2: '#a57a4e', trans: 0.1, mottle: 4 });
+    const AM = alishanMats(W);
+    const railM = paperMat(W, { color: '#3a3330', color2: '#4a403a', trans: 0.05, solid: true });
+    const slpM = paperMat(W, { color: '#7e5a3a', color2: '#9a7048', trans: 0.08, mottle: 5, grain: 1.6, solid: true });
     const goldM = paperMat(W, { color: '#e2b04a', trans: 0, gold: 1 });
-    const addTrack = (pts, o, parent = scene) => { const t = trackGeo(pts, o); const a = new THREE.Mesh(t.rails, railM), b = new THREE.Mesh(t.sleepers, slpM); parent.add(a, b); return [a, b]; };
+    const addTrack = (pts, o, parent = scene) => { const t = trackGeo(pts, { ballast: 0, ...o }); const a = new THREE.Mesh(t.rails, railM), b = new THREE.Mesh(t.sleepers, slpM); parent.add(a, b); if (t.ballast) parent.add(new THREE.Mesh(t.ballast, balM)); return [a, b]; };
     // plates: the connector shape at each end of a station's track
     const shapeGeo = (k, s = 0.17) => { if (k === 'circle') { const sh = new THREE.Shape(); sh.absarc(0, 0, s, 0, Math.PI * 2, false); return card(sh, 0.03); } if (k === 'tri') return card([[-s * 1.1, -s * 0.8], [s * 1.1, -s * 0.8], [0, s * 1.1]], 0.03); if (k === 'hex') return card([...Array(6)].map((_, i) => [Math.cos(i * Math.PI / 3) * s, Math.sin(i * Math.PI / 3) * s]), 0.03); return card([[-s, -s], [s, -s], [s, s], [-s, s]], 0.03); };
     const plate = (k, x, mat, parent = scene) => { const g = new THREE.Group(); g.position.set(x, 0, MZ); parent.add(g); const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), slpM); post.position.y = 0.21; g.add(post); const p = new THREE.Mesh(shapeGeo(k), mat); p.rotation.y = Math.PI / 2; p.position.y = 0.5; g.add(p); return g; };
@@ -76,23 +81,14 @@ export const rail = {
     // ---- the hand-car's own short track + its gold standard plate
     addTrack([[-14, MZ], [-5.6, MZ]], { gauge: G, every: 0.2 }); plate('hex', -5.55, goldM);
     // ---- stations, each with its own odd track (b0) that sinks away in b1
-    const hutWall = paperMat(W, { color: '#efe3c8', color2: '#e3d3b0', trans: 0.35, mottle: 3 });
-    const hutWood = paperMat(W, { color: '#6b4a2e', color2: '#80593a', trans: 0.05, mottle: 3 });
-    const roofM = paperMat(W, { color: '#4b5560', color2: '#5d6772', trans: 0.1, mottle: 4 });
     const odd = [], newPlates = [];
     STN.forEach(([name, x, g, shp, col], i) => {
-      const oM = paperMat(W, { color: col, trans: 0.15, mottle: 3 });
-      const hut = new THREE.Group(); hut.position.set(x, 0, -1.9); scene.add(hut);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.3, 1.5), paperMat(W, { color: '#a59c8c', color2: '#b6ad9b', trans: 0, mottle: 4 })); base.position.y = 0.15; hut.add(base);
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.15, 1.0), hutWall); wall.position.y = 0.88; hut.add(wall);
-      for (const dx of [-1, -0.33, 0.33, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.15, 0.06), hutWood); p.position.set(dx, 0.88, 0.52); hut.add(p); }
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.07, 0.07), hutWood); beam.position.set(0, 1.45, 0.53); hut.add(beam);
-      for (const zs of [-1, 1]) { const r = new THREE.Mesh(card([[-1.3, 0], [1.3, 0], [1.3, 0.85], [-1.3, 0.85]], 0.05), roofM); r.position.set(0, 1.47, 0); r.rotation.set(-Math.PI / 2 + 0.6 * zs, 0, 0); r.position.z = zs * 0.0; r.rotation.x = zs > 0 ? -0.95 : -Math.PI + 0.95; hut.add(r); }
-      const door = new THREE.Mesh(card([[-0.22, 0], [0.22, 0], [0.22, 0.75], [-0.22, 0.75]], 0.01), hutWood); door.position.set(0, 0.3, 0.505); hut.add(door);
-      const sign = tag(ctx, W, name, { size: 64, scale: 0.0036, h: 0.32, color: '#f6ecd4', ink: '#3a2614', gold: 1, trans: 0.3 }); sign.group.position.set(0, 1.78, 0.56); hut.add(sign.group); hut.userData.sign = sign;
+      const oM = paperMat(W, { color: col, trans: 0.15, mottle: 3, solid: true });
+      const sta = station(W, { ...STB[i], accent: col }); const hut = sta.group; hut.position.set(x, 0, -1.9); scene.add(hut);
+      const sign = tag(ctx, W, name, { size: 64, scale: 0.0037, h: 0.33, color: '#f6ecd4', ink: '#3a2614', gold: 1, trans: 0.3 }); sign.group.position.set(sta.sign.x, sta.sign.y, sta.sign.z); hut.add(sign.group); hut.userData.sign = sign;
       // its own track along the main line: different gauge each
       const seg = new THREE.Group(); scene.add(seg); const x0 = x - 1.6, x1 = x + 1.6;
-      const tt = g > 0 ? trackGeo([[x0, MZ], [x1, MZ]], { gauge: g, every: 0.2, over: g < 0.3 ? 0.07 : 0.1 }) : trackGeo([[x0, MZ], [x1, MZ]], { gauge: 0, every: 0.24, railW: 0.08, railH: 0.07, over: 0.16 });
+      const tt = g > 0 ? trackGeo([[x0, MZ], [x1, MZ]], { gauge: g, every: 0.2, over: g < 0.3 ? 0.07 : 0.1, ballast: 0, seed: 11 + i }) : trackGeo([[x0, MZ], [x1, MZ]], { gauge: 0, every: 0.24, railW: 0.08, railH: 0.07, over: 0.16, ballast: 0 });
       seg.add(new THREE.Mesh(tt.rails, railM), new THREE.Mesh(tt.sleepers, oM));
       for (const px of [x0 + 0.03, x1 - 0.03]) plate(shp, px, oM, seg);
       odd.push({ seg, x0, x1, hut });
@@ -101,37 +97,35 @@ export const rail = {
 
     // ---- MCP standard track: laid piece by piece in b1 (instanced), gold-trimmed sleepers
     const MX0 = -5.6, MX1 = 9.2, NP = Math.round((MX1 - MX0) / 0.25);
-    const mRailM = paperMat(W, { color: '#4a403a', color2: '#5a4c42', trans: 0.05, inst: true });
-    const mSlpM = paperMat(W, { color: '#c89a4a', color2: '#e0b45a', trans: 0.1, gold: 0.7, inst: true });
-    const mRails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.262, 0.034, 0.026), mRailM, NP * 2); mRails.frustumCulled = false; scene.add(mRails);
+    const mRailM = paperMat(W, { color: '#3a3330', color2: '#4a403a', trans: 0.05, inst: true, solid: true });
+    const mSlpM = paperMat(W, { color: '#c89a4a', color2: '#e0b45a', trans: 0.1, gold: 0.7, inst: true, solid: true });
+    const mRails = new THREE.InstancedMesh(railProfile(0.262), mRailM, NP * 2); mRails.frustumCulled = false; scene.add(mRails);
     const mSlps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 0.022, G + 0.22), mSlpM, NP); mSlps.frustumCulled = false; scene.add(mSlps);
     const mcpTag = tag(ctx, W, 'MCP 共同規格', { size: 64, scale: 0.0034, h: 0.3, color: '#fbefd2', ink: '#5a3410', gold: 1, trans: 0.4 }); scene.add(mcpTag.group);
     const mcpPost = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.3, 6), slpM); scene.add(mcpPost);
 
     // ---- Connector line: a ready-made line with its train, dropped in whole (b2)
     const con = new THREE.Group(); scene.add(con);
-    addTrack([[-16, CZ], [JOIN[0], CZ]], { gauge: G, every: 0.2 }, con); addTrack([[JOIN[1], CZ], [PORTAL + 14, CZ]], { gauge: G, every: 0.2 }, con);
+    addTrack([[-16, CZ], [JOIN[0], CZ]], { gauge: G, every: 0.2, ballast: 0.3 }, con); addTrack([[JOIN[1], CZ], [PORTAL + 14, CZ]], { gauge: G, every: 0.2, ballast: 0.3 }, con);
     const join = new THREE.Group(); con.add(join); { const t = trackGeo([[JOIN[0] - 0.5, 0], [JOIN[1] - 0.5 - 0.02, 0]], { gauge: G, every: 0.2 }); join.add(new THREE.Mesh(t.rails, railM), new THREE.Mesh(t.sleepers, slpM));
       for (const dx of [-0.5, 0.48]) for (const zs of [-1, 1]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.05), goldM); pl.position.set(dx, RAIL_TOP - 0.01, zs * G / 2); join.add(pl); } }
     const conTag = tag(ctx, W, 'Connector', { size: 64, scale: 0.0036, h: 0.3, color: '#fbefd2', ink: '#5a3410', gold: 1, trans: 0.4, font: 'sans' }); conTag.group.position.set(0.9, 1.45, CZ - 0.55); con.add(conTag.group);
-    { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.3, 6), slpM); p.position.set(0.9, 0.65, CZ - 0.58); con.add(p); }
+    { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.3, 6), slpM); p.position.set(1.5, 0.65, CZ - 0.58); con.add(p); }
     // the 林鐵 train: red diesel with cream stripes + two coaches
     const train = new THREE.Group(); train.position.z = CZ; con.add(train);
-    { const red = paperMat(W, { color: '#b8302a', color2: '#cc3e32', trans: 0.2, mottle: 3 }), cream = paperMat(W, { color: '#f1e6cc', trans: 0.3 }), dk = paperMat(W, { color: '#24282e', trans: 0.05 }), win = paperMat(W, { color: '#2a3c4c', color2: '#3d566a', trans: 0.1 }), grey = paperMat(W, { color: '#6d6f72', trans: 0.1 });
-      const car = (x0, L, loco) => { const y0 = RAIL_TOP + 0.2; const b = new THREE.Mesh(new THREE.BoxGeometry(L, 0.62, 0.66), red); b.position.set(x0 - L / 2, y0 + 0.31, 0); train.add(b);
-        for (const yy of [0.14, 0.5]) { const s = new THREE.Mesh(new THREE.BoxGeometry(L + 0.01, 0.045, 0.67), cream); s.position.set(x0 - L / 2, y0 + yy, 0); train.add(s); }
-        const rf = new THREE.Mesh(new THREE.BoxGeometry(L + 0.06, 0.06, 0.72), grey); rf.position.set(x0 - L / 2, y0 + 0.65, 0); train.add(rf);
-        const nw = loco ? 2 : 5; for (let i = 0; i < nw; i++) for (const zs of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(L / (nw + 1) * 0.6, 0.18, 0.01), win); w.position.set(x0 - L / (nw + 1) * (i + 1) - (loco ? 0.25 : 0), y0 + 0.36, zs * 0.335); train.add(w); }
-        if (loco) { const fw = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.2, 0.5), win); fw.position.set(x0 + 0.005, y0 + 0.38, 0); train.add(fw); const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.05, 10), new THREE.MeshBasicMaterial({ color: V3('#fff0c0', 4) })); lamp.rotation.y = Math.PI / 2; lamp.position.set(x0 + 0.012, y0 + 0.08, 0); train.add(lamp); }
-        for (const dx of [0.3, L - 0.3]) { const bg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, G + 0.06), dk); bg.position.set(x0 - dx, RAIL_TOP + 0.12, 0); train.add(bg); } };
-      car(0, 1.5, true); car(-1.6, 1.7, false); car(-3.4, 1.7, false); }
+    { const K = kit(); trainCar(W, K, { x0: 0, L: 1.5, loco: true, G }); trainCar(W, K, { x0: -1.6, L: 1.7, G }); trainCar(W, K, { x0: -3.4, L: 1.7, G }); K.build(train); }
     // switch lever + the join's lamp
-    const lev = new THREE.Group(); lev.position.set(2.75, 0, 1.95); scene.add(lev);
-    { const bx = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.2), hutWood); bx.position.y = 0.09; lev.add(bx); }
-    const handle = new THREE.Group(); handle.position.y = 0.16; lev.add(handle); { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 5), goldM); h.position.y = 0.3; handle.add(h); const k = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), paperMat(W, { color: '#c8322a', trans: 0.3 })); k.position.y = 0.6; handle.add(k); }
-    const lampG = new THREE.Group(); lampG.position.set(5.25, 0, CZ + 0.62); scene.add(lampG);
-    { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.7, 6), hutWood); p.position.y = 0.35; lampG.add(p); }
-    const lampMat = new THREE.MeshBasicMaterial({ color: V3('#ff3020', 4) }); const lampB = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), lampMat); lampB.position.y = 0.76; lampG.add(lampB);
+    const sw = switchStand(W); sw.group.position.set(2.75, 0, 1.95); scene.add(sw.group); const handle = sw.handle;
+    const lampMat = new THREE.MeshBasicMaterial({ color: V3('#ff3020', 4) }); const lampB = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), lampMat);
+    const lampG = signalPost(W, lampB, { h: 0.68 }); lampG.position.set(5.25, 0, CZ + 0.62); scene.add(lampG);
+
+    // ---- environment: a split-rail fence along the back, mossy rocks, fern tufts at the station corners
+    scene.add(fence(W, [[-14, -4.3], [-6.2, -4.4], [-1.0, -4.25], [3.4, -4.4], [8.6, -4.3]]));
+    { const rockM = AM.grey, mossM = AM.moss, rocks = [[-6.0, -1.4, 0.35], [-1.6, -0.9, 0.28], [2.9, -1.2, 0.32], [7.0, -1.0, 0.4], [-9.6, 1.6, 0.4], [7.6, -0.2, 0.3]];
+      rocks.forEach(([x, z, r], i) => { const g = mossRockGeo({ r, seed: i + 2 }); const m = new THREE.Group(); m.add(new THREE.Mesh(g.rock, rockM), new THREE.Mesh(g.moss, mossM)); m.position.set(x, 0, z); m.rotation.y = i * 1.3; scene.add(m); });
+      const fM = paperMat(W, { color: '#4f8a2c', color2: '#7fae3e', trans: 0.6, sway: 0.6, inst: true, ic: true, mottle: 4, solid: true });
+      const spots = [[-5.9, -1.0], [-1.3, -1.2], [-1.9, -0.7], [3.1, -0.8], [6.8, -0.7], [7.3, -1.3], [-9.2, -1.2], [-8.4, 1.9], [8.6, 3.6], [8.1, 1.6], [-11.5, -2.0], [-0.9, -3.3], [3.2, -3.2], [-6.5, -3.0]];
+      scene.add(scatter(fernGeo({ n: 9, L: 0.45, seed: 13 }), fM, spots.length * 2, (i, R) => { const [x, z] = spots[i >> 1]; return { p: [x + (R() - 0.5) * 0.5, 0, z + (R() - 0.5) * 0.4], r: [0, R() * 6.28, 0], s: 0.6 + R() * 0.5, c: ['#ffffff', '#d6e8b8', '#b8cf98'][i % 3] }; }, 51)); }
 
     // ---- characters
     const garyF = standee(W, 'gary_front', { h: 1.7, aspect: CAST.gary_front }); scene.add(garyF.group);
@@ -179,7 +173,7 @@ export const rail = {
         hc.group.position.set(x, 0, MZ); hc.roll(x / 1.4, run > 0 && run < 1 ? 1 : r0 < 1 ? 1 : 0.1); hc.group.rotation.z = -Math.sin(Math.PI * bump) * 0.07;
         hcSh.position.set(x, 0.06, MZ);
         // ---- the bird: rides the hand-car, then hops to the train roof in b2
-        hc.group.updateMatrixWorld(true); const onCar = V.set(-0.12, 0.42, 0).applyMatrix4(hc.group.matrixWorld);
+        hc.group.updateMatrixWorld(true); const onCar = V.copy(hc.perch).setY(hc.perch.y + 0.345 * 0.45 / 1.4).applyMatrix4(hc.group.matrixWorld);
         const hop = s.k(2, 1.6, 3.0, E.io2);
         con.updateMatrixWorld(true); const onTrain = OT.set(-0.55, RAIL_TOP + 0.2 + 0.68 + 0.17, 0).applyMatrix4(train.matrixWorld);
         if (hop >= 1) bird.group.position.copy(onTrain); else if (hop > 0) arc(onCar, onTrain, hop, 1.4, bird.group.position); else bird.group.position.copy(onCar);
@@ -190,7 +184,7 @@ export const rail = {
 
         // ---- b2: connector line drops in whole; Gary flips the switch; the train runs, halts at the join; Gary seats it
         const drop = s.k(2, 0.2, 1.4, E.out3); con.position.y = (1 - drop) * 3.2; con.visible = s.p[2] > 0; conTag.show(drop);
-        const flip = s.k(2, 1.9, 2.4, E.outBack); handle.rotation.z = lerp(0.5, -0.5, flip);
+        const flip = s.k(2, 1.9, 2.4, E.outBack); handle.rotation.z = lerp(0.5, -0.5, flip); sw.disc.rotation.y = flip * Math.PI / 2;
         const run1 = s.k(2, 2.6, 5.2, E.io2), fix = s.k(2, 7.0, 7.6, E.outBack), run2 = s.k(2, 7.9, 10.0, E.in2);
         train.position.x = lerp(lerp(-5.2, JOIN[0] - 0.55, run1), PORTAL + 6.5, run2);
         join.position.set(JOIN[0] + 0.5 + (1 - fix) * 0.05, (1 - clamp(fix)) * 0.07, CZ + (1 - fix) * 0.3); join.rotation.set(0, (1 - fix) * 0.28, (1 - clamp(fix)) * 0.06);

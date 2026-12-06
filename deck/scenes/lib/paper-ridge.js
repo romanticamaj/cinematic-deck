@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { rng } from '@engine/engine/util.js';
 import { P3 } from './kit.js';
 import { paperMat, card, ridge, bambooStalk, scatter, merge, V3, blob } from './paper.js';
+import { workshopKit } from './props-lanterns.js';
 
 // additive camera-facing glow (bloom does the rest)
 export function glow(color, size = 1, k = 4) {
@@ -43,18 +44,29 @@ export function smallBird(W, { kind = 'accentor', scale = 0.16 } = {}) {
   return api;
 }
 
-// 箭竹 (Yushania) grass tuft: thin blade cards fanning out, h tall
+// 箭竹 (Yushania) tuft: short stems with narrow lance leaves that arch outward (each blade a tapered card bent along its
+// length), plus a few upright stem cards — reads as dwarf bamboo, not lawn grass
 export function grassTuft({ h = 0.55, n = 11, seed = 3 } = {}) {
   const R = rng(seed), parts = [];
-  for (let i = 0; i < n; i++) { const L = h * (0.6 + R() * 0.55), w = 0.018 + R() * 0.012;
-    const b = card([[-w, 0], [w, 0], [w * 0.4, L * 0.7], [0.03, L]], 0.003); b.rotateX(-(0.12 + R() * 0.38)); b.rotateY(R() * Math.PI * 2); b.translate((R() - 0.5) * 0.12, 0, (R() - 0.5) * 0.12); parts.push(b); }
+  for (let i = 0; i < n; i++) { const L = h * (0.6 + R() * 0.55), w = 0.022 + R() * 0.014, bend = 0.12 + R() * 0.3;
+    const pts = [[-w * 0.5, 0], [w * 0.5, 0], [w, L * 0.35], [w * 0.8, L * 0.7], [0.004, L], [-w * 0.6, L * 0.72], [-w * 0.9, L * 0.35]];
+    const b = card(pts, 0.003); const p = b.getAttribute('position');
+    for (let k = 0; k < p.count; k++) { const t = p.getY(k) / L; p.setZ(k, p.getZ(k) + bend * L * t * t); p.setY(k, p.getY(k) * (1 - 0.18 * bend * t)); }
+    b.computeVertexNormals(); b.rotateX(-(0.08 + R() * 0.3)); b.rotateY(R() * Math.PI * 2); b.translate((R() - 0.5) * 0.12, 0, (R() - 0.5) * 0.12); parts.push(b); }
+  for (let i = 0; i < 3; i++) { const L = h * (0.5 + R() * 0.3); const st = card([[-0.006, 0], [0.006, 0], [0.004, L], [-0.004, L]], 0.004); st.rotateY(R() * 3); st.rotateZ((R() - 0.5) * 0.3); st.translate((R() - 0.5) * 0.08, 0, (R() - 0.5) * 0.08); parts.push(st); }
   return merge(parts);
 }
 // a bleached dead fir (合歡山 白木林): bare trunk + a few broken branches
 export function deadFir({ h = 4, seed = 5 } = {}) {
+  // 白木林: a bleached, slightly twisting trunk snapped at the top (a split, jagged crown), short broken branch stubs
+  // spiralling up, and two or three longer dead limbs angled up
   const R = rng(seed), parts = [];
-  const tr = new THREE.CylinderGeometry(0.03, 0.11, h, 6); tr.translate(0, h / 2, 0); parts.push(tr);
-  for (let i = 0; i < 7; i++) { const y = h * (0.3 + R() * 0.62), L = (1 - y / h) * 1.1 + 0.2; const br = new THREE.CylinderGeometry(0.012, 0.03, L, 4); br.translate(0, L / 2, 0); br.rotateZ((R() > 0.5 ? 1 : -1) * (0.9 + R() * 0.5)); br.rotateY(R() * 6.28); br.translate(0, y, 0); parts.push(br); }
+  const tr = new THREE.CylinderGeometry(0.035, 0.12, h, 7, 6); const p = tr.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h + 0.5; p.setX(i, p.getX(i) + Math.sin(y * 3 + seed) * 0.06 * y); p.setZ(i, p.getZ(i) + Math.cos(y * 2.3 + seed) * 0.05 * y); }
+  tr.computeVertexNormals(); tr.translate(0, h / 2, 0); parts.push(tr);
+  for (let k = 0; k < 3; k++) { const sp = new THREE.ConeGeometry(0.025, 0.25 + R() * 0.3, 4); sp.translate(0, 0.12, 0); sp.rotateZ((R() - 0.5) * 0.5); sp.rotateY(k * 2.1); sp.translate(Math.sin(3 + seed) * 0.06, h - 0.02, Math.cos(2.3 + seed) * 0.05); parts.push(sp); }
+  for (let i = 0; i < 14; i++) { const y = h * (0.22 + (i / 14) * 0.72), long = i % 5 === 2, L = long ? (1 - y / h) * 1.2 + 0.35 : 0.12 + R() * 0.2;
+    const br = new THREE.CylinderGeometry(0.008, long ? 0.03 : 0.022, L, 4); br.translate(0, L / 2, 0); br.rotateZ(-(long ? 0.9 + R() * 0.3 : 1.2 + R() * 0.4)); br.rotateY(i * 2.4 + R()); br.translate(0, y, 0); parts.push(br); }
   return merge(parts);
 }
 // a faceted folded-paper rock: width w, height h, depth d, sitting on y=0 (flat-ish top)
@@ -92,32 +104,18 @@ export function bambooWorkshop(W) {
   G.add(scatter(bambooStalk({ h: 9, r: 0.075, leaves: 9, seed: 11 }), bam, 170, (i, R) => {
     const a = R() * Math.PI * 2, rad = 4.2 + Math.pow(R(), 0.7) * 26; let x = Math.cos(a) * rad, z = Math.sin(a) * rad - 4; if (z > 3 && Math.abs(x) < 7) z -= 9; if (Math.abs(x) < 3.4 && z > -3.2) x += x < 0 ? -3.6 : 3.6;
     return { p: [x, 0, z], r: [(R() - 0.5) * 0.12, R() * 6.28, (R() - 0.5) * 0.12], s: [1, 0.7 + R() * 0.6, 1], c: ['#ffffff', '#c9d9b8', '#9fb08f', '#e4efcf'][i % 4] }; }, 21));
-  const wood = paperMat(W, { color: '#6b4a2e', color2: '#80593a', trans: 0.05, mottle: 3 });
+  // the structure (posts, lashings, floor, thatch, rafters, shoji, desk, stool) is built in props-lanterns.js#workshopKit
+  const WK = workshopKit(W); G.add(WK.mesh);
   const cane = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, grain: 1.4 });
-  const shoji = paperMat(W, { color: '#e2d3b2', color2: '#d4c29c', trans: 0.7, mottle: 2 });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.25, 3.2), wood); floor.position.set(0, 0.12, -0.4); G.add(floor);
-  for (const [x, z] of [[-2.2, 1.1], [2.2, 1.1], [-2.2, -1.9], [2.2, -1.9]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 3.2, 8), cane); p.position.set(x, 1.6, z); G.add(p); }
-  const roofShape = [[-2.7, 0], [2.7, 0], [2.4, 0.9], [-2.4, 0.9]];
-  for (const zs of [-1, 1]) { const r = new THREE.Mesh(card(roofShape, 0.05), paperMat(W, { color: '#8a6a3c', color2: '#a07a44', trans: 0.25, gold: 0.6, mottle: 5 })); r.rotation.set(-Math.PI / 2 + 0.38 * zs, 0, 0); r.position.set(0, 3.27, -0.4 + zs * 0.95); G.add(r); }
-  const back = new THREE.Mesh(card([[-2.1, 0], [2.1, 0], [2.1, 2.8], [-2.1, 2.8]], 0.02), shoji); back.position.set(0, 0.25, -1.85); G.add(back);
-  for (let i = -3; i <= 3; i++) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.8, 0.03), cane); v.position.set(i * 0.6, 1.65, -1.82); G.add(v); }
-  for (let j = 1; j <= 4; j++) { const hh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 0.03), cane); hh.position.set(0, 0.25 + j * 0.56, -1.82); G.add(hh); }
-  const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 0.9), wood); desk.position.set(0.55, 0.95, -0.2); G.add(desk);
-  for (const x of [-0.45, 1.55]) for (const z of [-0.55, 0.15]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), wood); l.position.set(x, 0.6, z); G.add(l); }
-  // the stool Gary sat on, now empty
-  const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 10), wood); stool.position.set(-0.75, 0.72, 0.05); G.add(stool);
-  for (const [x, z] of [[-0.13, -0.13], [0.13, -0.13], [-0.13, 0.13], [0.13, 0.13]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.04), wood); l.position.set(-0.75 + x, 0.48, 0.05 + z); G.add(l); }
   // the one finished report: a bound booklet with a gold-trimmed cover, plus the brush laid beside it
   const rep = new THREE.Group(); rep.position.set(0.35, 0.98, -0.12); rep.rotation.y = 0.18; G.add(rep);
   const pages = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.56), paperMat(W, { color: '#f3ecdc', color2: '#e7dcc4', trans: 0.2 })); pages.position.y = 0.025; rep.add(pages);
   const cover = new THREE.Mesh(card([[-0.22, -0.29], [0.22, -0.29], [0.22, 0.29], [-0.22, 0.29]], 0.008), paperMat(W, { color: '#2f5f9a', color2: '#3c6fae', trans: 0.15, gold: 1 })); cover.rotation.x = -Math.PI / 2; cover.position.y = 0.056; rep.add(cover);
-  const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 5), cane); brush.rotation.set(Math.PI / 2, 0, 0.5); brush.position.set(0.95, 0.995, -0.05); G.add(brush);
-  // hanging lantern (red-gold, emissive tissue)
-  const lantern = new THREE.Group(); lantern.position.set(0.2, 2.25, 0.2); G.add(lantern);
-  const lanMat = paperMat(W, { color: '#c8322a', color2: '#e0533a', trans: 1, emit: '#ff7a3a', emitK: 0.5, mottle: 2 });
-  const lb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), lanMat); lb.scale.y = 1.25; lantern.add(lb);
-  for (const y of [-0.24, 0.24]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 12), paperMat(W, { color: '#2a1d14', gold: 1 })); cap.position.y = y; lantern.add(cap); }
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.7, 4), cane); cord.position.y = 0.6; lantern.add(cord);
+  const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 5), cane); brush.rotation.set(Math.PI / 2, 0, Math.PI / 2); brush.position.set(0.95, 1.005, -0.03); G.add(brush);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.06, 6), paperMat(W, { color: '#1a1614', solid: true, trans: 0 })); tip.rotation.z = -Math.PI / 2; tip.position.set(1.15, 1.005, -0.03); G.add(tip);
+  // hanging 燈籠 (red tissue over bamboo ribs, gold caps, tassel); its glow breathes via lanMat.uniforms.uEmK
+  const lantern = new THREE.Group(); lantern.position.set(0.2, 2.25, 0.2); G.add(lantern); lantern.add(WK.lanMesh);
+  const lanMat = WK.lanMat;
   { const bb = blob(0.9, 0.35); bb.position.set(0.5, 0.255, -0.3); G.add(bb); }
   return { group: G, lantern, lanMat, report: rep, cover };
 }

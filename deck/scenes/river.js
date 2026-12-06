@@ -17,31 +17,12 @@ import { NOISE } from '@engine/engine/glsl.js';
 import { PAPER_GLSL } from './lib/paper.js';
 import { flock, clearWater, sheets, linC, reedGeos, stoneGeo } from './lib/paper-water.js';
 import { CAST } from './lib/cast.js';
+import { origamiBoat, cascade, foamCollars } from './lib/props-water.js';
 
 const S = byId('river');
 const DUR = S.beats.map((b) => b.dur);
 const sceneT = (s) => { let t = 0; for (let b = 0; b < s.n; b++) t += s.p[b] * DUR[b]; return t; };
 const bump = (x) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x));
-
-// an origami-style paper boat: flat bottom, out-leaning sides, raised triangular end flaps; gold-foil trim on every panel
-function paperBoat(W) {
-  const G = new THREE.Group();
-  const m = paperMat(W, { color: '#f1e8d4', color2: '#e3d5b6', trans: 0.45, gold: 0.55, mottle: 4 });
-  const L = 0.9, bw = 0.27, tw = 0.47, H = 0.34;
-  const bot = new THREE.Mesh(card([[-bw, -L * 0.72], [bw, -L * 0.72], [bw, L * 0.72], [-bw, L * 0.72]], 0.01), m); bot.rotation.x = -Math.PI / 2; G.add(bot);
-  for (const sx of [-1, 1]) {   // sides (quads from bottom edge to top rim)
-    const g = new THREE.BufferGeometry(); const P = [sx * bw, 0, -L * 0.72, sx * bw, 0, L * 0.72, sx * tw, H, L, sx * tw, H, -L];
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, m); G.add(mesh);
-  }
-  for (const sz of [-1, 1]) {   // ends: a trapezoid wall and a raised triangular flap leaning outward
-    const end = new THREE.Mesh(card([[-bw, 0], [bw, 0], [tw, H], [-tw, H]], 0.01), m); end.position.z = sz * L * 0.72; end.rotation.x = sz * -0.62; G.add(end);
-    const flap = new THREE.Mesh(card([[-tw * 0.85, 0], [tw * 0.85, 0], [0, 0.34]], 0.01), m); flap.position.set(0, H - 0.02, sz * (L - 0.04)); flap.rotation.x = sz * -0.35; G.add(flap);
-  }
-  // the centre crease line (a thin gold strip) — it's folded from one sheet
-  const crease = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.004, L * 1.4), paperMat(W, { color: '#d9b25a', gold: 1 })); crease.position.y = 0.012; G.add(crease);
-  return G;
-}
 
 export const river = {
   id: S.id, title: S.title, enterWith: S.enterWith, bed: S.bed, beats: S.beats, notes: S.notes,
@@ -58,22 +39,22 @@ export const river = {
     { const cl = new THREE.Mesh(card([[-30, -1], [-1.8, -1], [-1.6, 6], [-2.2, 11], [-1.4, 13.5], [-3, 15], [-9, 13], [-16, 15.5], [-30, 12]], 0.05), rockM); cl.position.set(0, 0, -71); scene.add(cl);
       const cr = new THREE.Mesh(card([[1.2, -1], [30, -1], [30, 13], [18, 16], [8, 14], [2.6, 15.6], [1.0, 13.4], [1.6, 9], [0.9, 5]], 0.05), rockM); cr.position.set(0, 0, -71); scene.add(cr);
       const back = new THREE.Mesh(card([[-3, -1], [3, -1], [3, 16], [-3, 16]], 0.05), paperMat(W, { color: '#3f4c44' })); back.position.set(0, 0, -72); scene.add(back); }
-    // the waterfall: a tall strip of paper with falling cut stripes
-    const fallM = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...W.U },
-      vertexShader: `${P3} in vec3 position; in vec2 uv; uniform mat4 modelMatrix,viewMatrix,projectionMatrix; out vec3 vW; out vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `${P3} in vec3 vW; in vec2 vU; out vec4 o; ${NOISE} ${PAPER_GLSL} void main(){ float x=vU.x; float edge=smoothstep(0.,.12,x)*smoothstep(1.,.88,x);
-        float n=vnoise(vec2(x*18.,vU.y*3.+uT*1.6)); float st=floor(n*4.)/4.; vec3 alb=mix(vec3(.62,.76,.8),vec3(.97,.98,.96),st);
-        vec3 c=paperShade(alb,vec3(0.,0.,1.),vW,.5); if(edge<.3) discard; o=vec4(fogit(c,vW),1.); }` });
-    { const f = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 15, 1, 1), fallM); f.position.set(-0.3, 6.6, -70.5); scene.add(f); }
+    // the waterfall: two tiers of layered paper ribbons between wet slate, foam at each foot, mist drifting up
+    const fall = cascade(W, { tiers: [{ x: -0.4, y: 14.2, h: 6.2, w: 2.4, z: -70.2, lip: 0.6 }, { x: -0.1, y: 7.9, h: 8.2, w: 3.3, z: -69.6, lip: 0.5 }], seed: 11, foamN: 12, mistN: 7, poolR: 4 });
+    scene.add(fall.group);
     const mistM = paperMat(W, { color: '#f2f5f3', trans: 0.9, opacity: 0.7, grain: 0.4 });
-    [[-0.4, 0, -68, 14, 3.0], [3, 0.5, -60, 18, 2.2], [-6, 0.8, -52, 16, 2.0], [0, 6, -74, 22, 2.6]].forEach(([x, y, z, w, h], i) => { const c = new THREE.Mesh(cloudCard({ w, h, seed: 60 + i }), mistM); c.position.set(x, y, z); scene.add(c); });
+    [[-0.4, -0.4, -66, 14, 2.2], [3, 0.5, -60, 18, 2.2], [-6, 0.8, -52, 16, 2.0], [0, 6.5, -74, 22, 2.6]].forEach(([x, y, z, w, h], i) => { const c = new THREE.Mesh(cloudCard({ w, h, seed: 60 + i }), mistM); c.position.set(x, y, z); scene.add(c); });
 
     // ---- the river: riverbed of sand + pebbles seen through clear layered water; gravel banks
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(9, 170), paperMat(W, { color: '#9d8f72', color2: '#8a8064', trans: 0, mottle: 1.5 })); bed.rotation.x = -Math.PI / 2; bed.position.set(-0.7, -0.32, -65); scene.add(bed);
     const stM = paperMat(W, { color: '#c9c3b5', color2: '#b3ad9e', trans: 0.05, inst: true, ic: true, mottle: 3 });
     const SC = ['#ffffff', '#c7ccd2', '#d9cdb8', '#9fa6a8', '#e6e1d6', '#b8a68e'];
     scene.add(scatter(stoneGeo(3, 1), stM, 320, (i, R) => ({ p: [-3.6 + R() * 5.8, -0.3, 9 - R() * 40], r: R() * 6.28, s: 0.05 + R() * R() * 0.22, c: SC[i % 6] }), 41));
-    scene.add(scatter(stoneGeo(5, 1), stM, 34, (i, R) => { const side = R() > 0.5 ? 1 : -1; return { p: [side > 0 ? 1.4 + R() * 0.8 : -3.4 + R() * 0.9, -0.12, 8 - R() * 36], r: R() * 6.28, s: [0.25 + R() * 0.35, 0.3 + R() * 0.3, 0.22 + R() * 0.3], c: SC[i % 6] }; }, 43));
+    const BIG = []; { const R = rng(43); for (let i = 0; i < 34; i++) { const side = R() > 0.5 ? 1 : -1; BIG.push({ p: [side > 0 ? 1.4 + R() * 0.8 : -3.4 + R() * 0.9, -0.12, 8 - R() * 36], r: R() * 6.28, s: [0.25 + R() * 0.35, 0.3 + R() * 0.3, 0.22 + R() * 0.3], c: SC[i % 6] }); } }
+    // a riffle: a broken line of boulders across the current upstream, white water peeling off each one
+    { const R = rng(44); for (const zc of [-19.5, -27, -38]) for (let x = -3.9; x < 2.6; x += 0.55 + R() * 0.5) BIG.push({ p: [x, -0.12, zc + (R() - 0.5) * 1.2], r: R() * 6.28, s: [0.22 + R() * 0.3, 0.3 + R() * 0.25, 0.2 + R() * 0.25], c: SC[Math.floor(R() * 6)] }); }
+    scene.add(scatter(stoneGeo(5, 1), stM, BIG.length, (i) => BIG[i], 43));
+    scene.add(foamCollars(W, BIG.map((b) => { const k = Math.sqrt(Math.max(0, 1 - (0.12 / (0.55 * b.s[1])) ** 2)); return { x: b.p[0], z: b.p[2], rx: b.s[0] * k, rz: b.s[2] * k, tail: 1.6 }; })));
     const wat = clearWater(W, { size: [7.2, 170], center: [-0.7, -65], color: '#3f8e96', color2: '#e8f7f1', depth: '#21606c', flow: [0, 0.45], alpha: 0.5 }); scene.add(wat);
     const gravel = paperMat(W, { color: '#988c72', color2: '#a89c80', trans: 0, mottle: 1.2 });
     for (const [x, w] of [[8.6, 12.6], [-10.2, 13.6]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 170, 0.16), gravel); b.rotation.x = -Math.PI / 2; b.position.set(x, 0.02, -65); scene.add(b); }
@@ -103,7 +84,7 @@ export const river = {
     const noteGlow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.14), paperMat(W, { color: '#f7ecd2', emit: '#ffb45e', emitK: 0 })); noteGlow.position.copy(NOTE); noteGlow.rotation.set(0.5, -0.35, 0.15); scene.add(noteGlow);
 
     // ---- the boats, the magpie, the sheets
-    const boat1 = paperBoat(W), boat2 = paperBoat(W); scene.add(boat1, boat2);
+    const B1 = origamiBoat(W), B2 = origamiBoat(W), boat1 = B1.group, boat2 = B2.group; scene.add(boat1, boat2, B1.refl, B1.wake, B2.refl, B2.wake);
     const MOOR = new THREE.Vector3(0.55, 0, 0.1);
     const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 4), paperMat(W, { color: '#a8875a' })); scene.add(rope);
     const bird = magpie(W, { scale: 0.42 }); scene.add(bird.group);
@@ -152,6 +133,8 @@ export const river = {
         boat1.position.set(MOOR.x - away * 3.2, -sink + Math.sin(t * 1.3) * 0.008, MOOR.z + away * 9);
         boat1.rotation.set(Math.sin(t * 0.9) * 0.012, 0.05 + away * 0.3, Math.sin(t * 1.1) * 0.02 + rock * Math.sin(t * 6)); boat1.updateMatrixWorld();
         boat2.visible = arrive > 0; boat2.position.set(MOOR.x + 0.25, -0.03 + Math.sin(t * 1.2 + 1) * 0.008, MOOR.z - 1.7 - (1 - arrive) * 10); boat2.rotation.set(0, -0.04, Math.sin(t * 1.0) * 0.02); boat2.updateMatrixWorld();
+        B1.sync({ move: away > 0 && away < 1 ? Math.min(1, Math.sin(Math.PI * away) * 1.5) : 0, dir: 1 }); B2.sync({ move: arrive > 0 && arrive < 1 ? 1 - arrive : 0, dir: 1 });
+        fall.update(t);
         rope.visible = away < 0.05; { const a = V.set(MOOR.x + 0.45, 0.22 - sink, MOOR.z + 0.2), bnk = new THREE.Vector3(2.35, 0.14, 0.75); rope.position.copy(a).add(bnk).multiplyScalar(0.5); rope.scale.y = a.distanceTo(bnk); rope.lookAt(bnk); rope.rotateX(Math.PI / 2); }
         // ---- sheets
         const sweep = s.k(1, 0.3, 3.9, E.lin) * 6.5 - 0.5;     // b1 re-read: index under the glow

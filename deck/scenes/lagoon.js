@@ -12,7 +12,8 @@ import { byId } from '../script.js';
 import { shell } from './lib/shell.js';
 import { paperWorld, paperMat, card, ridge, broadleaf, backdrop, water, scatter, magpie, standee, blob, merge, cloudCard, V3 } from './lib/paper.js';
 import { CAST } from './lib/cast.js';
-import { shots, label, ink, islandShape, flatCard, spoonbill, spoonbillFly, setI, instMesh, sstep } from './lib/paper-lagoon.js';
+import { shots, label, ink, islandShape, flatCard, setI, instMesh, sstep } from './lib/paper-lagoon.js';
+import { stiltHut, raft as makeRaft, oysterRacks, oysterString, frameSign, foldTable, spoonbill, spoonbillFly, bamboo } from './lib/props-coast.js';
 
 const S = byId('lagoon');
 export const lagoon = {
@@ -42,27 +43,13 @@ export const lagoon = {
       const w2 = flatCard(islandShape(rx * 1.12, rz * 1.25, sd + 9), paperMat(W, { color: '#8f93a8', color2: '#a9a2ac', trans: 0 }), 0.03); w2.position.set(x, -0.012, z); scene.add(w2); });
 
     // ---- oyster racks: rows of bamboo poles with rails and hanging oyster strings
-    const bam = paperMat(W, { color: '#c9a46a', color2: '#a07c48', trans: 0.1, grain: 1.4, inst: true, ic: true });
-    const rows = []; for (const [x0, x1, z] of [[-17, -4, -6.2], [-18, -5, -7.6], [-16, -3, -9], [8, 20, -16], [9, 22, -17.6]]) rows.push({ x0, x1, z });
-    const poleD = [], railD = [], strD = [];
-    { const R0 = (() => { let r = 5; return () => (r = (r * 16807) % 2147483647) / 2147483647; })();
-      rows.forEach(({ x0, x1, z }) => { for (let x = x0; x <= x1; x += 1.1) poleD.push([x + (R0() - 0.5) * 0.2, z + (R0() - 0.5) * 0.15, 1.1 + R0() * 0.5]);
-        railD.push([(x0 + x1) / 2, z, x1 - x0]); for (let x = x0; x <= x1; x += 0.3) strD.push([x + 0.05, z, 0.45 + R0() * 0.3]); }); }
-    scene.add(scatter(new THREE.CylinderGeometry(0.035, 0.04, 1, 5).translate(0, 0.5, 0), bam, poleD.length, (i) => ({ p: [poleD[i][0], -0.1, poleD[i][1]], r: [(i % 5 - 2) * 0.03, 0, (i % 3 - 1) * 0.04], s: [1, poleD[i][2], 1], c: i % 3 ? '#ffffff' : '#d8c8a8' }), 8));
-    scene.add(scatter(new THREE.BoxGeometry(1, 0.035, 0.035), bam, railD.length, (i) => ({ p: [railD[i][0], 0.95, railD[i][1]], r: 0, s: [railD[i][2], 1, 1] }), 9));
-    scene.add(scatter(new THREE.CylinderGeometry(0.03, 0.022, 1, 5).translate(0, -0.5, 0), paperMat(W, { color: '#5b5048', color2: '#7a6b5c', trans: 0, inst: true }), strD.length, (i) => ({ p: [strD[i][0], 0.94, strD[i][1]], r: 0, s: [1, strD[i][2], 1] }), 10));
-    // stilt hut (蚵寮) + a 膠筏 raft with an oyster farmer
-    { const hut = new THREE.Group(); hut.position.set(-12.5, 0, -12.5); scene.add(hut);
-      const wd = paperMat(W, { color: '#7b5a3a', color2: '#94704a', trans: 0.05 });
-      for (const [x, z] of [[-1, -0.7], [1, -0.7], [-1, 0.7], [1, 0.7]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 5), wd); p.position.set(x, 0.5, z); hut.add(p); }
-      const box = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.2, 1.7), paperMat(W, { color: '#b9a789', color2: '#a2906f', trans: 0.2 })); box.position.y = 1.7; hut.add(box);
-      const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.8, 0.8, 4, 1), paperMat(W, { color: '#5d4a3a', color2: '#7a604a', trans: 0.1 })); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.75); roof.position.y = 2.7; hut.add(roof);
-      const raft = new THREE.Group(); raft.position.set(-6.5, 0.02, -4.6); raft.rotation.y = 0.3; scene.add(raft);
-      raft.add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.8), paperMat(W, { color: '#2f6f9a', color2: '#3e83ac', trans: 0.1 })));
-      const dk = paperMat(W, { color: '#2b2a30', trans: 0.1 }); const bodyP = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 0.55, 6), dk); bodyP.position.set(0.5, 0.33, 0); raft.add(bodyP);
-      const hat = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.14, 10), paperMat(W, { color: '#d8c49a', trans: 0.3 })); hat.position.set(0.5, 0.72, 0); raft.add(hat);
-      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), dk); hd.position.set(0.5, 0.65, 0); raft.add(hd);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 2.6, 4), wd); pole.position.set(0.2, 0.9, 0); pole.rotation.z = 0.6; raft.add(pole); }
+    const rows = [{ x0: -17, x1: -4, z: -6.2 }, { x0: -18, x1: -5, z: -7.6 }, { x0: -16, x1: -3, z: -9 }, { x0: 8, x1: 20, z: -16 }, { x0: 9, x1: 22, z: -17.6 }];
+    const racks = oysterRacks(W, rows, { seed: 5, H: 0.95 }); scene.add(racks.group);
+    scene.add(scatter(oysterString(0.6, 3), paperMat(W, { color: '#d9d2c4', color2: '#9d9486', trans: 0.15, solid: true, mottle: 8, inst: true, ic: true }), racks.strings.length,
+      (i) => { const [x, y, z, l, r] = racks.strings[i]; return { p: [x, y, z], r: [0, r, 0], s: [1, l / 0.6, 1], c: ['#ffffff', '#e4dccd', '#c9c0b0'][i % 3] }; }, 10));
+    // 蚵寮 stilt hut + a 膠筏 raft with its oyster farmer (bobs on the water)
+    const hut = stiltHut(W, { seed: 3 }); hut.group.position.set(-10.2, -0.05, -11.2); hut.group.rotation.y = 0.3; scene.add(hut.group);
+    const raft = makeRaft(W, { seed: 7 }); raft.group.position.set(-6.5, 0.02, -4.6); raft.group.rotation.y = 0.3; raft.group.scale.setScalar(0.85); scene.add(raft.group);
 
     // ---- the shore (foreground bank) + reeds framing the lens
     const sand = paperMat(W, { color: '#94785a', color2: '#7f6549', trans: 0, mottle: 1.2 });
@@ -79,8 +66,8 @@ export const lagoon = {
     // ---- the goal banner across the lagoon (b0): a destination flag between two bamboo poles on the far sandbar
     const GOAL = new THREE.Vector3(6, 0, -10.5);
     const flagPoles = new THREE.Group(); flagPoles.position.copy(GOAL); scene.add(flagPoles);
-    const cane = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, grain: 1.4 });
-    for (const x of [-2.75, 2.75]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.4, 6), cane); p.position.set(x, 2.2, 0); flagPoles.add(p);
+    const cane = paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, grain: 1.4, solid: true });
+    for (const x of [-2.75, 2.75]) { const p = new THREE.Mesh(bamboo([0, -2.2, 0], [0, 2.2, 0], 0.065, { seed: x > 0 ? 21 : 22, seg: 0.6 }), cane); p.position.set(x, 2.2, 0); flagPoles.add(p);
       const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.25, 6), paperMat(W, { color: '#d9a64a', gold: 1 })); tip.position.set(x, 4.5, 0); flagPoles.add(tip); }
     const banner = new THREE.Group(); flagPoles.add(banner);
     const bn = label(ctx, W, '季報草稿', { w: 5.2, h: 1.7, paper: '#f3ead6', paper2: '#e6d8b8', ink: '#2a211b', gold: 1, trans: 0.55, pad: 0.36, size: 90, weight: 700 });
@@ -89,13 +76,15 @@ export const lagoon = {
     const goalRefl = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.7), new THREE.MeshBasicMaterial({ color: V3('#f3ead6', 0.25), transparent: true, opacity: 0.35, depthWrite: false })); goalRefl.rotation.x = -Math.PI / 2; goalRefl.position.set(GOAL.x, 0.01, GOAL.z + 1.2); scene.add(goalRefl);
 
     // ---- spoonbills: a feeding flock (standing, bills sweeping) that takes off in b3 and crosses right→left
-    const white = paperMat(W, { color: '#f6f1e6', color2: '#e8e0cf', trans: 0.55, inst: true });
-    const blackM = paperMat(W, { color: '#17171b', color2: '#2a2a30', trans: 0.15, inst: true, edge: '#3a3a40' });
+    const white = paperMat(W, { color: '#f6f1e6', color2: '#e6ddcb', trans: 0.55, inst: true, solid: true, mottle: 7 });
+    const blackM = paperMat(W, { color: '#17171b', color2: '#2a2a30', trans: 0.1, inst: true, solid: true });
+    const plumeM = paperMat(W, { color: '#f1dc9a', color2: '#e8cf86', trans: 0.6, inst: true, solid: true });
     const SF = spoonbill('feed'), SU = spoonbill('up'), FL = spoonbillFly();
-    const NB = 34, feedW = instMesh(SF.white, white, NB), feedB = instMesh(SF.black, blackM, NB), upW = instMesh(SU.white, white, NB), upB = instMesh(SU.black, blackM, NB);
-    scene.add(feedW, feedB, upW, upB);
-    const NF = 120, flyW = instMesh(FL.white, white, NF), flyB = instMesh(FL.black, blackM, NF), wingM = paperMat(W, { color: '#f6f1e6', color2: '#e8e0cf', trans: 0.7, inst: true, emit: '#fff4e4', emitK: 0.3 }), wL = instMesh(FL.wingL, wingM, NF), wR = instMesh(FL.wingR, wingM, NF);
-    scene.add(flyW, flyB, wL, wR);
+    const NB = 34, feedW = instMesh(SF.white, white, NB), feedB = instMesh(SF.black, blackM, NB), feedP = instMesh(SF.plume, plumeM, NB), upW = instMesh(SU.white, white, NB), upB = instMesh(SU.black, blackM, NB), upP = instMesh(SU.plume, plumeM, NB);
+    scene.add(feedW, feedB, feedP, upW, upB, upP);
+    const NF = 120, flyW = instMesh(FL.white, white, NF), flyB = instMesh(FL.black, blackM, NF), flyP = instMesh(FL.plume, plumeM, NF), wingM = paperMat(W, { color: '#f7f2e8', color2: '#e4dbc8', trans: 0.75, inst: true, solid: true, mottle: 7, emit: '#fff4e4', emitK: 0.15 });
+    const wL = instMesh(FL.armL, wingM, NF), wR = instMesh(FL.armR, wingM, NF), hL = instMesh(FL.handL, wingM, NF), hR = instMesh(FL.handR, wingM, NF);
+    scene.add(flyW, flyB, flyP, wL, wR, hL, hR);
     const BD = []; { let r = 91; const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
       const clusters = [[-1.5, -2.6, 2.2], [3.5, -2.2, 1.8], [7.5, -4.2, 2.4], [-4.5, -4.4, 1.6], [10.5, -3.2, 1.2]];
       for (let i = 0; i < NB; i++) { const c = clusters[i % clusters.length]; BD.push({ x: c[0] + (R() - 0.5) * c[2] * 2, z: c[1] + (R() - 0.5) * 1.4, ry: (R() - 0.5) * 2.4 + (R() > 0.5 ? Math.PI : 0), ph: R() * 6.28, up: R() > 0.72, sc: 0.85 + R() * 0.25, tf: 2.6 + R() * 2.2 }); } }
@@ -114,12 +103,14 @@ export const lagoon = {
     // ---- the folding table with the draft clipboard (pages pile up on it), the sun-dial timer, the envelope
     const TB = new THREE.Vector3(0.8, 0, 4.45);
     const wood = paperMat(W, { color: '#7a5636', color2: '#93693f', trans: 0.05, mottle: 3 });
-    { const top = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 0.62), paperMat(W, { color: '#d9c7a4', color2: '#c8b38c', trans: 0.1 })); top.position.set(TB.x, 0.74, TB.z); scene.add(top);
-      for (const [dx, dz] of [[-0.52, -0.26], [0.52, -0.26], [-0.52, 0.26], [0.52, 0.26]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.74, 5), wood); l.position.set(TB.x + dx, 0.37, TB.z + dz); l.rotation.z = dx > 0 ? 0.08 : -0.08; scene.add(l); }
+    { const tb = foldTable(W, { w: 1.15, d: 0.62, h: 0.76 }); tb.position.set(TB.x, 0, TB.z); scene.add(tb);
       const bb = blob(0.8, 0.35); bb.position.set(TB.x, 0.08, TB.z); scene.add(bb); }
     const board = new THREE.Group(); board.position.set(TB.x - 0.05, 0.76, TB.z - 0.12); board.rotation.x = -0.62; scene.add(board);
     { const b = new THREE.Mesh(card([[-0.27, 0], [0.27, 0], [0.27, 0.72], [-0.27, 0.72]], 0.02), wood); board.add(b);
-      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.03), paperMat(W, { color: '#c8a24a', gold: 1 })); clip.position.set(0, 0.69, 0.03); board.add(clip);
+      const clipM = paperMat(W, { color: '#b8a070', color2: '#d8c08a', gold: 1, solid: true }); const clip = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.025), clipM); clip.position.set(0, 0.685, 0.03); board.add(clip);
+      const lever = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.006, 4, 12, Math.PI), clipM); lever.position.set(0, 0.705, 0.045); lever.rotation.x = -0.5; board.add(lever);
+      for (const x of [-0.07, 0.07]) { const rv = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 8), paperMat(W, { color: '#6a5a40', solid: true })); rv.rotation.x = Math.PI / 2; rv.position.set(x, 0.685, 0.045); board.add(rv); }
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.74, 0.012), paperMat(W, { color: '#5a3e26', color2: '#6a4a2e', solid: true })); edge.position.set(0, 0.36, -0.012); board.add(edge);
       const kick = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.02, 0.3), wood); kick.position.set(0, 0.0, -0.15); board.add(kick); }
     const pageMat = paperMat(W, { color: '#f5efe0', color2: '#e8dcc2', trans: 0.35, mottle: 4 });
     const pages = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(card([[-0.24, 0], [0.24, 0], [0.24, 0.64], [-0.24, 0.64]], 0.004), pageMat); m.position.set((i % 2 - 0.5) * 0.012, 0.02, 0.014 + i * 0.006); m.rotation.z = (i - 1.5) * 0.012; board.add(m); pages.push(m); }
@@ -159,16 +150,16 @@ export const lagoon = {
 
     // ---- the magpie and its loop
     const bird = magpie(W, { scale: 0.42 }); scene.add(bird.group);
-    const perch = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.55, 6), cane); perch.position.set(-1.15, 0.78, 4.0); scene.add(perch);
+    const perch = new THREE.Mesh(bamboo([0, -0.775, 0], [0, 0.775, 0], 0.04, { seed: 23, seg: 0.4 }), cane); perch.position.set(-1.15, 0.78, 4.0); scene.add(perch);
     const PERCH = new THREE.Vector3(-1.15, 1.66, 4.0);
     const LC = new THREE.Vector3(3, 2.4, -5.8), LA = 7, LB = 4.2;
     const loopAt = (th, out) => out.set(LC.x + Math.cos(th) * LA, LC.y + Math.sin(th * 2) * 0.35, LC.z + Math.sin(th) * LB);
     // stations: flight order left → far → right → near (θ = π + i·π/2)
     const ST = ['規劃', '用工具', '檢查', '調整'].map((name, i) => { const th = Math.PI + i * Math.PI / 2; const p = loopAt(th, new THREE.Vector3()); const o = new THREE.Vector3(Math.cos(th) * 0.9, 0, Math.sin(th) * 0.6);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 4.0, 6).translate(0, 2, 0), cane); post.position.set(p.x + o.x, -0.6, p.z + o.z); scene.add(post);
+      const post = new THREE.Mesh(bamboo([0, 0, 0], [0, 4.0, 0], 0.055, { seed: 11 + i, seg: 0.55 }), paperMat(W, { color: '#c9a46a', color2: '#a9824c', trans: 0.1, solid: true, grain: 1.4 })); post.position.set(p.x + o.x, -0.6, p.z + o.z); scene.add(post);
       const L = label(ctx, W, name, { w: 1.5, h: 0.62, paper: '#f3ead6', paper2: '#e2d3b2', ink: '#1d3f78', trans: 0.6, gold: 0.8, size: 80, weight: 700, emit: '#4fb8ff', emitK: 0 });
-      L.group.position.set(p.x + o.x, 3.5, p.z + o.z); L.group.rotation.x = -0.35; scene.add(L.group);
-      const num = ink(ctx, String(i + 1), { size: 64, weight: 700, color: '#c8a24a', h: 0.2 }); num.g.position.set(p.x + o.x - 0.62, 3.72, p.z + o.z + 0.05); num.g.rotation.x = -0.35; scene.add(num.g);
+      frameSign(W, L, { w: 1.5, h: 0.62 }); L.group.position.set(p.x + o.x, 3.25, p.z + o.z); L.group.rotation.x = -0.35; scene.add(L.group);
+      const num = ink(ctx, String(i + 1), { size: 64, weight: 700, color: '#c8a24a', h: 0.2 }); num.g.position.set(p.x + o.x - 0.6, 3.45, p.z + o.z + 0.06); num.g.rotation.x = -0.35; scene.add(num.g);
       return { L, th, num, post }; });
     // the drawn flight path: glowing blue paper dashes (chevrons) revealed as the bird flies the first lap
     const ND = 96, dashMat = paperMat(W, { color: '#bfe6ff', color2: '#8fd0ff', trans: 0.8, emit: '#4fb8ff', emitK: 1.4, inst: true });
@@ -190,7 +181,7 @@ export const lagoon = {
     ], (s, P) => { P.x += Math.sin(s.t * 0.11) * 0.05; P.y += Math.sin(s.t * 0.17) * 0.02; });
     const sh = shell(ctx, st, 'lagoon');
 
-    const V = new THREE.Vector3(), V2 = new THREE.Vector3(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), RX = new THREE.Matrix4(), BPOS = new THREE.Vector3();
+    const TZ = new THREE.Matrix4(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), RX = new THREE.Matrix4(), BPOS = new THREE.Vector3();
     const tmpC = new THREE.Color();
     return {
       update(s) {
@@ -201,6 +192,8 @@ export const lagoon = {
         W.U.uKeyC.value.copy(NIGHT.key).lerp(DAY.key, dawn); W.U.uSkyC.value.copy(NIGHT.sky).lerp(DAY.sky, dawn); W.U.uGndC.value.copy(NIGHT.gnd).lerp(DAY.gnd, dawn); W.U.uFogC.value.copy(NIGHT.fog).lerp(DAY.fog, dawn);
         const wu = wat.material.uniforms; wu.uA.value.copy(WN.a).lerp(WD.a, dawn); wu.uB.value.copy(WN.b).lerp(WD.b, dawn); wu.uD.value.copy(WN.d).lerp(WD.d, dawn);
         motes.U.uA.value = dawn;
+        raft.group.position.y = 0.02 + Math.sin(s.t * 1.1) * 0.025; raft.group.rotation.z = Math.sin(s.t * 0.9 + 1) * 0.02; raft.group.rotation.x = Math.sin(s.t * 0.7) * 0.015;
+        raft.farmer.rotation.z = Math.sin(s.t * 0.6) * 0.03; hut.flag.rotation.y = Math.sin(s.t * 2.1) * 0.35 + Math.sin(s.t * 5.3) * 0.08;
 
         // ---- b0: the goal banner is hoisted between the poles
         const hoist = Math.max(s.k(0, 0.3, 2.4, E.out3), s.p[1] > 0 ? 1 : 0);
@@ -224,19 +217,21 @@ export const lagoon = {
         const T3 = s.n > 3 && s.p[3] > 0 ? (s.since?.[3] ?? s.at(3)) : 0;
         for (let i = 0; i < NB; i++) { const d = BD[i]; const sweep = Math.sin(s.t * 1.6 + d.ph) * 0.35; const walk = Math.sin(s.t * 0.21 + d.ph) * 0.25;
           const gone = T3 > d.tf; const x = d.x + walk, z = d.z;
-          if (d.up) { setI(upW, i, x, -0.08, z, 0, d.ry + sweep * 0.3, 0, gone ? 0 : d.sc); setI(upB, i, x, -0.08, z, 0, d.ry + sweep * 0.3, 0, gone ? 0 : d.sc); setI(feedW, i, 0, -99, 0, 0, 0, 0, 0); setI(feedB, i, 0, -99, 0, 0, 0, 0, 0); }
-          else { const bob = Math.sin(s.t * 3.2 + d.ph) * 0.015; setI(feedW, i, x, -0.1 + bob, z, 0, d.ry + sweep, 0, gone ? 0 : d.sc); setI(feedB, i, x, -0.1 + bob, z, 0, d.ry + sweep, 0, gone ? 0 : d.sc); setI(upW, i, 0, -99, 0, 0, 0, 0, 0); setI(upB, i, 0, -99, 0, 0, 0, 0, 0); }
+          if (d.up) { const m = setI(upW, i, x, -0.08, z, 0, d.ry + sweep * 0.3, 0, gone ? 0 : d.sc); upB.setMatrixAt(i, m); upP.setMatrixAt(i, m); for (const me of [feedW, feedB, feedP]) setI(me, i, 0, -99, 0, 0, 0, 0, 0); }
+          else { const bob = Math.sin(s.t * 3.2 + d.ph) * 0.015; const m = setI(feedW, i, x, -0.1 + bob, z, 0, d.ry + sweep, 0, gone ? 0 : d.sc); feedB.setMatrixAt(i, m); feedP.setMatrixAt(i, m); for (const me of [upW, upB, upP]) setI(me, i, 0, -99, 0, 0, 0, 0, 0); }
           // its flying twin
           const tt = T3 - d.tf; if (tt > 0) { const rise = Math.min(tt, 1.6); const fx = x - tt * 2.6 - tt * tt * 0.3, fy = 0.35 + rise * 1.1 + tt * 0.25, fz = z + tt * 0.3; flyAt(i, fx, fy, fz, 0.35 * Math.max(0, 1 - tt), d.ph, d.sc, s.t); }
           else hideFly(i); }
-        feedW.instanceMatrix.needsUpdate = feedB.instanceMatrix.needsUpdate = upW.instanceMatrix.needsUpdate = upB.instanceMatrix.needsUpdate = true;
+        for (const me of [feedW, feedB, feedP, upW, upB, upP]) me.instanceMatrix.needsUpdate = true;
         for (let j = 0; j < FD.length; j++) { const d = FD[j], i = NB + j, tt = T3 - d.ti; if (tt <= 0 || T3 <= 0) { hideFly(i); continue; }
           const span = d.hw * 2 + d.gap; const u = (tt * d.v) % span; const x = 0.6 + d.hw - u; flyAt(i, x, d.y + Math.sin(tt * 1.3 + d.ph) * 0.08, d.z, 0, d.ph, d.sc, s.t); }
-        flyW.instanceMatrix.needsUpdate = flyB.instanceMatrix.needsUpdate = wL.instanceMatrix.needsUpdate = wR.instanceMatrix.needsUpdate = true;
-        function hideFly(i) { setI(flyW, i, 0, -99, 0, 0, 0, 0, 0); setI(flyB, i, 0, -99, 0, 0, 0, 0, 0); setI(wL, i, 0, -99, 0, 0, 0, 0, 0); setI(wR, i, 0, -99, 0, 0, 0, 0, 0); }
+        for (const me of [flyW, flyB, flyP, wL, wR, hL, hR]) me.instanceMatrix.needsUpdate = true;
+        function hideFly(i) { for (const me of [flyW, flyB, flyP, wL, wR, hL, hR]) setI(me, i, 0, -99, 0, 0, 0, 0, 0); }
         function flyAt(i, x, y, z, pitch, ph, sc, t) {
-          const m = setI(flyW, i, x, y, z, Math.sin(t * 0.7 + ph) * 0.08, Math.PI, pitch, sc); flyB.setMatrixAt(i, m); M.copy(m);
-          const a = Math.sin(t * 7.5 + ph) * 0.75 + 0.15; RX.makeRotationX(-a); M2.copy(M).multiply(RX); wR.setMatrixAt(i, M2); RX.makeRotationX(a); M2.copy(M).multiply(RX); wL.setMatrixAt(i, M2); }
+          const m = setI(flyW, i, x, y, z, Math.sin(t * 0.7 + ph) * 0.08, Math.PI, pitch, sc); flyB.setMatrixAt(i, m); flyP.setMatrixAt(i, m); M.copy(m);
+          // arm hinges at the shoulder, the fingered hand lags behind it (a two-part paper wing)
+          const a = Math.sin(t * 7.5 + ph) * 0.7 + 0.12, a2 = Math.sin(t * 7.5 + ph - 0.7) * 0.45 + 0.05;
+          for (const sd of [1, -1]) { RX.makeRotationX(-a * sd); M2.copy(M).multiply(RX); (sd > 0 ? wR : wL).setMatrixAt(i, M2); M2.multiply(TZ.makeTranslation(0, 0, FL.armSpan * sd)).multiply(RX.makeRotationX(-a2 * sd)); (sd > 0 ? hR : hL).setMatrixAt(i, M2); } }
 
         // ---- the bird
         let glow = 0.7, flap = 0, fold = 1, heading = 0, carry = null;

@@ -52,6 +52,9 @@ export function clearWater(W, { size = [20, 60], color = '#3f8f9a', color2 = '#d
       void main(){ vec2 p=vW.xz; vec2 f=p-uFlow*uT;
         float r=vnoise(f*vec2(1.3,.32))*.68+vnoise(f*vec2(3.2,.8)+5.)*.32;
         float strip=floor(r*5.)/5.; vec3 alb=mix(uD,uA,strip);
+        // layered paper: each lighter layer casts a hairline shadow on the one below and shows a pale cut edge
+        vec2 fo=f+vec2(.03,.09); float ro=vnoise(fo*vec2(1.3,.32))*.68+vnoise(fo*vec2(3.2,.8)+5.)*.32;
+        float so=floor(ro*5.)/5.; alb*=1.-.1*step(strip+.1,so); alb=mix(alb,uB,.12*step(so+.1,strip));
         float r2=vnoise(f*vec2(7.,.55)+9.); float hi=smoothstep(.8,.84,r2)*smoothstep(.5,.75,r); alb=mix(alb,uB,hi*.75);
         alb*=1.+(fiber(p*.6)-.5)*.12;
         vec3 V=normalize(uCam-vW); vec3 N=vec3(0.,1.,0.); vec3 R=reflect(-V,N);

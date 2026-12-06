@@ -23,7 +23,8 @@ async def main():
         t0 = time.time(); await pg.goto(dst.as_uri())
         await pg.wait_for_function('window.ready === true', timeout=120000)
         R['checks']['boot_seconds'] = round(time.time() - t0, 1)
-        R['checks']['loader_removed'] = await pg.evaluate('!document.querySelector(".load")')
+        try: await pg.wait_for_function('!document.querySelector(".load")', timeout=4000); R['checks']['loader_removed'] = True   # title card dissolves (1.2 s)
+        except Exception: R['checks']['loader_removed'] = False
         R['checks']['gl'] = await pg.evaluate('(()=>{const g=__deck.gfx.gl; const d=g.getExtension("WEBGL_debug_renderer_info"); return {webgl2: g instanceof WebGL2RenderingContext, renderer: d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):"?"}})()')
         await pg.wait_for_timeout(1500); await pg.screenshot(path=str(out / '00_live_start.png'))
         await pg.mouse.click(960, 540)  # unlock audio + advance

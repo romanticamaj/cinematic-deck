@@ -190,6 +190,7 @@ body.idle .burger:not(.x){opacity:0}
 .toc button.on{background:rgba(255,214,150,.12)}.toc button.on b,.toc button.sl.on span{color:#ffd696}
 .toc footer{display:flex;flex-wrap:wrap;gap:calc(10*var(--u)) calc(22*var(--u));padding:calc(20*var(--u)) calc(56*var(--u)) calc(30*var(--u));border-top:1px solid rgba(232,201,138,.14);font:300 max(10px,calc(13*var(--u)))/1.6 "NotoSansTC",sans-serif;letter-spacing:.08em;color:rgba(233,224,204,.55)}
 .toc kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:0 .35em;border:1px solid rgba(233,224,204,.3);border-radius:3px;font:500 .95em/1.5 "JetBrainsMono",monospace;text-align:center;color:#f3e6c8}
+.toc li.open-row{margin-bottom:calc(6*var(--u));padding-bottom:calc(12*var(--u));border-bottom:1px dashed rgba(232,201,138,.16)}
 .toc footer.taps{display:none}
 body.touch .toc footer.keys{display:none}body.touch .toc footer.taps{display:flex}.toc footer.taps b{font-weight:500;color:#f3e6c8}
 body.touch .burger{min-width:44px;min-height:44px;opacity:.75}body.touch.idle .burger:not(.x){opacity:.5}

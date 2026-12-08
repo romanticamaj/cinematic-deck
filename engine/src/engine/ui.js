@@ -65,7 +65,7 @@ export function installUI(deck, scenes) {
         + (sb >= 0 ? `<button data-i="${i}" data-b="${sb}" class="sl${here && cur.beat === sb ? ' on' : ''}"><em>${tr('Slide', '슬라이드')}</em><span>${S.beats[sb].label || ''}</span></button>` : '') + '</li>';
     }).join('');
     const card = (window.__DECK && window.__DECK.card) || {};
-    const opening = deck.showTitle ? `<li><button data-title="1" class="sc"><em>${tr('Title card', '타이틀')}</em><span><b>${card.title || document.title.split('：')[0]}</b>${card.sub ? `<small>${card.sub}</small>` : ''}</span></button></li>` : '';
+    const opening = deck.showTitle ? `<li class="open-row"><button data-title="1" class="sc"><em>00</em><span><b>${tr('Opening', '오프닝')}</b><small>${tr('Title card', '타이틀')}　${card.title || document.title.split('：')[0]}</small></span></button></li>` : '';
     toc.innerHTML = `<div class="bk"></div><aside><header><p>${tr('Outline', '목차')}</p><h2>${document.title.split('：')[0]}</h2></header><ol>${opening}${rows}</ol>
 <footer class="keys"><span><kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> ${tr('Previous section', '이전 장')} / ${tr('Next section', '다음 장')}</span><span><kbd>1</kbd>–<kbd>9</kbd> ${tr('Go to section', 'N장으로')}</span><span><kbd>S</kbd> ${tr("This lesson's slide", '이 장의 슬라이드')}</span><span><kbd>T</kbd> ${tr('Outline', '목차')}</span></footer><footer class="taps"><span><b>${tr('Tap', '탭')}</b> ${tr('next step', '다음')}</span><span><b>${tr('Swipe', '스와이프')} ← →</b> ${tr('previous / next step', '이전 / 다음')}</span><span><b>☰</b> ${tr('this list', '목차')}</span></footer></aside>`;
     toc.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -75,7 +75,7 @@ export function installUI(deck, scenes) {
       const b = e.target.closest('button[data-i]'); if (b) { deck.jump(+b.dataset.i, +b.dataset.b); toggleToc(); return; }
       if (e.target.classList.contains('bk')) toggleToc();
     });
-    ui.append(toc); requestAnimationFrame(() => requestAnimationFrame(() => { if (!toc) return; toc.classList.add('open'); const on = toc.querySelector('button.on') || toc.querySelector('li.here button'); if (on) { on.scrollIntoView({ block: 'center' }); on.focus({ preventScroll: true }); } }));
+    ui.append(toc); requestAnimationFrame(() => requestAnimationFrame(() => { if (!toc) return; toc.classList.add('open'); const on = toc.querySelector('button.on') || toc.querySelector('li.here button'); if (on) { if (cur.index <= 2) toc.querySelector('ol').scrollTop = 0; else on.scrollIntoView({ block: 'center' }); on.focus({ preventScroll: true }); } }));
   }
   function key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;

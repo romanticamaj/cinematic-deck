@@ -2,9 +2,10 @@
 // b0 (enters by MATCH: the first frame holds one rising sky lantern at screen (.5,.55)) the camera settles down to the
 //    railway through the old street: Gary and Angela with four paper lanterns on the tracks, the magpie on the rail;
 //    Gary writes the first question on the first lantern.
-// b1 HERO the four questions, written large, rise one by one into a night full of hundreds of lanterns:
+// b1 HERO Gary writes the other three questions; all four lanterns sit lit on the tracks, and the film WAITS (manual mode)
+// b2 on the next click they are released and rise one by one into a night full of hundreds of lanterns:
 //    牠知道什麼？ 碰得到什麼？ 被允許做什麼？ 能做多久？ — and hang there together.
-// b2 bookend: we follow them up into the light; it opens on DAWN at S1's bamboo workshop — the desk clear but for one
+// b3 bookend: we follow them up into the light; it opens on DAWN at S1's bamboo workshop — the desk clear but for one
 //    finished report, the magpie asleep on the hanging lantern, its glow dim and breathing. A calm held frame.
 import * as THREE from 'three';
 import { stage, E, clamp, lerp } from '@engine/scene.js';
@@ -86,15 +87,16 @@ export const lanterns = {
     const M4 = new THREE.Matrix4(), QQ = new THREE.Quaternion(), EU = new THREE.Euler(), SC = new THREE.Vector3(), PP = new THREE.Vector3(), T0 = new THREE.Vector3(), P0 = new THREE.Vector3(0, 1.6, 7.5);
     const cut = rig(cam, [
       { p: [0.2, 1.75, 10.5], t: [0, 1.25, 0], fov: 30 },
+      { p: [0.1, 1.65, 9.2], t: [0, 1.3, 0], fov: 30, ease: 3 },
       { p: [0, 1.4, 13.5], t: [0, 6.6, -1.5], fov: 32, ease: 8 },
       { p: [2.3, 1.55, 5.6], t: [0.4, 1.8, -0.4], fov: 30, ease: 0.01 },
     ], { drift: (s, P, T) => {
       // b0: open on the rising match lantern, then come down to the tracks
       const e = s.k(0, 0.3, 4.4, E.io3); LMp(s.t, T0); const d = T0.distanceTo(P0); const Tm = T0.clone(); Tm.y += 0.5 + d * 0.1 * Math.tan(15 * Math.PI / 180) * 1.0;
       if (e < 1) { P.lerpVectors(P0, P, e); T.lerpVectors(Tm, T, e); }
-      // b2: keep tilting up into the light; once at dawn, a very slow settle
-      const up = s.k(2, 0, 1.6, E.in2); if (s.p[2] > 0 && s.at(2) < 1.6) { P.set(0, 1.4, 13.5); T.set(0, 6.6, -1.5); T.y += up * 6; P.y += up * 0.6; }
-      else { const k = s.k(2, 1.6, 7, E.out3); P.x += (1 - k) * 0.35; P.z += (1 - k) * 0.5; P.y += (1 - k) * 0.12; }
+      // b3: keep tilting up into the light; once at dawn, a very slow settle
+      const up = s.k(3, 0, 1.6, E.in2); if (s.p[3] > 0 && s.at(3) < 1.6) { P.set(0, 1.4, 13.5); T.set(0, 6.6, -1.5); T.y += up * 6; P.y += up * 0.6; }
+      else { const k = s.k(3, 1.6, 7, E.out3); P.x += (1 - k) * 0.35; P.z += (1 - k) * 0.5; P.y += (1 - k) * 0.12; }
       P.x += Math.sin(s.t * 0.11) * 0.05; P.y += Math.sin(s.t * 0.15) * 0.025; } });
     const sh = shell(ctx, st, 'lanterns');
     const lmPos = new THREE.Vector3();
@@ -102,21 +104,21 @@ export const lanterns = {
     return {
       update(s) {
         cut(s); const t = s.t;
-        const isDawn = s.n > 2 && s.at(2) >= 1.6;
+        const isDawn = s.n > 3 && s.at(3) >= 1.6;
         night.visible = !isDawn; dawn.visible = isDawn; W.set(isDawn ? DAWN : NIGHT); W.tick(s, cam);
-        veilM.opacity = s.k(2, 0.4, 1.6, E.in2) * (1 - s.k(2, 1.65, 3.8, E.out2)); veil.visible = veilM.opacity > 0.002;
+        veilM.opacity = s.k(3, 0.4, 1.6, E.in2) * (1 - s.k(3, 1.65, 3.8, E.out2)); veil.visible = veilM.opacity > 0.002;
         if (!isDawn) {
           // sky lanterns
           for (let i = 0; i < NSL; i++) { const L = SL[i]; const y = 0.8 + ((L.ph * 48 + t * L.sp) % 48); const a = clamp((y - 0.8) / 2.5);
             PP.set(L.x + Math.sin(t * 0.2 + L.w) * 0.6 + y * 0.05, y, L.z); QQ.setFromEuler(EU.set(Math.sin(t * 0.7 + L.w) * 0.06, L.w + t * 0.05, Math.sin(t * 0.5 + L.w) * 0.06)); SC.setScalar(L.s * a); M4.compose(PP, QQ, SC); skyL.setMatrixAt(i, M4); }
           skyL.instanceMatrix.needsUpdate = true; street.update(t);
           LMp(t, lmPos); LM.position.copy(lmPos); LM.rotation.y = t * 0.1;
-          // question lanterns: written (b0 for the first, b1 for the rest), lit, then released one by one
+          // question lanterns: written (b0 for the first, b1 for the rest) and lit; released one by one in b2
           QL.forEach((q, i) => {
-            const wA = i === 0 ? null : 0.4 + (i - 1) * 2.1;
+            const wA = i === 0 ? null : 0.4 + (i - 1) * 1.7;
             const wr = i === 0 ? s.k(0, 2.2, 4.6, E.lin) : s.k(1, wA, wA + 1.3, E.lin);
-            const rA = 0.6 + i * 2.1, rise = s.k(1, rA, rA + 4.6, E.io2), lit = i === 0 ? s.k(0, 4.4, 5.4) : s.k(1, wA + 1.2, wA + 1.8);
-            q.g.position.lerpVectors(q.home, q.up, rise); q.g.position.y += rise > 0 ? s.k(1, rA + 4.6, 12, E.lin) * 0.5 + Math.sin(t * 0.8 + i) * 0.05 * rise : 0;
+            const rA = 0.25 + i * 0.9, rise = s.k(2, rA, rA + 3.8, E.io2), lit = i === 0 ? s.k(0, 4.4, 5.4) : s.k(1, wA + 1.2, wA + 1.8);
+            q.g.position.lerpVectors(q.home, q.up, rise); q.g.position.y += rise > 0 ? s.k(2, rA + 3.8, 12, E.lin) * 0.5 + Math.sin(t * 0.8 + i) * 0.05 * rise : 0;
             q.g.rotation.set(Math.sin(t * 0.6 + i) * 0.04 * rise, Math.sin(t * 0.3 + i) * 0.08 * rise, Math.sin(t * 0.5 + i * 2) * 0.05 * rise);
             q.flame.set(null, 1.6 * lit * (0.85 + 0.15 * Math.sin(t * 11 + i * 3)), 0.5); q.fc.set(t + i * 1.7, lit); q.mat.uniforms.uLit.value = 0.12 + 0.88 * lit;
             q.t.show(wr, { style: 'fade', by: 'glyph', stagger: 0.85 });
@@ -127,8 +129,8 @@ export const lanterns = {
           gary.group.rotation.z = Math.sin(t * 0.8) * 0.006 + s.k(0, 2.2, 3, E.io2) * 0.03 * (1 - s.k(0, 4.4, 5.2));
           gary.group.position.x = -3.6 + s.k(0, 1.6, 3.0, E.io2) * 0.6 - s.k(1, 0.2, 2, E.io2) * 0.3;
           angela.group.position.y = Math.sin(t * 1.1) * 0.004;
-          const fl = Math.max(0, Math.sin(Math.PI * s.k(1, 0.4, 1.6, E.lin)));
-          bird.pose(t, { flap: fl * 0.8, fold: 1 - fl, glow: 0.7 + 0.2 * Math.sin(t * 1.3) }); bird.body.rotation.z = 0.25 * s.k(1, 0, 3) ;
+          const fl = Math.max(0, Math.sin(Math.PI * s.k(2, 0.1, 1.3, E.lin)));
+          bird.pose(t, { flap: fl * 0.8, fold: 1 - fl, glow: 0.7 + 0.2 * Math.sin(t * 1.3) }); bird.body.rotation.z = 0.25 * s.k(2, 0, 3);
         } else {
           // dawn: the lantern dim and breathing, the sleeping bird glowing faintly in time
           const br = 0.5 + 0.5 * Math.sin(t * 1.25);
@@ -136,7 +138,7 @@ export const lanterns = {
           sleeper.pose(t, { flap: 0, fold: 1, glow: 0.12 + 0.12 * br, bob: 0.15 }); sleeper.body.rotation.z = -0.28; sleeper.body.position.y += br * 0.012;
           WS.lantern.rotation.z = Math.sin(t * 0.5) * 0.015; motes.U.uT.value = t;
         }
-        sh.update(s, { headAt: [null, null, 3.6] });
+        sh.update(s, { headAt: [null, null, null, 3.6] });
       },
       render(rt2, s) { st.render(rt2, s); },
     };

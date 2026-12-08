@@ -190,19 +190,21 @@ export const SCRIPT = [
   {
     id: 'lanterns', title: '天燈', place: '新北・平溪　夜', core: '換工具之前，先問四件事。',
     enterWith: 'match', cut: { from: [0.5, 0.45], to: [0.5, 0.55] }, bed: 'title', heroBeat: 1,
-    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 12, hold: 5 }, { dur: 7, hold: 6 }],
-    headlines: ['', '換工具前，先問四件事', '你也可以有一隻'],
+    beats: [{ dur: 6, delay: 1.5, hold: 2.5 }, { dur: 9, hold: 3 }, { dur: 7, hold: 3 }, { dur: 7, hold: 6 }],
+    headlines: ['', '換工具前，先問四件事', '', '你也可以有一隻'],
     captions: [
       '季報交出去的那晚，Gary 和 Angela 帶著牠到平溪放天燈。',
       '他在四盞燈上寫下：牠知道什麼？碰得到什麼？被允許做什麼？能做多久？',
+      '點燃，放手。四個問題一盞接一盞，飛進滿天的燈裡。',
       '天亮了。工作室的桌子空了出來，藍鵲停在燈上睡著。換你，紮一隻自己的鳥。',
     ],
     notes: [
       '故事走完了。回頭看，每一課都可以收成一個問題。',
-      '以後不管換哪個 AI 工具，先問四件事：它知道什麼（讀得到哪些資料）？碰得到什麼（有哪些工具）？被允許做什麼（權限）？能做多久（能自己跑多久、多少步）？',
+      '以後不管換哪個 AI 工具，先問四件事：它知道什麼（讀得到哪些資料）？碰得到什麼（有哪些工具）？被允許做什麼（權限）？能做多久（能自己跑多久、多少步）？（停在這裡講，講完再按下一步放燈）',
+      '放手讓它們飛：這四個問題，之後每換一個工具，都再問一次。',
       '回到第一場的竹林工作室。工具會一直換，這四個問題不會。換你，紮一隻自己的鳥。',
     ],
-    sources: [null, null, null], illustration: [false, false, false],
+    sources: [null, null, null, null], illustration: [false, false, false, false],
   },
   {
     // 終章：像片頭那樣的一張「片尾卡」——主視覺、片名、十一課一張地圖，最後是 garyhsieh.com。畫法在 scenes/finale.js。

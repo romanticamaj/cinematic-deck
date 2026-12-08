@@ -101,10 +101,10 @@ export const workshop = {
     const gary = standee(W, 'gary_sit', { h: 1.5, aspect: CAST.gary_sit || 0.62 }); gary.group.position.set(-0.75, 0.25, 0.05); scene.add(gary.group);
 
     // ---- the magpie on the desk, facing Gary (−x)
-    const bird = magpie(W, { scale: 0.62 }); const BP = new THREE.Vector3(0.95, 1.13, 0.17); bird.group.position.copy(BP); bird.group.rotation.y = Math.PI; scene.add(bird.group);
+    const bird = magpie(W, { scale: 0.62 }); const BP = new THREE.Vector3(0.95, 0.98 + 0.27 * 0.62 + 0.004, 0.17); /* feet on the desk top (0.98) */ bird.group.position.copy(BP); bird.group.rotation.y = Math.PI; scene.add(bird.group);
     { const bb = blob(0.35, 0.5); bb.position.set(BP.x, 0.985, BP.z); scene.add(bb); }
     // the eye we end on (world) — a first guess; refined every frame from bird.eyeWorld() after posing
-    const EYE = new THREE.Vector3(BP.x - 0.41 * 0.62, BP.y + 0.16 * 0.62, BP.z + 0.125 * 0.62);
+    const EYE = new THREE.Vector3(BP.x - 0.41 * 0.62, BP.y + (0.16 + 0.07) * 0.62, BP.z + 0.125 * 0.62);
 
     // ---- written slips that become feathers (b1): fly from all around into the bird
     const slipMat = paperMat(W, { color: '#efe6d2', color2: '#d9cba8', trans: 0.6, inst: true, mottle: 6 });
@@ -125,7 +125,7 @@ export const workshop = {
 
     // ---- film title (b0)
     const title = st.ov.add(ctx.text('一隻台灣藍鵲', { x: 960, y: 250, size: 84, weight: 600, font: 'serif', color: PAPER, align: 'center', valign: 'middle', tracking: 0.3, order: 22, shadow: 0.2 }));
-    const sub = st.ov.add(ctx.text('從 文 字 接 龍 ， 到 會 做 事 的 代 理', { x: 960, y: 336, size: 24, weight: 400, font: 'serif', color: PAPER, align: 'center', valign: 'middle', tracking: 0.2, order: 22, shadow: 0 }));
+    const sub = st.ov.add(ctx.text('從 文 字 接 龍 ， 到 會 做 事 的 AI 代 理 人', { x: 960, y: 336, size: 24, weight: 400, font: 'serif', color: PAPER, align: 'center', valign: 'middle', tracking: 0.2, order: 22, shadow: 0 }));
 
     const KEYS = [
       { p: [0.4, 3.0, 19], t: [0.2, 1.8, -1], fov: 30 },

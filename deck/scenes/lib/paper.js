@@ -255,7 +255,10 @@ export function featherGeo({ asym = 0.3, curl = 0.1, depth = 0.006 } = {}) {
 export function magpie(W, { scale = 1, glow = 1, ...over } = {}) {
   const P = {}; for (const k in MAGPIE) P[k] = { ...MAGPIE[k], ...(over[k] || {}) };
   const C = P.color, PP = P.paper, B = P.body;
-  const G = new THREE.Group(), body = new THREE.Group(); G.add(body);
+  // FEET: perched feet sit exactly 0.27·scale below the group origin (the contract every scene uses). The legs reach 0.34
+  // below the body, so the body rides 0.07 up, and the legs counter the idle bob so the feet stay planted.
+  const BASE = 0.07;
+  const G = new THREE.Group(), body = new THREE.Group(); body.position.y = BASE; G.add(body);
   const torso = new THREE.Group(); torso.position.y = -PP.drop; body.add(torso);                                   // perched posture tilts this
   const fm = (o) => paperMat(W, { trans: PP.trans, rim: PP.rim, feather: true, shaftC: C.bamboo, tip: C.tip, band: C.band, emit: C.glow, emitK: 0, ...o });
   const contourMat = fm({ color: '#d8d8d8', color2: '#ffffff', inst: true, ic: true, shaft: -1, mottle: 2, edge: PP.edge });
@@ -397,11 +400,11 @@ export function magpie(W, { scale = 1, glow = 1, ...over } = {}) {
     pose(t, { flap = 0, glow: gl = 1, tail: tl = 0, bob = 1, fold = 0 } = {}) {
       const spread = 1 - fold, a = Math.sin(t * 9) * 0.9 * flap * spread;
       torso.rotation.z = PP.perch * fold * (1 - sat(flap * 2));
-      body.position.y = Math.sin(t * 1.7) * 0.03 * bob + (flap > 0 ? -a * 0.05 : 0);
+      const bobY = Math.sin(t * 1.7) * 0.03 * bob + (flap > 0 ? -a * 0.05 : 0); body.position.y = BASE + bobY;
       for (const w of wings) layWing(w, t, spread, flap);
       layTail(t, tl, flap);
       tailG.rotation.z = 0.12 + tl + Math.sin(t * 2.3) * 0.03 - Math.sin(t * 1.7 - 0.9) * 0.05 * bob + flap * Math.sin(t * 9 - 1.6) * 0.06 + PP.droop * fold;
-      legs.rotation.z = -1.25 * sat(flap * 2) * spread;
+      legs.rotation.z = -1.25 * sat(flap * 2) * spread; legs.position.y = -0.16 - bobY * (1 - sat(flap * 2));
       headG.rotation.y = 0.22 * Math.sin(t * 0.53 + 0.7) * fold * bob; headG.rotation.z = 0.07 * Math.sin(t * 0.9 + 2) * bob - torso.rotation.z * 0.85;
       const ph = (t * 0.23 + 0.37) % 1, blink = 1 - Math.max(0, 1 - Math.abs(ph - 0.02) / 0.02); for (const e of eyes) e.scale.y = Math.max(blink, 0.08);
       core.material.color.copy(V3(C.glow, 6 * gl)); core.visible = gl > 0.01;

@@ -34,7 +34,7 @@ export const finale = {
     const kick = T('終章　·　十一課，一張地圖', { x: X + 86, y: 250, size: 20, weight: 300, color: GOLD, tracking: 0.5 });
     const kickRule = ov.add(new ctx.Panel({ x: X, y: 250, w: 64, h: 1, color: GOLD, order: 5 }));
     const title = T('一隻台灣藍鵲', { x: X - 6, y: 360, size: 124, weight: 900, font: 'serif', color: PAPERC, tracking: 0.06 });
-    const sub = T('從文字接龍，到會做事的代理', { x: X, y: 470, size: 32, weight: 500, font: 'serif', color: '#c9d6ff', tracking: 0.2 });
+    const sub = T('從文字接龍，到會做事的 AI 代理人', { x: X, y: 470, size: 32, weight: 500, font: 'serif', color: '#c9d6ff', tracking: 0.2 });
     const credit = T('Made by Gary Hsieh', { x: X, y: 540, size: 18, weight: 300, color: DIM, tracking: 0.22 });
 
     // the map: eleven lessons (the slide titles), numbered, in one column on the right

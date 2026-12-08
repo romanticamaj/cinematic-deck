@@ -31,7 +31,7 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
     dot: P({ x: X + 4, y: y0 + i * gap - 9, w: 18, h: 18, r: 3, color: BLUE, order: 2 }),
     t: sov.add(ctx.text(t, { x: X + 52, y: y0 + i * gap, size: 46, weight: 500, color: '#262c40', tracking: 0.01, valign: 'middle', maxWidth: 1560, order: 2, shadow: 0 })),
   }));
-  const foot = sov.add(ctx.text('一隻台灣藍鵲　·　從文字接龍，到會做事的代理', { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#9a9fac', tracking: 0.12, valign: 'middle', order: 2, shadow: 0 }));
+  const foot = sov.add(ctx.text('一隻台灣藍鵲　·　從文字接龍，到會做事的 AI 代理人', { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#9a9fac', tracking: 0.12, valign: 'middle', order: 2, shadow: 0 }));
   const page = sov.add(ctx.text(`${num} / ${String(total).padStart(2, '0')}`, { x: 1920 - X, y: 1080 - PIC.y - 46, size: 22, weight: 500, font: 'mono', color: '#9a9fac', align: 'right', valign: 'middle', order: 2, shadow: 0 }));
 
   // ---- background: cheap depth-of-field (1/8 res tent blur) + dim, then the phone & hands composite

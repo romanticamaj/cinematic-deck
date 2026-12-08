@@ -1,5 +1,5 @@
 // UI strings follow <html lang>: Korean for 'ko', English otherwise.
-const ZH = { 'loading': '載入中', 'Previous': '上一步', 'Fullscreen': '全螢幕', 'Autoplay': '自動播放', 'Manual': '手動', 'Sound on/off': '聲音開關', 'Sound off': '聲音關閉', 'Sound on': '聲音開啟', 'Speaker notes': '講者備註', 'Overview': '總覽', 'Help': '說明', 'Black screen': '黑屏', 'Notes': '備註', 'Notes window': '備註視窗', 'Next: ': '下一拍：', 'End': '終', 'Advance to the next step': '前往下一步', 'All scenes': '全部場景', 'Auto': '自動', 'Turn sound on': '開啟聲音', 'Next': '繼續', '→ · Space · click': '→ · 空白鍵 · 點擊', '🔇 Sound off': '🔇 聲音關閉', '🔊 Sound on': '🔊 聲音開啟', '🔊 Turn sound on': '🔊 開啟聲音', 'This presentation needs WebGL 2. Please open it in a recent version of Chrome, Edge, Safari or Firefox.': '這部簡報需要 WebGL 2，請用最新版的 Chrome、Edge、Safari 或 Firefox 開啟。' };
+const ZH = { 'loading': '載入中', 'Previous': '上一步', 'Fullscreen': '全螢幕', 'Autoplay': '自動播放', 'Manual': '手動', 'Sound on/off': '聲音開關', 'Sound off': '聲音關閉', 'Sound on': '聲音開啟', 'Speaker notes': '講者備註', 'Overview': '總覽', 'Help': '說明', 'Outline': '目錄', 'Next section': '下一段', 'Previous section': '上一段', 'Go to section': '跳到第 N 段', 'This lesson\'s slide': '本課投影片', 'Slide': '投影片', 'Open outline': '開啟目錄', 'Close': '關閉', 'Black screen': '黑屏', 'Notes': '備註', 'Notes window': '備註視窗', 'Next: ': '下一拍：', 'End': '終', 'Advance to the next step': '前往下一步', 'All scenes': '全部場景', 'Auto': '自動', 'Turn sound on': '開啟聲音', 'Next': '繼續', '→ · Space · click': '→ · 空白鍵 · 點擊', '🔇 Sound off': '🔇 聲音關閉', '🔊 Sound on': '🔊 聲音開啟', '🔊 Turn sound on': '🔊 開啟聲音', 'This presentation needs WebGL 2. Please open it in a recent version of Chrome, Edge, Safari or Firefox.': '這部簡報需要 WebGL 2，請用最新版的 Chrome、Edge、Safari 或 Firefox 開啟。' };
 const tr = (en, ko) => { const l = document.documentElement.lang || ''; return l.startsWith('ko') ? ko : l.startsWith('zh') ? (ZH[en] ?? en) : en; };
 // On-demand presenter UI: notes, notes window, overview grid, help, toast, sound pill, hash navigation, idle cursor.
 export function installUI(deck, scenes) {
@@ -30,7 +30,7 @@ export function installUI(deck, scenes) {
   };
   const toggleHelp = () => {
     if (help) { help.remove(); help = null; return; }
-    help = el('help', [[tr('Next', '다음'), tr('→ · Space · click', '→ · 스페이스 · 클릭')], [tr('Previous', '이전'), '←'], [tr('Fullscreen', '전체 화면'), 'F'], [tr('Autoplay', '자동 재생'), 'A'], [tr('Sound on/off', '소리 켜기/끄기'), 'M'], [tr('Speaker notes', '발표자 노트'), 'N'], [tr('Notes window', '새 창 노트'), 'P'], [tr('All scenes', '전체 장면'), 'O'], [tr('Black screen', '검은 화면'), '.'], [tr('Help', '도움말'), 'H · ?']].map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join(''));
+    help = el('help', [[tr('Next', '다음'), tr('→ · Space · click', '→ · 스페이스 · 클릭')], [tr('Previous', '이전'), '←'], [tr('Fullscreen', '전체 화면'), 'F'], [tr('Autoplay', '자동 재생'), 'A'], [tr('Sound on/off', '소리 켜기/끄기'), 'M'], [tr('Speaker notes', '발표자 노트'), 'N'], [tr('Notes window', '새 창 노트'), 'P'], [tr('Previous section', '이전 장') + ' / ' + tr('Next section', '다음 장'), 'Shift + ← →  ·  [ ]'], [tr('Go to section', 'N장으로'), '1 – 9, 0'], [tr("This lesson's slide", '이 장의 슬라이드'), 'S'], [tr('Outline', '목차'), 'T · ☰'], [tr('All scenes', '전체 장면'), 'O'], [tr('Black screen', '검은 화면'), '.'], [tr('Help', '도움말'), 'H · ?']].map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join(''));
     ui.append(help);
   };
   const notesWindow = () => {
@@ -41,10 +41,48 @@ export function installUI(deck, scenes) {
       win.document.onkeydown = key; refresh();
     } catch { if (!notes) toggleNotes(); }
   };
+  // ---- sections: scene starts; slides: a scene's phone (slide) beat, if it has one
+  const slideBeat = (S) => S.beats.findIndex((b) => b.phone);
+  const nextSection = (d) => { const i = deck.info(); if (d < 0 && i.beat > 0) return deck.jump(i.index, 0); const j = i.index + d; if (j >= 0 && j < scenes.length) deck.jump(j, 0); };
+  const toSlide = () => { const i = deck.info(), b = slideBeat(scenes[i.index]); if (b >= 0 && i.beat !== b) deck.jump(i.index, b); };
+  // ---- outline drawer (top-right ☰): every scene and every slide, click to jump
+  let toc = null;
+  const burger = document.createElement('button'); burger.type = 'button'; burger.className = 'burger'; burger.setAttribute('aria-label', tr('Open outline', '목차 열기'));
+  burger.innerHTML = '<i></i><i></i><i></i>';
+  burger.addEventListener('pointerdown', (e) => e.stopPropagation());
+  burger.addEventListener('click', (e) => { e.stopPropagation(); toggleToc(); });
+  ui.append(burger);
+  const two = (v) => String(v).padStart(2, '0');
+  function toggleToc() {
+    if (toc) { const t = toc; toc = null; t.classList.remove('open'); burger.classList.remove('x'); setTimeout(() => t.remove(), 420); return; }
+    toc = el('toc'); burger.classList.add('x');
+    const cur = deck.info(); let lesson = 0;
+    const rows = scenes.map((S, i) => {
+      const sb = slideBeat(S), fin = sb < 0 && i === scenes.length - 1;
+      if (sb >= 0) lesson++;
+      const here = cur.index === i;
+      return `<li class="${here ? 'here' : ''}"><button data-i="${i}" data-b="0" class="sc${here && cur.beat !== sb ? ' on' : ''}"><em>${fin ? '終' : two(i + 1)}</em><span><b>${S.title}</b>${S.place ? `<small>${S.place}</small>` : ''}</span></button>`
+        + (sb >= 0 ? `<button data-i="${i}" data-b="${sb}" class="sl${here && cur.beat === sb ? ' on' : ''}"><em>${tr('Slide', '슬라이드')}</em><span>${S.beats[sb].label || ''}</span></button>` : '') + '</li>';
+    }).join('');
+    toc.innerHTML = `<div class="bk"></div><aside><header><p>${tr('Outline', '목차')}</p><h2>${document.title.split('：')[0]}</h2></header><ol>${rows}</ol>
+<footer><span><kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> ${tr('Previous section', '이전 장')} / ${tr('Next section', '다음 장')}</span><span><kbd>1</kbd>–<kbd>9</kbd> ${tr('Go to section', 'N장으로')}</span><span><kbd>S</kbd> ${tr("This lesson's slide", '이 장의 슬라이드')}</span><span><kbd>T</kbd> ${tr('Outline', '목차')}</span></footer></aside>`;
+    toc.addEventListener('pointerdown', (e) => e.stopPropagation());
+    toc.addEventListener('click', (e) => {
+      e.stopPropagation(); deck.audio.unlock();
+      const b = e.target.closest('button[data-i]'); if (b) { deck.jump(+b.dataset.i, +b.dataset.b); toggleToc(); return; }
+      if (e.target.classList.contains('bk')) toggleToc();
+    });
+    ui.append(toc); requestAnimationFrame(() => requestAnimationFrame(() => { if (!toc) return; toc.classList.add('open'); const on = toc.querySelector('button.on') || toc.querySelector('li.here button'); if (on) { on.scrollIntoView({ block: 'center' }); on.focus({ preventScroll: true }); } }));
+  }
   function key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key; deck.audio.unlock();
     if (grid && k !== 'Escape' && k !== 'o' && k !== 'O') return;
+    if (toc && (k === 'Enter' || k === ' ') && document.activeElement && document.activeElement.closest('.toc')) return;   // let the focused outline row click
+    if (toc && (k === 'ArrowDown' || k === 'ArrowUp')) { e.preventDefault(); const bs = [...toc.querySelectorAll('button[data-i]')]; const j = bs.indexOf(document.activeElement); const n = bs[Math.max(0, Math.min(bs.length - 1, (j < 0 ? 0 : j + (k === 'ArrowDown' ? 1 : -1))))]; n && n.focus(); return; }
+    if (e.shiftKey && (k === 'ArrowRight' || k === 'ArrowLeft')) { e.preventDefault(); if (!e.repeat) nextSection(k === 'ArrowRight' ? 1 : -1); return; }
+    if (k === ']' || k === '[') { nextSection(k === ']' ? 1 : -1); return; }
+    if (/^[0-9]$/.test(k)) { const j = k === '0' ? 9 : +k - 1; if (j < scenes.length) deck.jump(j, 0); return; }
     if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); if (!e.repeat) deck.advance(); }
     else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); if (!e.repeat) deck.back(); }
     else if (k === 'Home') deck.jump(0);
@@ -55,9 +93,11 @@ export function installUI(deck, scenes) {
     else if (k === 'n' || k === 'N') toggleNotes();
     else if (k === 'p' || k === 'P') notesWindow();
     else if (k === 'o' || k === 'O') toggleGrid();
+    else if (k === 't' || k === 'T') toggleToc();
+    else if (k === 's' || k === 'S') toSlide();
     else if (k === '?' || k === 'h' || k === 'H') toggleHelp();
     else if (k === '.' || k === 'b' || k === 'B') deck.toggleBlack();
-    else if (k === 'Escape') { if (grid) toggleGrid(); if (help) toggleHelp(); }
+    else if (k === 'Escape') { if (grid) toggleGrid(); if (help) toggleHelp(); if (toc) toggleToc(); }
   }
   addEventListener('keydown', key);
   let idle; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2200); };
@@ -78,7 +118,7 @@ export function installUI(deck, scenes) {
     const loop = () => {
       requestAnimationFrame(loop);
       const c = deck.cue();
-      const on = !c.paused && !grid && !help && (c.s === 'wait' || c.s === 'end');
+      const on = !c.paused && !grid && !help && !toc && (c.s === 'wait' || c.s === 'end');
       const k = [on, c.auto, c.s, c.beat, c.n].join();
       if (k !== key) {
         key = k; b.classList.toggle('on', on); b.classList.toggle('auto', !!c.auto); b.classList.toggle('end', c.s === 'end');

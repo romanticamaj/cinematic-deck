@@ -29,7 +29,7 @@ export function shell(ctx, st, id, { headY = 930, heroY = 930, align = 'left', s
   const heads = S.headlines.map((h, b) => h ? ov.add(ctx.text(h, { x: cx, y: b === S.heroBeat ? heroY : headY, size: b === S.heroBeat ? 92 : 70, weight: b === S.heroBeat ? 700 : 600, font: 'serif', color: headColor, align, valign: 'bottom', tracking: 0.02, maxWidth: 1500, leading: 1.2, order: 15, shadow: 0.35 })) : null);
   const caps = S.captions.map((c) => ov.add(ctx.text(c, { x: 960, y: 1080 - BAR / 2, size: 27, weight: 500, color: '#f4f1ea', align: 'center', valign: 'middle', maxWidth: 1240, leading: 1.3, order: 22, shadow: 0.4 })));
 
-  const phone = S.slide ? phoneLayer(ctx, S, { index: SCRIPT.indexOf(S) + 1, total: SCRIPT.length }) : null;
+  const phone = S.slide ? phoneLayer(ctx, S, { index: SCRIPT.filter((q) => q.slide).indexOf(S) + 1, total: SCRIPT.filter((q) => q.slide).length }) : null;
 
   const api = {
     S, heads, caps,

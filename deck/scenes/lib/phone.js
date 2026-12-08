@@ -64,15 +64,18 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   return {
     update(s) {
       if (!(s.p[pb] > 0)) { st.on = 0; return; }
-      const up = s.k(pb, 0, 1.1, E.out3) * (1 - s.k(pb, D - 1.05, D - 0.05, E.in3));
-      const zoom = s.k(pb, 1.0, 2.1, E.io3) * (1 - s.k(pb, D - 2.1, D - 1.1, E.io3));
+      // presenting by hand (not autoplay): hold on the full slide until the presenter moves on; autoplay plays the pull-out
+      const HOLD = D - 2.15, T = ctx.deck && !ctx.deck.auto ? Math.min(s.at(pb), HOLD) : s.at(pb);
+      const K = (a, z, e) => e(clamp((T - a) / Math.max(1e-4, z - a)));
+      const up = K(0, 1.1, E.out3) * (1 - K(D - 1.05, D - 0.05, E.in3));
+      const zoom = K(1.0, 2.1, E.io3) * (1 - K(D - 2.1, D - 1.1, E.io3));
       st.on = up > 0.001 ? 1 : 0; st.up = up; st.zoom = zoom;
       const tIn = 2.0;
-      kick.show(s.k(pb, 0.2, 0.9, E.lin), { style: 'fade', by: 'line', stagger: 0 });
-      title.show(s.k(pb, tIn, tIn + 0.8, E.lin), { style: 'rise', by: 'line', stagger: 0 });
-      rule.alpha(s.k(pb, tIn + 0.3, tIn + 0.9, E.lin));
-      pts.forEach((q, i) => { const a = tIn + 0.8 + i * 1.0; q.t.show(s.k(pb, a, a + 0.6, E.lin), { style: 'rise', by: 'line', stagger: 0 }); q.dot.alpha(s.k(pb, a, a + 0.3, E.lin)); });
-      big.show(s.k(pb, 1.6, 2.6, E.lin), { style: 'fade', by: 'line', stagger: 0 });
+      kick.show(K(0.2, 0.9, E.lin), { style: 'fade', by: 'line', stagger: 0 });
+      title.show(K(tIn, tIn + 0.8, E.lin), { style: 'rise', by: 'line', stagger: 0 });
+      rule.alpha(K(tIn + 0.3, tIn + 0.9, E.lin));
+      pts.forEach((q, i) => { const a = tIn + 0.8 + i * 1.0; q.t.show(K(a, a + 0.6, E.lin), { style: 'rise', by: 'line', stagger: 0 }); q.dot.alpha(K(a, a + 0.3, E.lin)); });
+      big.show(K(1.6, 2.6, E.lin), { style: 'fade', by: 'line', stagger: 0 });
       foot.show(1, { style: 'fade', by: 'line', stagger: 0 }); page.show(1, { style: 'fade', by: 'line', stagger: 0 });
       // hand-held drift (fades out as we push in), rise from below
       const bob = (1 - zoom) * up, t = s.t;

@@ -9,4 +9,5 @@ import { lagoon } from './lagoon.js';
 import { tea } from './tea.js';
 import { ridge } from './ridge.js';
 import { lanterns } from './lanterns.js';
-export const SCENES = [workshop, paddy, river, forest, rail, gorge, houses, lagoon, tea, ridge, lanterns];
+import { finale } from './finale.js';
+export const SCENES = [workshop, paddy, river, forest, rail, gorge, houses, lagoon, tea, ridge, lanterns, finale];

@@ -204,6 +204,22 @@ export const SCRIPT = [
     ],
     sources: [null, null, null], illustration: [false, false, false],
   },
+  {
+    // 終章：像片頭那樣的一張「片尾卡」——主視覺、片名、十一課一張地圖，最後是 garyhsieh.com。畫法在 scenes/finale.js。
+    id: 'finale', title: '終章', place: '南投・竹山　片尾', core: '十一課的重點收成一張地圖，帶得走。',
+    enterWith: 'fade', bed: 'title', heroBeat: 1, finale: true,
+    beats: [{ dur: 6, delay: 1.2, hold: 2 }, { dur: 10, hold: 4 }],
+    headlines: ['', ''],
+    captions: [
+      '兩天、十一課。一隻紙做的鳥，從接字，學會了做事。',
+      '謝謝你看完。更多筆記與課程，在 garyhsieh.com。',
+    ],
+    notes: [
+      '收尾：把十一課排成一張地圖。從「接字機」到「先問四件事」，每一課都是前一課再多長出的一點能力。',
+      '謝謝大家。筆記、課程與後續資源都放在 garyhsieh.com。',
+    ],
+    sources: [null, null], illustration: [false, false],
+  },
 ];
 // ── 每一課的收尾：主角視角拿出手機，看一張傳統投影片（這一課的重點），再放下手機、回到故事。
 // 由 lib/shell.js 畫（疊在場景最後一格上），所以場景的鏡頭與轉場不受影響。每場在故事拍之後多一拍（phone: true）。
@@ -236,7 +252,7 @@ const phoneDur = (sl) => 6.4 + sl.points.length * 1.2;            // 拿起 1.1s
 for (const s of SCRIPT) {
   const sl = SLIDES[s.id]; if (!sl) continue;
   s.slide = sl; s.phoneBeat = s.beats.length;
-  s.beats.push({ dur: phoneDur(sl), hold: 0.8, phone: true });
+  s.beats.push({ dur: phoneDur(sl), hold: 0.8, phone: true, label: sl.title });
   s.headlines.push(''); s.captions.push(sl.cap); s.notes.push(sl.note); s.sources.push(null); s.illustration.push(false);
 }
 export const byId = (id) => SCRIPT.find((s) => s.id === id);

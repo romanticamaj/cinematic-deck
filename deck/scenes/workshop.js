@@ -124,7 +124,7 @@ export const workshop = {
       words.push({ t, g, alt, i }); cx += Math.max(0.09, width); });
 
     // ---- film title (b0)
-    const title = st.ov.add(ctx.text('一隻紙做的鳥', { x: 960, y: 250, size: 84, weight: 600, font: 'serif', color: PAPER, align: 'center', valign: 'middle', tracking: 0.3, order: 22, shadow: 0.2 }));
+    const title = st.ov.add(ctx.text('一隻台灣藍鵲', { x: 960, y: 250, size: 84, weight: 600, font: 'serif', color: PAPER, align: 'center', valign: 'middle', tracking: 0.3, order: 22, shadow: 0.2 }));
     const sub = st.ov.add(ctx.text('從 文 字 接 龍 ， 到 會 做 事 的 代 理', { x: 960, y: 336, size: 24, weight: 400, font: 'serif', color: PAPER, align: 'center', valign: 'middle', tracking: 0.2, order: 22, shadow: 0 }));
 
     const KEYS = [

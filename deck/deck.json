@@ -1,2 +1,2 @@
-{ "name": "a-paper-bird", "title": "一隻紙做的鳥：從文字接龍到 AI Agent", "lang": "zh-Hant",
-  "card": { "kicker": "一部紙紮動畫短片 · 十一幕", "title": "一隻紙做的鳥", "sub": "從文字接龍，到會做事的代理", "credit": "Gary ・ Angela ・ 一隻臺灣藍鵲" } }
+{ "name": "a-paper-bird", "title": "一隻台灣藍鵲：從文字接龍到 AI Agent", "lang": "zh-Hant",
+  "card": { "kicker": "一部紙紮的動畫短片，十一幕", "title": "一隻台灣藍鵲", "sub": "從文字接龍，到會做事的代理", "credit": "Made by Gary Hsieh", "creditHref": "https://www.facebook.com/RomanAmaj" } }

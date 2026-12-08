@@ -107,6 +107,9 @@ body.idle{cursor:none}
 .load.f .sub{animation:fu 1.6s ease 1.2s forwards}
 @keyframes fu{to{opacity:.92}}
 .load .credit{position:absolute;left:calc(150*var(--u));bottom:calc(37*var(--u));font:300 calc(17*var(--u))/1 "NotoSansTC",sans-serif;letter-spacing:.22em;color:rgba(233,224,204,.62)}
+.load .credit a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(233,224,204,.28);padding-bottom:calc(4*var(--u));transition:color .3s,border-color .3s;pointer-events:auto}
+.load .credit a:hover,.load .credit a:focus-visible{color:#ffd696;border-color:#ffd696}
+body.touch .load .credit a{display:inline-block;padding:12px 0}
 .load .st{position:absolute;right:calc(110*var(--u));bottom:calc(34*var(--u));display:flex;align-items:center;gap:calc(20*var(--u));font:500 calc(19*var(--u))/1 "NotoSerifTC",serif;letter-spacing:.5em;color:#f3e6c8}
 .load .pct{font:400 calc(15*var(--u))/1 "JetBrainsMono",monospace;letter-spacing:.08em;color:rgba(243,230,200,.55);min-width:2.4em;text-align:right}
 .load .pct::after{content:"%"}

@@ -37,10 +37,12 @@ export async function boot({ scenes, transitions, audio }) {
   const cardHTML = (status) => `<div class="art"${art ? ` style="background-image:url(${art})"` : ''}></div><div class="veil"></div>
 <div class="lb top"></div><div class="lb bot"></div>
 <div class="ttl t">${card.kicker ? `<p class="kick">${card.kicker}</p>` : ''}<h1>${h1}</h1>${card.sub ? `<p class="sub">${card.sub}</p>` : ''}</div>
-<div class="credit t">${card.credit || ''}</div>
+<div class="credit t">${card.creditHref ? `<a href="${card.creditHref}" target="_blank" rel="noopener noreferrer">${card.credit || ''}</a>` : card.credit || ''}</div>
 <div class="st t"><span class="lbl">${status}</span><span class="pct">0</span><span class="trk"><i></i><b></b></span></div>`;
   load.innerHTML = cardHTML(tr('loading', '여는 중'));
   ui.append(load);
+  const keepLink = (root) => root.querySelectorAll('.credit a').forEach((a) => ['pointerdown', 'click'].forEach((ev) => a.addEventListener(ev, (e) => e.stopPropagation())));
+  keepLink(load);
   const bar = load.querySelector('.trk i'), pct = load.querySelector('.pct'), lbl = load.querySelector('.lbl');
   const fit = () => document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080).toFixed(4)); fit(); addEventListener('resize', fit);
   let deck;
@@ -70,7 +72,7 @@ export async function boot({ scenes, transitions, audio }) {
   deck.showTitle = () => {
     if (document.querySelector('.load.replay')) return;
     const c = document.createElement('div'); c.className = 'load replay ready'; c.innerHTML = cardHTML(touch ? tr('Tap to begin', '탭하여 시작') : tr('Click to begin', '클릭하여 시작'));
-    ui.append(c); requestAnimationFrame(() => c.classList.add('f'));
+    ui.append(c); keepLink(c); requestAnimationFrame(() => c.classList.add('f'));
     const close = (e) => { if (e) { e.stopImmediatePropagation(); if (e.type === 'keydown') e.preventDefault(); } removeEventListener('keydown', close, true); c.classList.add('gone'); setTimeout(() => c.remove(), 1400); deck.jump(0, 0); };
     c.addEventListener('pointerdown', close); setTimeout(() => addEventListener('keydown', close, true), 200);
   };

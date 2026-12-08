@@ -148,14 +148,14 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   };
 
   function resize() {
-    const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight; let dpr = Math.min(devicePixelRatio || 1, 2);
+    const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight; const coarse = matchMedia('(pointer:coarse)').matches; let dpr = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
     if (qs.get('px')) dpr = +qs.get('px');
-    let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt(2560 * 1600 / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
+    let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt((coarse ? 1920 * 1080 : 2560 * 1600) / (W * H)));   // phones: ~1080p budget W = Math.round(W * k); H = Math.round(H * k);
     view.resize(W, H); gfx.resize(Math.max(2, Math.round(W * Q)), Math.max(2, Math.round(H * Q)), W, H); ppu = view.scale * Q; view.ppu = ppu; gfx.q = Q; type.refresh();
     for (const r of R) if (r.ready && r.inst.resize) r.inst.resize();
   }
   // adaptive resolution
-  const LADDER = [1, 0.86, 0.74, 0.62]; let ema = 16, acc = 0, good = 0, drops = [0, 0, 0, 0];
+  const LADDER = matchMedia('(pointer:coarse)').matches ? [1, 0.86, 0.74, 0.62, 0.52] : [1, 0.86, 0.74, 0.62]; let ema = 16, acc = 0, good = 0, drops = [0, 0, 0, 0];
   function adapt(ms) {
     if (headless || document.hidden || ms > 250 || tr) return;
     ema = ema * 0.94 + ms * 0.06; acc += ms; good = ms < 17.5 ? good + ms : Math.max(0, good - ms * 10);
@@ -195,14 +195,14 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     addEventListener('resize', resize);
     const pos = (e) => { const b = canvas.getBoundingClientRect(); const x = (e.clientX - b.left) / b.width * 2 - 1, y = 1 - (e.clientY - b.top) / b.height * 2; return [x, y, ...view.fromClip(x, y)]; };
     addEventListener('pointermove', (e) => { const [x, y, px, py] = pos(e); mouse.tx = x; mouse.ty = y; mouse.px = px; mouse.py = py; });
-    let sx = 0, sy = 0, st = 0;
-    canvas.addEventListener('pointerdown', (e) => { mouse.down = true; sx = e.clientX; sy = e.clientY; st = performance.now(); audio.unlock(); });
+    let sx = 0, sy = 0, st = 0, ptype = 'mouse';
+    canvas.addEventListener('pointerdown', (e) => { ptype = e.pointerType || 'mouse'; mouse.down = true; sx = e.clientX; sy = e.clientY; st = performance.now(); audio.unlock(); });
     canvas.addEventListener('pointerup', (e) => {
       mouse.down = false; const dx = e.clientX - sx, dy = e.clientY - sy;
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? deck.advance() : deck.back(); return; }
       if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && performance.now() - st < 600 && e.button !== 2) deck.advance();
     });
-    canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); deck.back(); });
+    canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); if (ptype === 'mouse') deck.back(); });   // a long-press on touch is not 'back'
   }
   deck.start = async (id, beat = 0) => {
     resize(); const i = Math.max(0, scenes.findIndex((s) => s.id === id));

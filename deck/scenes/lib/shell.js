@@ -22,12 +22,13 @@ export function shell(ctx, st, id, { headY = 930, heroY = 930, align = 'left', s
   const bars = ctx.gfx.pass(`uniform float uH; void main(){ float y=vUv.y; float a=max(1.-smoothstep(uH-.0012,uH+.0012,y), smoothstep(1.-uH-.0012,1.-uH+.0012,y)); o=vec4(0.,0.,0.,a); }`,
     { uH: BAR / 1080 }, { blending: THREE.NormalBlending, transparent: true });
 
-  const place = ov.add(ctx.text(S.place, { x: L, y: BAR / 2, size: 20, weight: 400, font: 'serif', color: PAPER, tracking: 0.22, valign: 'middle', order: 22, shadow: 0 }));
-  const srcs = S.sources.map((f) => f && FACTS[f] ? ov.add(ctx.text('資料　' + FACTS[f].source, { x: 1660, y: BAR / 2, size: 16, weight: 400, color: PAPER, tracking: 0.06, align: 'right', valign: 'middle', order: 22, shadow: 0 })) : null);
-  const tag = ov.add(ctx.text('示 意', { x: 1800, y: BAR / 2, size: 18, weight: 400, font: 'serif', color: PAPER, tracking: 0.5, align: 'right', valign: 'middle', order: 22, shadow: 0 }));
-  const tagRule = ov.add(new ctx.Panel({ x: 1690, y: BAR / 2, w: 26, h: 1, r: 0, color: PAPER, order: 22 }));
+  const place = ov.add(ctx.text(S.place, { x: L, y: BAR / 2, size: matchMedia('(pointer:coarse)').matches ? 26 : 20, weight: 400, font: 'serif', color: PAPER, tracking: 0.22, valign: 'middle', order: 22, shadow: 0 }));
+  const srcs = S.sources.map((f) => f && FACTS[f] ? ov.add(ctx.text('資料　' + FACTS[f].source, { x: 1500, y: BAR / 2, size: 16, weight: 400, color: PAPER, tracking: 0.06, align: 'right', valign: 'middle', order: 22, shadow: 0 })) : null);
+  const tag = ov.add(ctx.text('示 意', { x: 1640, y: BAR / 2, size: 18, weight: 400, font: 'serif', color: PAPER, tracking: 0.5, align: 'right', valign: 'middle', order: 22, shadow: 0 }));
+  const tagRule = ov.add(new ctx.Panel({ x: 1530, y: BAR / 2, w: 26, h: 1, r: 0, color: PAPER, order: 22 }));
   const heads = S.headlines.map((h, b) => h ? ov.add(ctx.text(h, { x: cx, y: b === S.heroBeat ? heroY : headY, size: b === S.heroBeat ? 92 : 70, weight: b === S.heroBeat ? 700 : 600, font: 'serif', color: headColor, align, valign: 'bottom', tracking: 0.02, maxWidth: 1500, leading: 1.2, order: 15, shadow: 0.35 })) : null);
-  const caps = S.captions.map((c) => ov.add(ctx.text(c, { x: 960, y: 1080 - BAR / 2, size: 27, weight: 500, color: '#f4f1ea', align: 'center', valign: 'middle', maxWidth: 1240, leading: 1.3, order: 22, shadow: 0.4 })));
+  const touch = matchMedia('(pointer:coarse)').matches;   // phones: subtitles and place line one step larger
+  const caps = S.captions.map((c) => ov.add(ctx.text(c, { x: 960, y: 1080 - BAR / 2, size: touch ? 34 : 27, weight: 500, color: '#f4f1ea', align: 'center', valign: 'middle', maxWidth: touch ? 1560 : 1240, leading: 1.3, order: 22, shadow: 0.4 })));
 
   const phone = S.slide ? phoneLayer(ctx, S, { index: SCRIPT.filter((q) => q.slide).indexOf(S) + 1, total: SCRIPT.filter((q) => q.slide).length }) : null;
 

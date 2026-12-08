@@ -30,7 +30,7 @@ export function createLinks(view) {
     for (const ev of ['pointerdown', 'pointerup', 'click', 'mousedown']) a.addEventListener(ev, (e) => e.stopPropagation());
     a.style.opacity = '0'; a.style.pointerEvents = 'none';
     const L = { a, want: 0, x: 0, y: 0, k: 1, shown: -1, align, attached: false,
-      place(x, y, alpha = 1, k = 1) { L.x = x; L.y = y; L.want = alpha; L.k = k; return L; } };   // k: extra scale (e.g. a zooming slide)
+      place(x, y, alpha = 1, k = 1) { if (api.muted) return L; L.x = x; L.y = y; L.want = alpha; L.k = k; return L; } };   // k: extra scale (e.g. a zooming slide)
     all.push(L); return L;
   }
   function apply() {
@@ -48,5 +48,7 @@ export function createLinks(view) {
       L.want = 0;
     }
   }
-  return { link, apply, all };
+  // muted: off-screen warm-up draws must not place links (they would flash over the scene that is actually playing)
+  const api = { link, apply, all, muted: false };
+  return api;
 }

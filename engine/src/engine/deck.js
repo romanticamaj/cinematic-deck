@@ -128,7 +128,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   async function precompile(fn) {
     const R = gfx.r; if (!R.compileAsync) return; const orig = R.render, jobs = [];
     R.render = (sc, cam) => { try { jobs.push(R.compileAsync(sc, cam).catch(() => {})); } catch { /* compile later */ } };
-    try { fn(); } catch { /* the real warm pass below reports errors */ } finally { R.render = orig; }
+    links.muted = true; try { fn(); } catch { /* the real warm pass below reports errors */ } finally { R.render = orig; links.muted = false; }
     await Promise.all(jobs);
   }
   // warm = build a scene, compile its programs, draw each beat and its entry transition once (so playback never stalls).
@@ -142,25 +142,28 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     r._warmP = wq = wq.then(() => doWarm(r, bg)); return r._warmP;
   }
   async function doWarm(r, bg) {
-    const q0 = audio.quiet; audio.quiet = true; let aborted = false;
+    const q0 = audio.quiet; audio.quiet = true; let aborted = false; links.muted = true;
     // bg === 'idle': only work while the film is holding still (beat finished, waiting for a click / the autoplay hold)
     const calm = () => { const c = deck.cue(); return c.s === 'wait' || c.s === 'end' || c.s === 'none'; };
     const step = async () => {
+      links.muted = false; try { await stepWait(); } finally { links.muted = true; }
+    };
+    const stepWait = async () => {
       if (bg) await nextFrame();
       if (bg === 'idle') while (!calm()) { await nextFrame(); if (busy(r)) break; }
       if (bg && busy(r)) { aborted = true; throw new Error('busy'); }
     };
     try {
       if (bg && busy(r)) { aborted = true; return; }
-      await step(); await r.init(); await step(); r.park(false); const s = r.s;
-      await precompile(() => { for (let b = 0; b < s.n; b++) { r.reset(b, true); s.p[b] = 0.5; if (b === 0 && r.inst.enter) r.inst.enter(s); r.step(1e-4); r.render(B); } });
+      await step(); links.muted = false; await r.init(); links.muted = true; await step(); r.park(false); const s = r.s;
+      links.muted = false; await precompile(() => { for (let b = 0; b < s.n; b++) { r.reset(b, true); s.p[b] = 0.5; if (b === 0 && r.inst.enter) r.inst.enter(s); r.step(1e-4); r.render(B); } }); links.muted = true;
       for (let b = 0; b < s.n; b++) { await step(); r.reset(b, true); s.p[b] = 0.5; if (b === 0 && r.inst.enter) r.inst.enter(s); r.step(1e-4); r.render(B); }
       await step(); const t = getT(r.def.enterWith || 'fade'); r.reset(0); s.enter = 0.5; r.step(1e-4); t.inst.start && t.inst.start();
       for (const p of [0.25, 0.5, 0.75]) t.inst.render({ A: B, B, p, out: X, a: r, b: r, sa: s, sb: s, time: 0 });
       if (!r.thumb) { await step(); r.reset(s.n - 1, true); r.step(1e-4); r.render(B); r.thumb = thumb(B); }
     } catch (e) { if (!aborted) console.warn('warm', r.def.id, e && e.message); }
     finally {
-      audio.quiet = q0;
+      links.muted = false; audio.quiet = q0;
       if (aborted) r._warm = false;   // try again later, when it is off screen
       else { r.reset(0); if (bg && cur >= 0 && Math.abs(r.i - cur) > 1) r.park(true); }
     }

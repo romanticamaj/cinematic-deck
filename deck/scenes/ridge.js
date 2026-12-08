@@ -79,7 +79,9 @@ export const ridge = {
     { const b = blob(1.9, 0.35); b.position.set(BC.x, BC.y + 0.09, BC.z); scene.add(b); }
     const cairn = new THREE.Group(); cairn.position.set(-1.55, H(-1.55, -1.1) - 0.05, -1.1); scene.add(cairn);
     [[0.9, 0.42, 0.8, 0], [0.7, 0.36, 0.6, 0.36], [0.46, 0.3, 0.42, 0.66]].forEach(([w, h, d, y], i) => { const m = new THREE.Mesh(rockGeo({ w, h, d, seed: 20 + i, flat: 0.9 }), rockMat); m.position.y = y; m.rotation.y = i * 0.7; cairn.add(m); });
-    const LP = new THREE.Vector3(-1.55, cairn.position.y + 0.97, -1.1);
+    cairn.updateMatrixWorld(true);
+    const LP = (() => { const r = new THREE.Raycaster(new THREE.Vector3(-1.55, cairn.position.y + 3, -1.1), new THREE.Vector3(0, -1, 0)); const h = r.intersectObject(cairn, true)[0];
+      return new THREE.Vector3(-1.55, (h ? h.point.y : cairn.position.y + 0.97) + 0.27 * 0.46, -1.1); })();   // feet on the top stone
     const frontRock = new THREE.Mesh(rockGeo({ w: 0.7, h: 0.28, d: 0.5, seed: 27 }), rockMat); frontRock.position.set(-1.05, H(-1.05, 1.6) - 0.05, 1.6); scene.add(frontRock);
 
     // ---- Angela's photos: three stacks, one per region, each with a small paper tag
@@ -105,7 +107,11 @@ export const ridge = {
 
     // ---- the birds: lead (on the cairn), three workers (on the rock), one checker (flies in at b2)
     const lead = magpie(W, { scale: 0.46 }); lead.group.position.copy(LP); scene.add(lead.group);
-    const HP = SX.map((x) => new THREE.Vector3(x + 0.3, TOP, -0.75));
+    // perch on the real rock surface (the boulder top isn't flat): raycast down, then lift by the leg length so feet touch stone
+    boulder.updateMatrixWorld(true);
+    const rc = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
+    const topAt = (x, z) => { rc.set(new THREE.Vector3(x, TOP + 2, z), DOWN); const h = rc.intersectObject(boulder)[0]; return h ? h.point.y : TOP; };
+    const HP = SX.map((x) => new THREE.Vector3(x + 0.3, topAt(x + 0.3, -0.75) + 0.27 * 0.36, -0.75));
     const workers = SX.map((x, i) => { const b = magpie(W, { scale: 0.36 }); b.group.position.copy(HP[i]); scene.add(b.group); return b; });
     const checker = magpie(W, { scale: 0.34 }); scene.add(checker.group);
     const birds = [lead, ...workers, checker];
@@ -115,7 +121,7 @@ export const ridge = {
 
     // flight lanes: out (perch → region) and back (region → perch); dotted glow trails show the three separate lanes
     const lanes = REG.map((r, i) => {
-      const a = HP[i].clone().add(new THREE.Vector3(0, FOOT(0.36), 0));
+      const a = HP[i].clone();
       const out = new THREE.CatmullRomCurve3([a, a.clone().add(new THREE.Vector3(0, 1.4, -1.4)), a.clone().lerp(r.D, 0.35).add(new THREE.Vector3(0, 3.0, 0)), a.clone().lerp(r.D, 0.75).add(new THREE.Vector3(0, 2.0, 0)), r.D]);
       const back = new THREE.CatmullRomCurve3([r.D, a.clone().lerp(r.D, 0.7).add(new THREE.Vector3(0, 1.2, 0)), a.clone().lerp(r.D, 0.3).add(new THREE.Vector3(0, 2.6, 0)), a.clone().add(new THREE.Vector3(0, 1.0, -0.8)), a]);
       return { out, back, a };
@@ -208,7 +214,7 @@ export const ridge = {
           else if (ko > 0) { flying = ko < 1; L.out.getPointAt(ko, PP); L.out.getTangentAt(Math.min(ko, 0.999), T1); }
           else { PP.copy(L.a); T1.set(1, 0, 0.4); }
           if (flying) pitch = Math.atan2(T1.y, Math.hypot(T1.x, T1.z)) * 0.6;
-          b.group.position.copy(PP).y -= FOOT(0.36) * (flying ? 0 : 1);
+          b.group.position.copy(PP);
           face(b, flying ? T1 : T2.set(0.6, 0, 0.8), pitch);
           // b2: the 中 worker receives the returned section; b3: everyone rises to the gather point
           let rec = i === 1 ? Math.sin(Math.PI * s.k(2, 4.5, 5.4, E.lin)) : 0;

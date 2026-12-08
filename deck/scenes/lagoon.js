@@ -120,9 +120,9 @@ export const lagoon = {
     const PG = new THREE.Group(); PG.position.set(0, 0.02, 0.04); board.add(PG);
     const title = ink(ctx, '季報草稿', { size: 64, weight: 700, color: '#2a211b', h: 0.055 }); title.g.position.set(0, 0.57, 0); PG.add(title.g);
     const LINES = [['黑面琵鷺總數', '3,412', '〔來源 1〕'], ['七股潟湖', '1,268', '〔來源 2〕'], ['今年幼鳥', '—', '']];
-    const lines = LINES.map(([a, b, c], j) => { const y = 0.44 - j * 0.12; const A = ink(ctx, a, { size: 56, weight: 600, h: 0.036, color: '#2a211b', align: 'left' }); A.g.position.set(-0.2, y, 0); PG.add(A.g);
-      const B = ink(ctx, b, { size: 56, weight: 700, h: 0.04, color: '#1d3f78', align: 'right' }); B.g.position.set(0.09, y, 0); PG.add(B.g);
-      const C = c ? ink(ctx, c, { size: 48, weight: 500, h: 0.026, color: '#6a6258', align: 'left' }) : null; if (C) { C.g.position.set(0.105, y, 0); PG.add(C.g); }
+    const lines = LINES.map(([a, b, c], j) => { const y = 0.44 - j * 0.12; const A = ink(ctx, a, { size: 56, weight: 600, h: 0.03, color: '#2a211b', align: 'left' }); A.g.position.set(-0.205, y, 0); PG.add(A.g);
+      const B = ink(ctx, b, { size: 56, weight: 700, h: 0.036, color: '#1d3f78', align: 'right' }); B.g.position.set(0.118, y, 0); PG.add(B.g);
+      const C = c ? ink(ctx, c, { size: 48, weight: 500, h: 0.022, color: '#6a6258', align: 'left' }) : null; if (C) { C.g.position.set(0.128, y, 0); PG.add(C.g); }
       const tick = ink(ctx, '✓', { size: 64, weight: 700, h: 0.06, color: '#c0392b' }); tick.g.position.set(-0.235, y + 0.004, 0.004); PG.add(tick.g);
       const rule = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.003), new THREE.MeshBasicMaterial({ color: V3('#8c7f6c', 0.6) })); rule.position.set(0, y - 0.04, 0); PG.add(rule);
       return { A, B, C, tick, rule }; });

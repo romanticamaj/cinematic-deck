@@ -34,7 +34,9 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   const IMG = has ? POV.img : [1536, 1024], SCR = has ? POV.screen : [400, 300, 736, 339];   // [x, y, w, h] image px, y down
 
   // ---- the slide: a traditional 16:9-ish deck page laid out over the picture area, rendered into its own target
-  const srt = gfx.target({}), sov = ctx.overlay();
+  // the page is drawn into its own target only while it is seen THROUGH the phone (8-bit, supersampled ×1.25, mipmapped so
+  // the small, tilted phone doesn't shimmer); once the phone fills the frame the page is drawn straight onto the screen
+  const srt = gfx.target({ scale: 1.25, type: THREE.UnsignedByteType, mips: true }), sov = ctx.overlay();
   const fill = gfx.pass(`uniform vec3 uC; void main(){ vec2 q=vUv; float g=.035*smoothstep(.2,1.,q.x)*smoothstep(.1,.9,q.y); o=vec4(uC*(1.-g*.3)+g*vec3(.16,.22,.55)*.15,1.); }`, { uC: new THREE.Color(PAGE) });
   const X = 150, num = String(index).padStart(2, '0');
   const P = (o) => sov.add(new ctx.Panel(o));
@@ -70,7 +72,7 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   const back = gfx.pass(`uniform sampler2D tA; uniform vec2 uPx; uniform float uA,uDim; void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++) c+=texture(tA,vUv+vec2(x,y)*uPx).rgb; c/=9.;
       float v=1.-.35*smoothstep(.35,.95,length((vUv-.5)*vec2(1.6,1.))); o=vec4(c*(1.-uDim)*v,uA); }`,
     { tA: null, uPx: new THREE.Vector2(), uA: 0, uDim: 0 }, { blending: THREE.NormalBlending, transparent: true });
-  const comp = gfx.pass(`uniform sampler2D tH,tS; uniform float uHas,uOn,uK,uGlare,uLit; uniform vec4 uView,uScr; uniform vec2 uImg,uC;
+  const comp = gfx.pass(`uniform sampler2D tH,tS; uniform float uHas,uOn,uK,uGlare,uLit,uFull; uniform vec4 uView,uScr; uniform vec2 uImg,uC;
     float sdBox(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
     void main(){
       vec2 L=vec2(uView.x+vUv.x*uView.z, uView.y+(1.-vUv.y)*uView.w);          // logical px (y down)
@@ -79,13 +81,14 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
       vec4 col=vec4(0.);
       if(uHas>.5){ if(I.x>0.&&I.y>0.&&I.x<uImg.x&&I.y<uImg.y) col=texture(tH,vec2(I.x/uImg.x,1.-I.y/uImg.y)); }
       else { float b=sdBox(I-sc,uScr.zw*.5+vec2(26.,22.),34.); col=vec4(vec3(.09,.09,.11),1.-smoothstep(-px,px,b)); }
-      float rr=min(uScr.z,uScr.w)*.06, d=sdBox(I-sc,uScr.zw*.5-1.,rr), m=1.-smoothstep(-px,px,d);
-      if(m>0.){ vec2 q=(I-uScr.xy)/uScr.zw; vec2 Sl=vec2(q.x*1920.,${PIC.y.toFixed(1)}+q.y*${PIC.h.toFixed(1)});
+      float rr=min(uScr.z,uScr.w)*.06*(1.-uFull), d=sdBox(I-sc,uScr.zw*.5-1.,rr), m=mix(1.-smoothstep(-px,px,d),1.,uFull);
+      // through the phone the page follows the glass; at the end of the push-in it settles onto the picture area 1:1
+      if(m>0.){ vec2 q=mix((I-uScr.xy)/uScr.zw, vec2(L.x/1920.,(L.y-${PIC.y.toFixed(1)})/${PIC.h.toFixed(1)}), uFull); vec2 Sl=vec2(q.x*1920.,${PIC.y.toFixed(1)}+q.y*${PIC.h.toFixed(1)});
         vec3 s=texture(tS,vec2((Sl.x-uView.x)/uView.z,1.-(Sl.y-uView.y)/uView.w)).rgb*uLit;
         float gl=smoothstep(.16,.0,abs(q.x+q.y*.55-.42))*.35+smoothstep(.0,1.,1.-q.y)*.08;   // a soft diagonal sheen on the glass
         s+=uGlare*gl*vec3(1.,.98,.95)*.12; col=vec4(mix(col.rgb,s,m),max(col.a,m)); }
       o=vec4(col.rgb,col.a*uOn); }`,
-    { tH: hand, tS: srt.texture, uHas: has ? 1 : 0, uOn: 0, uK: 1, uGlare: 1, uLit: 1, uView: new THREE.Vector4(), uScr: new THREE.Vector4(...SCR), uImg: new THREE.Vector2(...IMG), uC: new THREE.Vector2() },
+    { tH: hand, tS: srt.texture, uHas: has ? 1 : 0, uOn: 0, uK: 1, uGlare: 1, uLit: 1, uFull: 0, uView: new THREE.Vector4(), uScr: new THREE.Vector4(...SCR), uImg: new THREE.Vector2(...IMG), uC: new THREE.Vector2() },
     { blending: THREE.NormalBlending, transparent: true });
 
   // resting pose: hands wide enough that the sleeves leave the frame at both sides; zoomed: screen covers the picture area
@@ -110,7 +113,7 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
       // hand-held drift (fades out as we push in), rise from below
       const bob = (1 - zoom) * up, t = s.t;
       const cx = lerp(960 + Math.sin(t * 0.7) * 6 * bob, 960, zoom), cy = lerp(1080 + 640, 560 + Math.sin(t * 0.9 + 1) * 5 * bob, up);
-      const C = comp.u; C.uC.value.set(cx, lerp(cy, 540, zoom)); const k0 = Math.max(1.25, (view.w + 40) / IMG[0]); C.uK.value = lerp(k0, kz, zoom); C.uGlare.value = 1 - zoom; C.uLit.value = lerp(0.96, 1, zoom);
+      const C = comp.u; C.uC.value.set(cx, lerp(cy, 540, zoom)); const k0 = Math.max(1.25, (view.w + 40) / IMG[0]); C.uK.value = lerp(k0, kz, zoom); C.uGlare.value = 1 - zoom; C.uFull.value = E.io3(clamp((zoom - 0.82) / 0.18)); st.full = zoom >= 0.999 && C.uOn.value >= 0.999; C.uLit.value = lerp(0.96, 1, zoom);
       C.uOn.value = clamp(up * 4) * (1 - clamp(s.exit * 3));
       back.u.uA.value = clamp(up * 1.6) * (1 - clamp(s.exit * 3)); back.u.uDim.value = 0.42;
       // reference row: label after the last point; chips only while the slide fills the frame (so they are clickable where drawn)
@@ -121,7 +124,9 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
       for (const c of chips) {
         const qx = c.x / 1920, qy = (RY - CH / 2 - PIC.y) / PIC.h;                       // slide px → screen-logical px
         const ix = SCR[0] + qx * SCR[2] - (SCR[0] + SCR[2] / 2), iy = SCR[1] + qy * SCR[3] - (SCR[1] + SCR[3] / 2);
-        c.L.place(C.uC.value.x + ix * k, C.uC.value.y + iy * k, ca, k * SCR[2] / 1920);
+        const f = C.uFull.value;
+        const px0 = C.uC.value.x + ix * k, py0 = C.uC.value.y + iy * k, px1 = c.x, py1 = RY - CH / 2;
+        c.L.place(lerp(px0, px1, f), lerp(py0, py1, f), ca, lerp(k * SCR[2] / 1920, 1, f));
       }
     },
     draw(rt) {
@@ -130,7 +135,8 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
       // blur the finished scene frame behind the phone
       down.u.tA.value = rt.texture; down.u.uPx.value.set(1 / rt.width, 1 / rt.height); down.render(small);
       back.u.tA.value = small.texture; back.u.uPx.value.set(1 / small.width, 1 / small.height); back.render(rt);
-      // the slide page
+      // full frame: the page straight onto the screen at native resolution (crisp text, nothing magnified)
+      if (st.full) { fill.render(rt); sov.render(rt); return; }
       fill.render(srt); sov.render(srt);
       comp.render(rt);
     },

@@ -16,6 +16,15 @@ const ICON = {
   gemini: `<svg viewBox="0 0 24 24"><defs><linearGradient id="gmG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4285F4"/><stop offset=".55" stop-color="#9B72CB"/><stop offset="1" stop-color="#D96570"/></linearGradient></defs><path d="M12 1.5C12.7 7.4 16.6 11.3 22.5 12C16.6 12.7 12.7 16.6 12 22.5C11.3 16.6 7.4 12.7 1.5 12C7.4 11.3 11.3 7.4 12 1.5Z" fill="url(#gmG)"/></svg>`,
   copilot: `<svg viewBox="0 0 24 24"><defs><linearGradient id="cpA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2D7CF6"/><stop offset="1" stop-color="#1DB9A6"/></linearGradient><linearGradient id="cpB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2A33A"/><stop offset="1" stop-color="#E4487F"/></linearGradient></defs><path d="M8.2 3h7.3c1.6 0 2.4 1.9 1.3 3l-6.6 6.9c-.6.6-1.4.9-2.2.9H4.5c-1.6 0-2.4-1.9-1.3-3L6 7.9 7.3 4c.2-.6.5-1 .9-1z" fill="url(#cpA)"/><path d="M15.8 21H8.5c-1.6 0-2.4-1.9-1.3-3l6.6-6.9c.6-.6 1.4-.9 2.2-.9h3.5c1.6 0 2.4 1.9 1.3 3L18 16.1 16.7 20c-.2.6-.5 1-.9 1z" fill="url(#cpB)"/></svg>`,
 };
+// rasterise an inline SVG mark into a texture once (shared by every slide)
+const TEXC = new Map();
+function iconTex(svg) {
+  if (TEXC.has(svg)) return TEXC.get(svg);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.flipY = false;
+  const im = new Image(); im.onload = () => { const g = cv.getContext('2d'); g.clearRect(0, 0, 128, 128); g.drawImage(im, 0, 0, 128, 128); tex.needsUpdate = true; };
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" '));
+  TEXC.set(svg, tex); return tex;
+}
 const VEND = [['openai', 'OpenAI'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['copilot', 'Copilot']];
 
 export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
@@ -45,7 +54,14 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   const RY = 846, touch = matchMedia('(pointer:coarse)').matches, CH = touch ? 100 : 64, CG = touch ? 24 : 18;
   const refs = sl.refs ? VEND.filter(([v]) => sl.refs[v]) : [];
   const refLbl = refs.length ? sov.add(ctx.text('參考資料', { x: X, y: RY, size: 22, weight: 500, color: SUB, tracking: 0.3, valign: 'middle', order: 2, shadow: 0 })) : null;
-  const chips = refs.map(([v, name], i) => ({ x: X + 150 + i * (CH + CG), L: ctx.link({ href: sl.refs[v][0], cls: 'ref', html: ICON[v], title: `${name}：${sl.refs[v][1]}` }) }));
+  // the chips are PAINTED into the slide (card + logo), so they zoom, catch the glass sheen and fade with the page;
+  // an invisible link of the same size sits exactly on top of each one to make it clickable
+  const chips = refs.map(([v, name], i) => {
+    const x = X + 150 + i * (CH + CG), y = RY - CH / 2;
+    const card = P({ x, y, w: CH, h: CH, r: CH * 0.22, color: '#fffdf8', stroke: '#d8d4c8', strokeW: 1.5, shadow: 0.05, order: 2 });
+    const img = sov.add(new ctx.Img(iconTex(ICON[v]), { x: x + CH * 0.22, y: y + CH * 0.22, w: CH * 0.56, h: CH * 0.56, order: 3 }));
+    return { x, card, img, L: ctx.link({ href: sl.refs[v][0], cls: 'ref', html: '<span></span>', title: `${name}：${sl.refs[v][1]}` }) };
+  });
   const page = sov.add(ctx.text(`${num} / ${String(total).padStart(2, '0')}`, { x: 1920 - X, y: 1080 - PIC.y - 46, size: 22, weight: 500, font: 'mono', color: '#9a9fac', align: 'right', valign: 'middle', order: 2, shadow: 0 }));
 
   // ---- background: cheap depth-of-field (1/8 res tent blur) + dim, then the phone & hands composite
@@ -100,6 +116,7 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
       // reference row: label after the last point; chips only while the slide fills the frame (so they are clickable where drawn)
       const aR = tIn + 0.8 + n * 1.0 + 0.2;
       if (refLbl) refLbl.show(K(aR, aR + 0.6, E.lin), { style: 'fade', by: 'line', stagger: 0 });
+      chips.forEach((ch, i) => { const k = K(aR + 0.1 + i * 0.12, aR + 0.5 + i * 0.12, E.lin); ch.card.alpha(k); ch.img.alpha(k); });
       const k = C.uK.value, ca = clamp((zoom - 0.92) / 0.08) * C.uOn.value * K(aR + 0.2, aR + 0.8, E.lin);
       for (const c of chips) {
         const qx = c.x / 1920, qy = (RY - CH / 2 - PIC.y) / PIC.h;                       // slide px → screen-logical px

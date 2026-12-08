@@ -130,10 +130,9 @@ body.touch .load .credit a{display:inline-block;padding:12px 0}
 .deck-link span{font-weight:500;font-size:18px;color:#c9d6ff}
 .deck-link i{font-style:normal;font-size:20px;color:#ffd9a6}
 .deck-link:hover{background:rgba(30,40,80,.86);border-color:#ffd9a6}
-.deck-link.ref{padding:0;gap:0;width:64px;height:64px;justify-content:center;border-radius:14px;background:#fff;border:1px solid rgba(27,36,64,.16);box-shadow:0 2px 10px rgba(27,36,64,.08);backdrop-filter:none;-webkit-backdrop-filter:none;transition:border-color .2s,box-shadow .2s}
-.deck-link.ref svg{width:34px;height:34px;display:block}
-.deck-link.ref:hover,.deck-link.ref:focus-visible{background:#fff;border-color:#2a47cf;box-shadow:0 4px 16px rgba(42,71,207,.22)}
-body.touch .deck-link.ref{width:100px;height:100px;border-radius:20px}body.touch .deck-link.ref svg{width:54px;height:54px}
+.deck-link.ref{padding:0;gap:0;width:64px;height:64px;border-radius:14px;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transition:box-shadow .2s}
+.deck-link.ref:hover,.deck-link.ref:focus-visible{background:transparent;border:0;box-shadow:0 0 0 2px #2a47cf,0 6px 18px rgba(42,71,207,.22)}
+body.touch .deck-link.ref{width:100px;height:100px;border-radius:22px}
 body.idle .deck-link{cursor:pointer}
 body.still .deck-link{transition:none}
 :root{--u:calc(var(--s,1)*1px)}

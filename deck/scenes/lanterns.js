@@ -63,9 +63,14 @@ export const lanterns = {
       g.add(new THREE.Mesh(QL0.geo, mat));
       const flame = glow('#ffb050', 0.5, 0); flame.mesh.position.y = 0.0; g.add(flame.mesh);
       const fc = flameCard(0.2); fc.mesh.position.y = -0.04; g.add(fc.mesh);
-      const t = ctx.text(q, { size: 88, weight: 700, font: 'serif', color: '#2a160c', align: 'center', valign: 'middle', leading: 1.12, shadow: 0 }); const tg = t.in3D(0.0031, { gain: 1 });
-      const fy = QH * 0.56; tg.position.set(0, fy, QL0.faceZ(fy) + 0.012); tg.rotation.x = QL0.faceLean(fy); g.add(tg);
-      return { g, t, flame, fc, mat, home: new THREE.Vector3(-2.4 + i * 1.6, 0.0, 0.2 - Math.abs(i - 1.5) * 0.25), up: new THREE.Vector3(-2.55 + i * 1.7, [6.0, 7.1, 6.5, 7.6][i], -1.8 - (i % 2) * 0.6) }; });
+      // written ON the paper: scale the two lines so the widest one spans ~70% of the face at that height (the lantern is
+      // narrower at the bottom, so measure at the top and bottom of the text block) and the block stays in the face's middle
+      const t = ctx.text(q, { size: 88, weight: 700, font: 'serif', color: '#2a160c', align: 'center', valign: 'middle', leading: 1.12, shadow: 0 });
+      const fy = QH * 0.5, tw = t.width || 88 * 4, th = t.height || 88 * 2.3;
+      let sc = 0.0031; for (let k = 0; k < 3; k++) { const yb = fy - th * sc / 2; sc = Math.min(0.0031, (2 * QL0.faceHalfW(yb) * 0.7) / tw, (QH * 0.36) / th); }
+      const tg = t.in3D(sc, { gain: 1 }); tg.position.set(0, fy, QL0.faceZ(fy) + 0.012); tg.rotation.x = QL0.faceLean(fy); g.add(tg);
+      return { g, t, tg, sc, flame, fc, mat, home: new THREE.Vector3(-2.4 + i * 1.6, 0.0, 0.2 - Math.abs(i - 1.5) * 0.25), up: new THREE.Vector3(-2.55 + i * 1.7, [6.0, 7.1, 6.5, 7.6][i], -1.8 - (i % 2) * 0.6) }; });
+    { const m = Math.min(...QL.map((q) => q.sc)); QL.forEach((q) => q.tg.scale.setScalar(m)); }   // one writing size for all four lanterns
 
     // ---- Gary (pointing at the lanterns), Angela, and the magpie on the rail
     const gary = standee(W, 'gary_point', { h: 1.7, aspect: CAST.gary_point }); gary.group.position.set(-3.6, 0, 0.75); gary.group.rotation.y = 0.35; night.add(gary.group);

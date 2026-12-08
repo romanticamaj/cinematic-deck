@@ -68,9 +68,15 @@ export const tea = {
         for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; if (Math.sin(a) < -0.35) continue; const nr = 1 + 0.12 * Math.sin(a * 3 + d.s) + 0.06 * Math.sin(a * 7 + d.s * 2);
           const x = d.x + Math.cos(a) * rho * nr * d.rx, z = d.z + Math.sin(a) * rho * nr * d.rz; if (Math.abs(rawH(x, z) - (-10 + ht)) > 0.35) continue; BUSH.push([x, terrace(rawH(x, z)), z, -a + Math.PI / 2, R()]); } } }
     const bushMat = paperMat(W, { color: '#2f5a24', color2: '#4c7e34', trans: 0.45, inst: true, ic: true, mottle: 5, solid: true });
-    const bushFn = (i, R) => { const b = BUSH[i]; return { p: [b[0], b[1] + 0.02, b[2]], r: [0, b[3], 0], s: [0.95 + b[4] * 0.2, 0.9 + R() * 0.2, 1], c: ['#ffffff', '#dfeccb', '#c3d9a4', '#f0f6df', '#b0cf8c'][i % 5] }; };
-    scene.add(scatter(teaBushGeo({ len: 0.78, w: 0.66, h: 0.5 }), bushMat, BUSH.length, bushFn, 22));
-    scene.add(scatter(teaBudGeo({ len: 0.78, w: 0.66, h: 0.5 }), paperMat(W, { color: '#a8cf58', color2: '#cde47e', trans: 0.75, inst: true, ic: true, solid: true }), BUSH.length, bushFn, 22));
+    // level of detail: bushes the camera passes close to keep full leaves + buds; the far hillside rows (most of the ~5.6k)
+    // use a ~1/5-triangle bush and no separate bud layer — they are a few pixels across
+    const dB = (b) => Math.hypot(b[0], b[2] - 4);
+    const NEAR = BUSH.filter((b) => dB(b) < 13), FAR = BUSH.filter((b) => dB(b) >= 13 && dB(b) < 24), RIM = BUSH.filter((b) => dB(b) >= 24);
+    const mkFn = (L) => (i, R) => { const b = L[i]; return { p: [b[0], b[1] + 0.02, b[2]], r: [0, b[3], 0], s: [0.95 + b[4] * 0.2, 0.9 + R() * 0.2, 1], c: ['#ffffff', '#dfeccb', '#c3d9a4', '#f0f6df', '#b0cf8c'][i % 5] }; };
+    scene.add(scatter(teaBushGeo({ len: 0.78, w: 0.66, h: 0.5 }), bushMat, NEAR.length, mkFn(NEAR), 22));
+    scene.add(scatter(teaBushGeo({ len: 0.78, w: 0.66, h: 0.5, lod: 1 }), bushMat, FAR.length, mkFn(FAR), 23));
+    scene.add(scatter(teaBushGeo({ len: 0.78, w: 0.66, h: 0.5, lod: 2 }), bushMat, RIM.length, mkFn(RIM), 24));
+    scene.add(scatter(teaBudGeo({ len: 0.78, w: 0.66, h: 0.5 }), paperMat(W, { color: '#a8cf58', color2: '#cde47e', trans: 0.75, inst: true, ic: true, solid: true }), NEAR.length, mkFn(NEAR), 22));
     // dry-stone walls along every riser of our hillside (two courses, seeded field stones)
     { const ST = [], R = rng(57);
       for (let j = 0; j < 8; j++) for (const c of [0.83, 0.95]) { const hr = -10 + STEP * (j + c);

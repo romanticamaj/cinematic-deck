@@ -42,7 +42,10 @@ export function paperWorld(scene, { key = '#ffe2b8', keyDir = [0.4, 0.6, 0.5], k
 // ---------------------------------------------------------------- shading
 export const PAPER_GLSL = `
 uniform vec3 uKeyDir,uKeyC,uSkyC,uGndC,uFogC,uCam,uLampP,uLampC; uniform float uFogD,uT,uLampR;
-float fiber(vec2 p){ float n=vnoise(p*38.)*.5+vnoise(p*95.+7.)*.3+vnoise(vec2(p.x*260.,p.y*30.))*.2; return n; }
+// paper fibre: three octaves; octaves finer than a pixel are replaced by their mean (.5) — cheaper, and no distant shimmer
+float fiber(vec2 p){ float fw=max(length(fwidth(p)),1e-5); float n=vnoise(p*38.)*.5;
+  n+= fw*95.<1.  ? vnoise(p*95.+7.)*.3 : .15;
+  n+= fw*260.<1. ? vnoise(vec2(p.x*260.,p.y*30.))*.2 : .1; return n; }
 vec3 paperShade(vec3 alb,vec3 N,vec3 P,float trans){
   vec3 V=normalize(uCam-P); if(dot(N,V)<0.) N=-N;
   float d=dot(N,uKeyDir); float wrap=max((d+.4)/1.4,0.); wrap*=wrap;
@@ -101,7 +104,7 @@ export function paperMat(W, { color = '#e9e1cf', color2 = null, trans = 0.25, go
         vec2 e=min(vUv,1.-vUv); float trim=(1.-smoothstep(.0,.035,min(e.x,e.y)))*uGold;
         vec3 N=normalize(vN); vec3 c=paperShade(alb,N,vW,uTrans*(1.-isEdge));
         if(trim>0.){ vec3 V=normalize(uCam-vW); vec3 H=normalize(uKeyDir+V); float sp=pow(max(dot(N,H),0.),24.); c=mix(c,vec3(1.,.72,.3)*(.35+uKeyC*(.4+2.5*sp)),trim); }
-        c+=uEmit*em*(.85+.15*fiber(gp*.5));
+        if(dot(uEmit,uEmit)>0.) c+=uEmit*em*(.85+.15*fiber(gp*.5));          // glowing paper only
         if(uRim>0.){ vec3 Vr=normalize(uCam-vW); c+=(uKeyC*.6+uLampC*.3)*uRim*alb*pow(1.-abs(dot(N,Vr)),3.)*2.; }
         o=vec4(fogit(c,vW),uOp); }`,
   });

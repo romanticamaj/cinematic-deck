@@ -21,14 +21,18 @@ export function createGfx(canvas, { headless = false } = {}) {
   tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   const cam = new THREE.Camera();
   const targets = new Set();
+  const fit = (t) => { const es = t._scale * (t._dyn ? g.q3 : 1); t.setSize(Math.max(1, Math.round(g.W * es)), Math.max(1, Math.round(g.H * es))); };
 
   const g = {
-    THREE, r, gl, W: 2, H: 2, aspect: 1, q: 1, owner: null, errors: [],
-    target({ scale = 1, w = 0, h = 0, samples = 0, depth = false, type = THREE.HalfFloatType, filter = THREE.LinearFilter, wrap = THREE.ClampToEdgeWrapping, mips = false, format = THREE.RGBAFormat } = {}) {
-      const rt = new THREE.WebGLRenderTarget(w || Math.max(1, Math.round(g.W * scale)), h || Math.max(1, Math.round(g.H * scale)), {
+    THREE, r, gl, W: 2, H: 2, aspect: 1, q: 1, q3: 1, owner: null, errors: [],
+    // dyn targets (the 3D scene buffers) are additionally scaled by q3, so a weak GPU can render the scene smaller while
+    // text, slides and UI drawn after post stay at full resolution
+    target({ scale = 1, w = 0, h = 0, samples = 0, depth = false, dyn = false, type = THREE.HalfFloatType, filter = THREE.LinearFilter, wrap = THREE.ClampToEdgeWrapping, mips = false, format = THREE.RGBAFormat } = {}) {
+      const es = scale * (dyn ? g.q3 : 1);
+      const rt = new THREE.WebGLRenderTarget(w || Math.max(1, Math.round(g.W * es)), h || Math.max(1, Math.round(g.H * es)), {
         samples, depthBuffer: depth, type, format, minFilter: mips ? THREE.LinearMipmapLinearFilter : filter, magFilter: filter, wrapS: wrap, wrapT: wrap, generateMipmaps: mips,
       });
-      rt._scale = scale; rt._fixed = !!w; rt._owner = g.owner; rt._parked = false;
+      rt._scale = scale; rt._dyn = dyn; rt._fixed = !!w; rt._owner = g.owner; rt._parked = false;
       targets.add(rt);
       return rt;
     },
@@ -36,14 +40,15 @@ export function createGfx(canvas, { headless = false } = {}) {
     park(owner, on) {
       for (const t of targets) if (t._owner === owner && !t._fixed && t._parked !== on) {
         t._parked = on;
-        if (on) t.setSize(2, 2); else t.setSize(Math.max(1, Math.round(g.W * t._scale)), Math.max(1, Math.round(g.H * t._scale)));
+        if (on) t.setSize(2, 2); else fit(t);
       }
     },
     resize(w, h, cw = w, ch = h) {
       g.W = w; g.H = h; g.aspect = w / h;
       r.setSize(cw, ch, false);
-      for (const t of targets) if (!t._fixed && !t._parked) t.setSize(Math.max(1, Math.round(w * t._scale)), Math.max(1, Math.round(h * t._scale)));
+      for (const t of targets) if (!t._fixed && !t._parked) fit(t);
     },
+    setQ3(v) { if (v === g.q3) return; g.q3 = v; for (const t of targets) if (t._dyn && !t._fixed && !t._parked) fit(t); },
     // fullscreen fragment pass. frag gets FRAG_HEAD (vUv, o, uRes, uTime) prepended.
     pass(frag, uniforms = {}, { blending = THREE.NoBlending, transparent = false, defines = {} } = {}) {
       const u = { uRes: { value: new THREE.Vector2() }, uTime: { value: 0 } };

@@ -57,12 +57,13 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   const R = scenes.map((d, i) => new Runtime(d, i));
   const T = {}; for (const k in transitions) T[k] = { def: transitions[k], inst: null };
   const getT = (name) => { const t = T[name] || T.fade; if (!t.inst) { gfx.owner = t; try { t.inst = t.def.create(ctx); } finally { gfx.owner = null; } } if (t.parked) { gfx.park(t, false); t.parked = false; } return t; };
+  const SPEED = Math.max(0.25, Math.min(8, +qs.get('speed') || 1));   // ?speed=N: play faster (perf runs only)
   let cur = -1, tr = null, auto = qs.has('auto'), muted = false, clock = 0, last = 0, blackT = 0, black = 0, paused = false, frozen = false, queued = 0, Q = 1;
   const listeners = {}; const fire = (e, d) => (listeners[e] || []).forEach((f) => f(d));
 
   const deck = {
     ctx, gfx, view, R, scenes, audio,
-    get cur() { return cur; }, get trans() { return tr; }, get auto() { return auto; }, get muted() { return muted; },
+    get cur() { return cur; }, get q() { return Q * gfx.q3; }, get trans() { return tr; }, get auto() { return auto; }, get muted() { return muted; },
     on(e, f) { (listeners[e] = listeners[e] || []).push(f); return deck; },
     advance() {
       queued = 0;
@@ -85,6 +86,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
       const t = getT(w);
       if (cur < 0) { cur = i; fire('move'); settle(); return; }
       tr = { from: cur, to: i, T: t, name: w, p: 0, t: 0, dur: t.def.dur * (reverse ? 0.6 : 1), speed: 1, reverse, linked: w !== 'fade' };
+      trScale(true);
       t.inst.start && t.inst.start();
       audio.emit('transition', { name: w, from: scenes[cur].id, to: scenes[i].id, dur: tr.dur, reverse });
       fire('move');
@@ -116,7 +118,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   function finish() {
     if (!tr) return; const { from, to } = tr;
     R[from].s.exit = 0; R[to].s.enter = 1; R[from].inst.exit && R[from].inst.exit(R[from].s);
-    cur = to; tr = null; fire('move'); settle(); if (queued) { queued = 0; deck.advance(); }
+    cur = to; tr = null; trScale(false); fire('move'); settle(); if (queued) { queued = 0; deck.advance(); }
   }
   function settle() {
     R.forEach((r, i) => r.park(Math.abs(i - cur) > 1));
@@ -142,6 +144,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     r._warmP = wq = wq.then(() => doWarm(r, bg)); return r._warmP;
   }
   async function doWarm(r, bg) {
+    ev('warm', r.def.id);
     const q0 = audio.quiet; audio.quiet = true; let aborted = false; links.muted = true;
     // bg === 'idle': only work while the film is holding still (beat finished, waiting for a click / the autoplay hold)
     const calm = () => { const c = deck.cue(); return c.s === 'wait' || c.s === 'end' || c.s === 'none'; };
@@ -160,7 +163,8 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
       for (let b = 0; b < s.n; b++) { await step(); r.reset(b, true); s.p[b] = 0.5; if (b === 0 && r.inst.enter) r.inst.enter(s); r.step(1e-4); r.render(B); }
       await step(); const t = getT(r.def.enterWith || 'fade'); r.reset(0); s.enter = 0.5; r.step(1e-4); t.inst.start && t.inst.start();
       for (const p of [0.25, 0.5, 0.75]) t.inst.render({ A: B, B, p, out: X, a: r, b: r, sa: s, sb: s, time: 0 });
-      if (!r.thumb) { await step(); r.reset(s.n - 1, true); r.step(1e-4); r.render(B); r.thumb = thumb(B); }
+      // overview thumbnail: reading pixels back stalls the GPU pipeline, so only for up-front (non-background) warms
+      if (!r.thumb && !bg) { r.reset(s.n - 1, true); r.step(1e-4); r.render(B); r.thumb = thumb(B); }
     } catch (e) { if (!aborted) console.warn('warm', r.def.id, e && e.message); }
     finally {
       links.muted = false; audio.quiet = q0;
@@ -195,22 +199,46 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     }
   };
 
+  let lastSize = '';
   function resize() {
     const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight; const coarse = matchMedia('(pointer:coarse)').matches; let dpr = Math.min(devicePixelRatio || 1, 3);
     if (qs.get('px')) dpr = +qs.get('px');
     // the canvas is a fixed 16:9 box (CSS); render it at the device's real pixel density, capped by a pixel budget (phones ~1080p)
     let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt((coarse ? 1920 * 1080 : 2560 * 1440) / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
+    const key = W + 'x' + H + '@' + Q; if (key === lastSize) return; lastSize = key;   // nothing changed: don't reallocate targets or re-raster text
     view.resize(W, H); gfx.resize(Math.max(2, Math.round(W * Q)), Math.max(2, Math.round(H * Q)), W, H); ppu = view.scale * Q; view.ppu = ppu; gfx.q = Q; type.refresh();
     for (const r of R) if (r.ready && r.inst.resize) r.inst.resize();
   }
   // adaptive resolution
-  const LADDER = [1, 0.86, 0.74, 0.62]; let ema = 16, acc = 0, good = 0, drops = [0, 0, 0, 0];
+  // quality levels [3D scale q3, overall scale Q]: lower the 3D scene first (text/UI stay crisp), then everything
+  const LEVELS = [[1, 1], [0.86, 1], [0.74, 1], [0.64, 1], [0.55, 1], [0.55, 0.86], [0.5, 0.74], [0.5, 0.62]];
+  let lv = 0, ema = 16, acc = 0, good = 0; const drops = LEVELS.map(() => 0);
+  const px = (i) => (LEVELS[i][0] * LEVELS[i][1]) ** 2;                      // relative pixel cost of a level
+  // remember the level this device settled on, so the next visit starts there instead of re-learning from full quality
+  const LVKEY = 'deck.lv.' + (scenes[0] && scenes[0].id) + '.' + innerWidth + 'x' + innerHeight;
+  const remember = () => { try { localStorage.setItem(LVKEY, String(lv)); } catch { /* private mode */ } };
+  if (!qs.get('lv') && !qs.has('fixq') && !headless) { try { const v = +localStorage.getItem(LVKEY); if (v > 0 && v < LEVELS.length) { lv = v; Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; } } catch { /* none */ } }
+  if (qs.get('lv')) { lv = Math.min(LEVELS.length - 1, +qs.get('lv') || 0); Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; }   // ?lv=N: start at a level (tests)
+  // a transition draws two scenes per frame: if the measured cost says that won't fit, render both a little smaller for the
+  // transition's 1–2 s (3D buffers only — text is untouched), then go back
+  function trScale(on) {
+    if (!TQ || qs.has('fixq')) return; const base = LEVELS[lv][0];
+    ev('trScale', on); if (!on) { gfx.setQ3(base); return; }
+    const want = 2 * cEma; if (!(want > 13)) return;
+    gfx.setQ3(Math.max(0.42, +(base * Math.sqrt(13 / want)).toFixed(2)));
+  }
+  const ev = (k, v) => { if (window.__prof) (window.__prof.ev = window.__prof.ev || []).push([Math.round(performance.now()), k, v]); };
+  function setLevel(i) { ev('level', i); lv = i; const [q3, q] = LEVELS[i]; if (q !== Q) { Q = q; gfx.q3 = q3; resize(); } else gfx.setQ3(q3); }
+  // the display's own frame period (60 Hz → 16.7, 30 Hz Remote Desktop → 33): the fastest recent interval, drifting up slowly.
+  // Resolution only drops when frames are slower than the DISPLAY allows — a 30 Hz screen is not a slow GPU.
+  let per = 16.7;
   function adapt(ms) {
-    if (headless || document.hidden || ms > 250 || tr) return;
-    ema = ema * 0.94 + ms * 0.06; acc += ms; good = ms < 17.5 ? good + ms : Math.max(0, good - ms * 10);
-    const i = LADDER.indexOf(Q);
-    if (ema > 22 && acc > 1500 && i < LADDER.length - 1) { drops[i]++; Q = LADDER[i + 1]; acc = good = 0; ema = 15; resize(); }
-    else if (i > 0 && good > 6000 && acc > 7000 && drops[i - 1] < 3) { Q = LADDER[i - 1]; acc = good = 0; resize(); }
+    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq')) return;
+    per = Math.min(per * 1.0015, Math.max(4, ms));
+    ema = ema * 0.94 + ms * 0.06; acc += ms; good = ms < per * 1.15 + 1 ? good + ms : Math.max(0, good - ms * 10);
+    const i = lv;
+    if (ema > Math.max(22, per * 1.35) && acc > 1500 && i < LEVELS.length - 1) { drops[i]++; acc = good = 0; ema = per; setLevel(i + 1); }
+    else if (i > 0 && good > 6000 && acc > 7000 && drops[i - 1] < 3) { acc = good = 0; setLevel(i - 1); }
   }
   function tick(dt) {
     clock += dt; const k = damp(6, dt);
@@ -236,9 +264,55 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     gfx.present(out, clock, black);
     links.apply();
   }
+  // Frame cost = max(CPU time of tick + draw calls, GPU time from EXT_disjoint_timer_query_webgl2). Where the timer exists
+  // (desktop Chrome/Edge/Firefox) the adaptive resolution follows the real cost, so a 30 Hz display (Remote Desktop) or a
+  // 120 Hz one never fools it; elsewhere (Safari) it falls back to frame intervals (adapt()).
+  // ?prof also keeps every frame [t, cpu, gpu, tag, Q] in window.__prof for tools/perf.py.
+  const TQ = headless ? null : gfx.gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const PROF = qs.has('prof') ? { f: [], ext: TQ } : null; if (PROF) window.__prof = PROF;
+  // ?prof=parts: GPU time split into scene geometry (gfx.draw) and post (gfx.post); the frame-level query is off in this mode
+  const PARTS = PROF && TQ && qs.get('prof') === 'parts' ? { draw: 0, post: 0, rows: [], pend: [] } : null;
+  if (PARTS) { PROF.parts = PARTS.rows;
+    const wrap = (name) => { const f = gfx[name]; gfx[name] = (...a) => { const gl = gfx.gl, q = gl.createQuery(); gl.beginQuery(TQ.TIME_ELAPSED_EXT, q); f(...a); gl.endQuery(TQ.TIME_ELAPSED_EXT); PARTS.pend.push([q, name, PARTS.cur]); }; };
+    wrap('draw'); wrap('post'); }
+  let pend = [], cEma = 0, cN = 0, cGood = 0;
+  function measure(t, c0, q) {
+    const gl = gfx.gl; if (q) gl.endQuery(TQ.TIME_ELAPSED_EXT);
+    const cpu = performance.now() - c0;
+    const rec = PROF ? [Math.round(t), +cpu.toFixed(2), null, tr ? 'T:' + scenes[tr.from].id + '>' + scenes[tr.to].id : cur >= 0 ? scenes[cur].id + ':' + R[cur].s.beat : '-', +(Q * gfx.q3).toFixed(2)] : null;
+    if (rec) PROF.f.push(rec);
+    if (q) pend.push([q, cpu, rec, !!tr]);
+    if (!TQ) return;
+    pend = pend.filter(([qq, c, r, inTr]) => {
+      if (!gl.getQueryParameter(qq, gl.QUERY_RESULT_AVAILABLE)) return true;
+      const ok = !gl.getParameter(TQ.GPU_DISJOINT_EXT), g = ok ? gl.getQueryParameter(qq, gl.QUERY_RESULT) / 1e6 : 0; gl.deleteQuery(qq);
+      if (ok && r) r[2] = +g.toFixed(2);
+      if (ok && !inTr) adaptCost(Math.max(c, g));
+      return false;
+    });
+    if (pend.length > 30) { for (const [qq] of pend) gl.deleteQuery(qq); pend = []; }   // driver never answers: stop queueing
+  }
+  // budget: keep frames under ~12 ms (60 Hz with headroom); step down fast when over, step up slowly when well under
+  function adaptCost(c) {
+    if (headless || document.hidden || qs.has('fixq')) return;
+    cEma = cN ? cEma * 0.9 + c * 0.1 : c; cN++;
+    const i = lv;
+    if (cN > 20 && cEma > 12.5 && i < LEVELS.length - 1) {
+      // far over budget: jump straight to the level whose pixel count should fit (cost ∝ pixels), not one step at a time
+      let j = i + 1; while (j < LEVELS.length - 1 && cEma * px(j) / px(i) > 11) j++;
+      drops[i]++; cN = 0; cGood = 0; setLevel(j); remember(); return; }
+    const up = i > 0 ? px(i - 1) / px(i) : 0;                           // cost grows with pixel count
+    cGood = i > 0 && cEma * up < 9 ? cGood + 1 : 0;
+    if (cGood > 360 && drops[i - 1] < 3) { cN = 0; cGood = 0; setLevel(i - 1); remember(); }
+  }
   function loop(t) {
     requestAnimationFrame(loop); if (paused || frozen) { last = t; return; }
-    const ms = t - last; last = t; adapt(ms); tick(Math.min(0.05, Math.max(0, ms / 1000))); frame();
+    const ms = t - last; last = t;
+    if (PARTS) { PARTS.cur = { t: Math.round(t), tag: tr ? 'T:' + scenes[tr.from].id + '>' + scenes[tr.to].id : cur >= 0 ? scenes[cur].id + ':' + R[cur].s.beat : '-', draw: 0, post: 0 }; PARTS.rows.push(PARTS.cur);
+      const gl = gfx.gl; PARTS.pend = PARTS.pend.filter(([qq, n, row]) => { if (!gl.getQueryParameter(qq, gl.QUERY_RESULT_AVAILABLE)) return true; row[n] += gl.getQueryParameter(qq, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(qq); return false; }); }
+    const c0 = performance.now(), q = TQ && !document.hidden && !PARTS ? gfx.gl.createQuery() : null; if (q) gfx.gl.beginQuery(TQ.TIME_ELAPSED_EXT, q);
+    if (!TQ) adapt(ms); tick(Math.min(0.05, Math.max(0, ms / 1000)) * SPEED); frame();
+    measure(t, c0, q);
   }
   if (!headless) {
     addEventListener('resize', resize);

@@ -275,11 +275,12 @@ export function spoonbillFly(o = {}) {
 
 // ---------------------------------------------------------------- tea: a clipped tea-bush row segment (camellia hedge)
 // a loaf with a flattened, clipped top, a skirt of cut leaves, and pale new-flush buds on top; centred, length along x
-export function teaBushGeo({ len = 0.72, w = 0.62, h = 0.5, seed = 2 } = {}) {
+export function teaBushGeo({ len = 0.72, w = 0.62, h = 0.5, seed = 2, lod = 0 } = {}) {   // lod 1: far-hillside version (~1/5 the triangles)
   const R = rng(seed), parts = [];
-  const core = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62); const P = core.getAttribute('position');
+  const core = lod > 1 ? new THREE.SphereGeometry(1, 6, 3, 0, Math.PI * 2, 0, Math.PI * 0.62) : lod ? new THREE.SphereGeometry(1, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.62) : new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62); const P = core.getAttribute('position');
   for (let i = 0; i < P.count; i++) { let y = P.getY(i); y = Math.min(y, 0.82) * 1.1; P.setY(i, y); } core.scale(len / 2, h, w / 2); core.translate(0, -0.05, 0); core.computeVertexNormals(); parts.push(core);
-  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + R() * 0.2; const lf = card([[0, -0.03], [0.1, -0.02], [0.14, 0], [0.1, 0.025], [0, 0.03]], 0.004);
+  const NL = lod > 1 ? 0 : lod ? 5 : 14;   // lod 2: the far rim — just the clipped dome
+  for (let i = 0; i < NL; i++) { const a = (i / NL) * Math.PI * 2 + R() * 0.2; const lf = card([[0, -0.03], [0.1, -0.02], [0.14, 0], [0.1, 0.025], [0, 0.03]], 0.004);
     lf.rotateZ(-0.5 - R() * 0.4); lf.rotateY(-a); lf.translate(Math.cos(a) * len * 0.46, h * 0.18 + R() * 0.08, Math.sin(a) * w * 0.44); parts.push(lf); }
   return merge(parts);
 }

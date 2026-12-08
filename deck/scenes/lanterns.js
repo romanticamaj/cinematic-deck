@@ -1,8 +1,8 @@
 // S-lanterns 天燈 — 新北・平溪（十分老街）夜 → 南投・竹山 黎明 (bookend).
 // b0 (enters by MATCH: the first frame holds one rising sky lantern at screen (.5,.55)) the camera settles down to the
 //    railway through the old street: Gary and Angela with four paper lanterns on the tracks, the magpie on the rail;
-//    Gary writes the first question on the first lantern.
-// b1 HERO Gary writes the other three questions; all four lanterns sit lit on the tracks, and the film WAITS (manual mode)
+//    (the lanterns are still blank).
+// b1 HERO Gary writes all four questions, left to right; all four lanterns sit lit on the tracks, and the film WAITS (manual mode)
 // b2 on the next click they are released and rise one by one into a night full of hundreds of lanterns:
 //    牠知道什麼？ 碰得到什麼？ 被允許做什麼？ 能做多久？ — and hang there together.
 // b3 bookend: we follow them up into the light; it opens on DAWN at S1's bamboo workshop — the desk clear but for one
@@ -141,9 +141,10 @@ export const lanterns = {
           LMp(t, lmPos); LM.position.copy(lmPos); LM.rotation.y = t * 0.1;
           // question lanterns: written (b0 for the first, b1 for the rest) and lit; released one by one in b2
           QL.forEach((q, i) => {
-            const wA = i === 0 ? null : 0.4 + (i - 1) * 1.7;
-            const wr = i === 0 ? s.k(0, 2.2, 4.6, E.lin) : s.k(1, wA, wA + 1.3, E.lin);
-            const rA = 0.25 + i * 0.9, rise = s.k(2, rA, rA + 3.8, E.io2), lit = i === 0 ? s.k(0, 4.4, 5.4) : s.k(1, wA + 1.2, wA + 1.8);
+            // all four are written in one go in b1 (left to right), then the film waits; the next click releases them (b2)
+            const wA = 0.3 + i * 1.7;
+            const wr = s.k(1, wA, wA + 1.3, E.lin);
+            const rA = 0.25 + i * 0.9, rise = s.k(2, rA, rA + 3.8, E.io2), lit = s.k(1, wA + 1.2, wA + 1.8);
             q.g.position.lerpVectors(q.home, q.up, rise); q.g.position.y += rise > 0 ? s.k(2, rA + 3.8, 12, E.lin) * 0.5 + Math.sin(t * 0.8 + i) * 0.05 * rise : 0;
             q.g.rotation.set(Math.sin(t * 0.6 + i) * 0.04 * rise, Math.sin(t * 0.3 + i) * 0.08 * rise, Math.sin(t * 0.5 + i * 2) * 0.05 * rise);
             q.flame.set(null, 1.6 * lit * (0.85 + 0.15 * Math.sin(t * 11 + i * 3)), 0.5); q.fc.set(t + i * 1.7, lit); q.mat.uniforms.uLit.value = 0.12 + 0.88 * lit;
@@ -152,7 +153,7 @@ export const lanterns = {
           // the lamp light follows the newest rising lantern
           const L0 = QL[0].g.position; W.U.uLampP.value.set(L0.x, L0.y + 0.6, L0.z + 0.3);
           // people + bird
-          gary.group.rotation.z = Math.sin(t * 0.8) * 0.006 + s.k(0, 2.2, 3, E.io2) * 0.03 * (1 - s.k(0, 4.4, 5.2));
+          gary.group.rotation.z = Math.sin(t * 0.8) * 0.006 + s.k(1, 0.1, 0.8, E.io2) * 0.03 * (1 - s.k(1, 6.6, 7.3));
           gary.group.position.x = -3.6 + s.k(0, 1.6, 3.0, E.io2) * 0.6 - s.k(1, 0.2, 2, E.io2) * 0.3;
           angela.group.position.y = Math.sin(t * 1.1) * 0.004;
           const fl = Math.max(0, Math.sin(Math.PI * s.k(2, 0.1, 1.3, E.lin)));

@@ -1,7 +1,7 @@
 // 終章 — the end card, a sibling of the opening title card: the key art (slow push), a night veil, cinematic type,
 // the eleven lessons laid out as one map, and garyhsieh.com.
 // b0 the art fades up; kicker + film title + subtitle on the left; the eleven lesson titles rise one by one on the right.
-// b1 HERO a hairline draws, the closing line, then garyhsieh.com in large paper-gold serif (plus a clickable link).
+// b1 HERO a hairline draws, the closing line, then garyhsieh.com in large paper-gold serif — the text itself is clickable.
 import * as THREE from 'three';
 import { E, clamp } from '@engine/scene.js';
 import { byId, SCRIPT } from '../script.js';
@@ -51,7 +51,8 @@ export const finale = {
     const close = T('找我聊聊', { x: X, y: 740, size: 28, weight: 500, font: 'serif', color: '#e9e0cc', tracking: 0.12 });
     const site = T('garyhsieh.com', { x: X - 4, y: 832, size: 76, weight: 700, font: 'serif', color: '#ffd696', tracking: 0.04 });
     const siteSub = T('更多筆記、課程與工具', { x: X, y: 900, size: 18, weight: 300, color: DIM, tracking: 0.4 });
-    const link = ctx.link({ href: 'https://garyhsieh.com', label: '前往網站', align: 'left' });
+    // the address itself is the link: an invisible hit area laid exactly over the big gold text
+    const link = ctx.link({ href: 'https://garyhsieh.com', cls: 'site', html: '<span></span>', title: 'garyhsieh.com' });
 
     const sh = shell(ctx, st, 'finale', { scrimStrength: 0 });
     let t = 0;
@@ -70,7 +71,8 @@ export const finale = {
         close.show(s.k(1, 0.8, 1.8, E.lin) * out, { style: 'fade', by: 'line', stagger: 0 });
         site.show(s.k(1, 1.6, 3.2, E.lin) * out, { style: 'blur', by: 'glyph', stagger: 0.5 });
         siteSub.alpha = 0.75; siteSub.show(s.k(1, 2.6, 3.6, E.lin) * out, { style: 'fade', by: 'line', stagger: 0 });
-        link.place(X + 640, 806, s.k(1, 3.4, 4.2, E.lin) * out);   // a clickable pill, bottom-right of the map
+        const sw = (site.width || 600) + 16; link.a.style.width = sw + 'px'; link.a.style.height = '96px';
+        link.place(X - 12, 832 - 50, s.k(1, 2.4, 3.2, E.lin) * out);
       },
       render(rt, s) {
         bg.u.uView.value.set(view.x0, view.y0, view.w, view.h);

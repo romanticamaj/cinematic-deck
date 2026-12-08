@@ -142,6 +142,10 @@ body.touch .load .credit a{display:inline-block;padding:12px 0}
 .deck-link.ref{padding:0;gap:0;width:64px;height:64px;border-radius:14px;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transition:box-shadow .2s}
 .deck-link.ref:hover,.deck-link.ref:focus-visible{background:transparent;border:0;box-shadow:0 0 0 2px #2a47cf,0 6px 18px rgba(42,71,207,.22)}
 body.touch .deck-link.ref{width:100px;height:100px;border-radius:22px}
+.deck-link.site{padding:0;gap:0;border-radius:6px;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.deck-link.site span{position:absolute;left:12px;right:16px;bottom:10px;height:2px;background:#ffd696;transform:scaleX(0);transform-origin:left;transition:transform .35s ease;box-shadow:0 0 10px rgba(255,180,90,.6)}
+.deck-link.site:hover,.deck-link.site:focus-visible{background:transparent;border:0}
+.deck-link.site:hover span,.deck-link.site:focus-visible span{transform:scaleX(1)}
 body.idle .deck-link{cursor:pointer}
 body.still .deck-link{transition:none}
 :root{--u:calc(var(--s,1)*1px)}

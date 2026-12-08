@@ -118,7 +118,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   function finish() {
     if (!tr) return; const { from, to } = tr;
     R[from].s.exit = 0; R[to].s.enter = 1; R[from].inst.exit && R[from].inst.exit(R[from].s);
-    cur = to; tr = null; trScale(false); fire('move'); settle(); if (queued) { queued = 0; deck.advance(); }
+    cur = to; tr = null; trScale(false); sceneT0 = performance.now(); fire('move'); settle(); if (queued) { queued = 0; deck.advance(); }
   }
   function settle() {
     R.forEach((r, i) => r.park(Math.abs(i - cur) > 1));
@@ -144,7 +144,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     r._warmP = wq = wq.then(() => doWarm(r, bg)); return r._warmP;
   }
   async function doWarm(r, bg) {
-    ev('warm', r.def.id);
+    ev('warm', r.def.id); warming = true;
     const q0 = audio.quiet; audio.quiet = true; let aborted = false; links.muted = true;
     // bg === 'idle': only work while the film is holding still (beat finished, waiting for a click / the autoplay hold)
     const calm = () => { const c = deck.cue(); return c.s === 'wait' || c.s === 'end' || c.s === 'none'; };
@@ -167,7 +167,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
       if (!r.thumb && !bg) { r.reset(s.n - 1, true); r.step(1e-4); r.render(B); r.thumb = thumb(B); }
     } catch (e) { if (!aborted) console.warn('warm', r.def.id, e && e.message); }
     finally {
-      links.muted = false; audio.quiet = q0;
+      links.muted = false; audio.quiet = q0; warming = false;
       if (aborted) r._warm = false;   // try again later, when it is off screen
       else { r.reset(0); if (bg && cur >= 0 && Math.abs(r.i - cur) > 1) r.park(true); }
     }
@@ -226,7 +226,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   let lv = 0, ema = 16, acc = 0, good = 0; const drops = LEVELS.map(() => 0);
   const px = (i) => (LEVELS[i][0] * LEVELS[i][1]) ** 2;                      // relative pixel cost of a level
   // remember the level this device settled on, so the next visit starts there instead of re-learning from full quality
-  const LVKEY = 'deck.lv.' + (scenes[0] && scenes[0].id) + '.' + innerWidth + 'x' + innerHeight;
+  const LVKEY = 'deck.lv2.' + (scenes[0] && scenes[0].id) + '.' + innerWidth + 'x' + innerHeight;
   const remember = () => { try { localStorage.setItem(LVKEY, String(lv)); } catch { /* private mode */ } };
   if (!qs.get('lv') && !qs.has('fixq') && !headless) { try { const v = +localStorage.getItem(LVKEY); if (v > 0 && v < LEVELS.length) { lv = v; Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; } } catch { /* none */ } }
   if (qs.get('lv')) { lv = Math.min(LEVELS.length - 1, +qs.get('lv') || 0); Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; }   // ?lv=N: start at a level (tests)
@@ -239,16 +239,16 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     gfx.setQ3(Math.max(0.42, +(base * Math.sqrt(13 / want)).toFixed(2)));
   }
   const ev = (k, v) => { if (window.__prof) (window.__prof.ev = window.__prof.ev || []).push([Math.round(performance.now()), k, v]); };
-  function setLevel(i) { ev('level', i); lv = i; const [q3, q] = LEVELS[i]; if (q !== Q) { Q = q; gfx.q3 = q3; resize(); } else gfx.setQ3(q3); }
+  function setLevel(i) { ev('level', i); lv = i; stableN = 0; const [q3, q] = LEVELS[i]; if (q !== Q) { Q = q; gfx.q3 = q3; resize(); } else gfx.setQ3(q3); }
   // the display's own frame period (60 Hz → 16.7, 30 Hz Remote Desktop → 33): the fastest recent interval, drifting up slowly.
   // Resolution only drops when frames are slower than the DISPLAY allows — a 30 Hz screen is not a slow GPU.
   let per = 16.7;
   function adapt(ms) {
-    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq')) return;
+    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq') || warming || performance.now() - sceneT0 < 1500) return;
     per = Math.min(per * 1.0015, Math.max(4, ms));
     ema = ema * 0.94 + ms * 0.06; acc += ms; good = ms < per * 1.15 + 1 ? good + ms : Math.max(0, good - ms * 10);
     const i = lv;
-    if (ema > Math.max(22, per * 1.35) && acc > 1500 && i < LEVELS.length - 1) { drops[i]++; acc = good = 0; ema = per; setLevel(i + 1); }
+    if (ema > Math.max(22, per * 1.35) && acc > 2500 && i < LEVELS.length - 1) { drops[i]++; acc = good = 0; ema = per; setLevel(i + 1); }
     else if (i > 0 && good > 6000 && acc > 7000 && drops[i - 1] < 3) { acc = good = 0; setLevel(i - 1); }
   }
   function tick(dt) {
@@ -286,7 +286,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   if (PARTS) { PROF.parts = PARTS.rows;
     const wrap = (name) => { const f = gfx[name]; gfx[name] = (...a) => { const gl = gfx.gl, q = gl.createQuery(); gl.beginQuery(TQ.TIME_ELAPSED_EXT, q); f(...a); gl.endQuery(TQ.TIME_ELAPSED_EXT); PARTS.pend.push([q, name, PARTS.cur]); }; };
     wrap('draw'); wrap('post'); }
-  let pend = [], cEma = 0, cN = 0, cGood = 0;
+  let pend = [], cEma = 0, cN = 0, cGood = 0, stableN = 0, sceneT0 = 0, warming = false;
   function measure(t, c0, q) {
     const gl = gfx.gl; if (q) gl.endQuery(TQ.TIME_ELAPSED_EXT);
     const cpu = performance.now() - c0;
@@ -308,13 +308,16 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     if (headless || document.hidden || qs.has('fixq')) return;
     cEma = cN ? cEma * 0.9 + c * 0.1 : c; cN++;
     const i = lv;
-    if (cN > 20 && cEma > 12.5 && i < LEVELS.length - 1) {
-      // far over budget: jump straight to the level whose pixel count should fit (cost ∝ pixels), not one step at a time
-      let j = i + 1; while (j < LEVELS.length - 1 && cEma * px(j) / px(i) > 11) j++;
-      drops[i]++; cN = 0; cGood = 0; setLevel(j); remember(); return; }
+    // only judge steady playback: not while scenes are being prepared in the background, not in the first ~1.5 s of a scene
+    if (warming || performance.now() - sceneT0 < 1500) { cN = 0; return; }
+    if (cN > 60 && cEma > 12.5 && i < LEVELS.length - 1) {
+      // step down one level; only when far over budget (>2×) jump to the level whose pixel count should fit
+      let j = i + 1; if (cEma > 25) while (j < LEVELS.length - 1 && cEma * px(j) / px(i) > 11) j++;
+      drops[i]++; cN = 0; cGood = 0; setLevel(j); return; }
+    if (++stableN === 900) remember();                                     // persist a level only after ~15 s of steady play
     const up = i > 0 ? px(i - 1) / px(i) : 0;                           // cost grows with pixel count
     cGood = i > 0 && cEma * up < 9 ? cGood + 1 : 0;
-    if (cGood > 360 && drops[i - 1] < 3) { cN = 0; cGood = 0; setLevel(i - 1); remember(); }
+    if (cGood > 240 && drops[i - 1] < 3) { cN = 0; cGood = 0; setLevel(i - 1); }
   }
   function loop(t) {
     requestAnimationFrame(loop); if (paused || frozen) { last = t; return; }

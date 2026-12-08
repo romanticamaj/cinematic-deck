@@ -14,12 +14,20 @@ export function countUnits(str) {
 }
 
 export function lintScene(s, facts) {
-  const E = [], id = s.id || '?', B = s.beats || [], n = B.length;
-  if (n < 2 || n > 4) E.push(`${id}: needs 2–4 beats (has ${n})`);
+  const E = [], id = s.id || '?', B = s.beats || [], n = B.length, story = B.filter((b) => !b.phone).length;
+  if (story < 2 || story > 4) E.push(`${id}: needs 2–4 story beats (has ${story})`);
+  B.forEach((b, i) => { if (b.phone && i !== n - 1) E.push(`${id}: the phone (slide) beat must be last`); });
+  if (s.slide) {
+    if (!B.length || !B[n - 1].phone) E.push(`${id}: slide given but no phone beat`);
+    if (countUnits(s.slide.title || '') > 16) E.push(`${id}: slide title > 16 字`);
+    const P = s.slide.points || []; if (P.length < 2 || P.length > 4) E.push(`${id}: slide needs 2–4 points`);
+    P.forEach((q, i) => { if (countUnits(q) > 22) E.push(`${id}: slide point ${i} is ${countUnits(q)} > 22 字`); });
+  }
   if (!s.enterWith) E.push(`${id}: missing enterWith`);
   if (typeof s.heroBeat !== 'number' || s.heroBeat < 0 || s.heroBeat >= n) E.push(`${id}: heroBeat must index a beat`);
   B.forEach((b, i) => {
-    if (i === s.heroBeat) { if (b.dur < 9 || b.dur > 14) E.push(`${id}: hero beat ${i} must be 9–14 s (is ${b.dur})`); }
+    if (b.phone) { if (b.dur < 8 || b.dur > 14) E.push(`${id}: phone beat must be 8–14 s (is ${b.dur})`); }
+    else if (i === s.heroBeat) { if (b.dur < 9 || b.dur > 14) E.push(`${id}: hero beat ${i} must be 9–14 s (is ${b.dur})`); }
     else if (b.dur < 4 || b.dur > 7) E.push(`${id}: beat ${i} must be 4–7 s (is ${b.dur})`);
   });
   if (n && !((B[0].delay ?? 0) >= 1 && (B[0].delay ?? 0) <= 3)) E.push(`${id}: first beat delay must be 1–3 s`);

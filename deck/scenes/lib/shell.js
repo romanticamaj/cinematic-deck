@@ -6,7 +6,8 @@
 // Pure function of beat state.
 import * as THREE from 'three';
 import { reveal, scrim, E, clamp } from '@engine/scene.js';
-import { byId } from '../../script.js';
+import { byId, SCRIPT } from '../../script.js';
+import { phoneLayer } from './phone.js';
 import { FACTS } from '../../facts.js';
 
 export const PAPER = '#ede6d6';
@@ -28,6 +29,8 @@ export function shell(ctx, st, id, { headY = 930, heroY = 930, align = 'left', s
   const heads = S.headlines.map((h, b) => h ? ov.add(ctx.text(h, { x: cx, y: b === S.heroBeat ? heroY : headY, size: b === S.heroBeat ? 92 : 70, weight: b === S.heroBeat ? 700 : 600, font: 'serif', color: headColor, align, valign: 'bottom', tracking: 0.02, maxWidth: 1500, leading: 1.2, order: 15, shadow: 0.35 })) : null);
   const caps = S.captions.map((c) => ov.add(ctx.text(c, { x: 960, y: 1080 - BAR / 2, size: 27, weight: 500, color: '#f4f1ea', align: 'center', valign: 'middle', maxWidth: 1240, leading: 1.3, order: 22, shadow: 0.4 })));
 
+  const phone = S.slide ? phoneLayer(ctx, S, { index: SCRIPT.indexOf(S) + 1, total: SCRIPT.length }) : null;
+
   const api = {
     S, heads, caps,
     // headline timing (seconds into each beat); scenes may override per beat via opts.headAt[b]
@@ -41,8 +44,9 @@ export function shell(ctx, st, id, { headY = 930, heroY = 930, align = 'left', s
       caps.forEach((c, b) => reveal(c, s, b, { a: 0.15, z: 0.45, style: 'fade', by: 'line', stagger: 0 }));
       let w = 0; for (let b = 0; b < n; b++) if (heads[b]) { const a = headAt?.[b] ?? (b === 0 ? 1.4 : 0.9); w = Math.max(w, s.k(b, a - 0.3, a + 0.8, E.lin) * (b + 1 < n ? 1 - s.k(b + 1, 0, 0.8, E.lin) : 1)); }
       sc.set(scrimStrength * w * (1 - clamp(s.exit * 1.5)));
+      if (phone) phone.update(s);
     },
-    post(rt) { sc.draw(rt); bars.render(rt); },
+    post(rt) { sc.draw(rt); if (phone) phone.draw(rt); bars.render(rt); },
   };
   const prevPost = st.post; st.post = (rt, s) => { if (prevPost) prevPost(rt, s); api.post(rt); };
   return api;

@@ -53,6 +53,7 @@
 - 藍鵲是程式生成的參數化模型（`deck/scenes/lib/paper.js` 的 `MAGPIE`）：比例、配色、羽片數、尾羽長度、燈籠腹的亮度都是一個數字，`magpie(W, { tail: { len: 1.8 } })` 就能改。外形以 Codex 畫的設定圖（`art-src/bird2/magpie_sheet.png`）為參考，逐輪「找出五個最大差異 → 修 → 重拍」對齊；`deck-dev-bird/` 是只有鳥的實驗台（含拆層除錯視角）。
 - 場景小物件（天燈、十分老街、船、瀑布、車站、蚵寮、茶屋……）同樣用「Codex 參考圖 → 道具實驗台 → 五大差異迴圈」打磨，參數化建在 `deck/scenes/lib/props-*.js`；參考圖與 prompt 在 `art-src/ref/<區域>/`。
 - 開場是靜態的「遊戲標題畫面」：Codex 畫的全台紙紮全景（`deck/assets/keyart.webp`，參考 `art-src/ref/title/`）、電影字體標題、讀取中引信；讀完按任意鍵或點擊開始（同時開聲音），`?auto` 會自己開始，`?title` 停在標題畫面（拍海報用）。標題文字在 `deck/deck.json` 的 `card`。
+- 每一課結束都有一拍「手機投影片」：主角視角拿起手機（Codex 畫的剪紙雙手，`art-src/pov/` → `tools/pov.py` → `deck/assets/pov_phone.webp`），推進到螢幕滿版看一張傳統投影片（這一課的重點，逐點出現），再拉出、放下手機回到故事。內容在 `deck/script.js` 的 `SLIDES`，畫法在 `deck/scenes/lib/phone.js`（疊在場景最後一格上，不動場景鏡頭與轉場）。
 - 右下角的推進提示是底部黑邊裡的「場記板」：幕數 · 每拍刻度 ·「繼續」細線箭頭；自動播放時箭頭線會像引信一樣填滿倒數。
 - `npm run lint` 檢查每一場的節奏和字數規則；`npm test` 跑單元測試。
 

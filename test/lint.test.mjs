@@ -13,7 +13,11 @@ const ok = () => ({
 const has = (errs, re) => assert.ok(errs.some((e) => re.test(e)), `expected ${re} in ${JSON.stringify(errs)}`);
 
 test('valid scene passes', () => assert.deepEqual(lintScene(ok(), facts), []));
-test('beat count 2–4', () => { const s = ok(); s.beats = [{ dur: 10, delay: 1.5 }]; s.heroBeat = 0; for (const k of ['headlines', 'captions', 'notes', 'sources', 'illustration']) s[k] = s[k].slice(0, 1); has(lintScene(s, facts), /2–4 beats/); });
+test('beat count 2–4', () => { const s = ok(); s.beats = [{ dur: 10, delay: 1.5 }]; s.heroBeat = 0; for (const k of ['headlines', 'captions', 'notes', 'sources', 'illustration']) s[k] = s[k].slice(0, 1); has(lintScene(s, facts), /2–4 story beats/); });
+const withPhone = () => { const s = ok(); s.slide = { title: '重點', points: ['第一點', '第二點'] }; s.beats.push({ dur: 9, phone: true }); for (const [k, v] of [['headlines', ''], ['captions', 'c'], ['notes', 'n'], ['sources', null], ['illustration', false]]) s[k].push(v); return s; };
+test('phone (slide) beat: valid, not counted as a story beat', () => assert.deepEqual(lintScene(withPhone(), facts), []));
+test('phone beat must be last and 8–14 s', () => { const s = withPhone(); s.beats[2].dur = 5; has(lintScene(s, facts), /phone beat must be 8–14/); const t = withPhone(); t.beats.unshift(t.beats.pop()); t.beats[1].delay = undefined; has(lintScene(t, facts), /must be last/); });
+test('slide needs 2–4 short points', () => { const s = withPhone(); s.slide.points = ['只有一點']; has(lintScene(s, facts), /2–4 points/); const t = withPhone(); t.slide.points[0] = '這是一個非常非常非常非常非常非常非常長的重點句子喔'; has(lintScene(t, facts), /> 22 字/); });
 test('hero beat 9–14 s', () => { const s = ok(); s.beats[1].dur = 8; has(lintScene(s, facts), /hero/); });
 test('normal beats 4–7 s', () => { const s = ok(); s.beats[0].dur = 8; has(lintScene(s, facts), /4–7/); });
 test('first beat waits 1–3 s', () => { const s = ok(); s.beats[0].delay = 0; has(lintScene(s, facts), /delay/); });

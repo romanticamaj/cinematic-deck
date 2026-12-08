@@ -1,0 +1,95 @@
+// 每一課收尾的「手機投影片」：主角視角拿起手機 → 推進到螢幕滿版，看一張傳統投影片（這一課的重點）
+// → 拉出 → 放下手機，回到場景最後一格。由 shell 在場景調色之後、字幕黑邊之前疊上去，所以場景本身的鏡頭、
+// 轉場構圖都不受影響。純函數：只看 beat 狀態 s。
+// 素材：deck/assets/pov_phone.webp（Codex 畫的雙手拿手機剪紙，art-src/pov/），螢幕框位置在 pov.js（tools/pov.py 產生）。
+import * as THREE from 'three';
+import { E, clamp, lerp } from '@engine/scene.js';
+import { POV } from './pov.js';
+
+const PIC = { y: 100, h: 880 };              // picture area between the letterbox bars (logical px)
+const INK = '#1b2440', SUB = '#7b8295', BLUE = '#2a47cf', PAGE = '#fbf9f4';
+
+export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
+  const { gfx, view } = ctx, sl = S.slide, pb = S.phoneBeat, D = S.beats[pb].dur;
+  const has = !!(window.__ASSETS || {}).pov_phone;
+  const hand = has ? ctx.tex('pov_phone', { srgb: false }) : null;
+  const IMG = has ? POV.img : [1536, 1024], SCR = has ? POV.screen : [400, 300, 736, 339];   // [x, y, w, h] image px, y down
+
+  // ---- the slide: a traditional 16:9-ish deck page laid out over the picture area, rendered into its own target
+  const srt = gfx.target({}), sov = ctx.overlay();
+  const fill = gfx.pass(`uniform vec3 uC; void main(){ vec2 q=vUv; float g=.035*smoothstep(.2,1.,q.x)*smoothstep(.1,.9,q.y); o=vec4(uC*(1.-g*.3)+g*vec3(.16,.22,.55)*.15,1.); }`, { uC: new THREE.Color(PAGE) });
+  const X = 150, num = String(index).padStart(2, '0');
+  const P = (o) => sov.add(new ctx.Panel(o));
+  P({ x: 0, y: PIC.y, w: 1920, h: 10, color: BLUE, order: 1 });                                  // top band
+  P({ x: X, y: 1080 - PIC.y - 86, w: 1920 - 2 * X, h: 1, color: '#c9c3b4', order: 1 });           // footer rule
+  const kick = sov.add(ctx.text(`第 ${num} 課　${S.title}`, { x: X, y: 178, size: 26, weight: 500, color: SUB, tracking: 0.2, valign: 'middle', order: 2, shadow: 0 }));
+  const title = sov.add(ctx.text(sl.title, { x: X, y: 222, size: 78, weight: 900, color: INK, tracking: 0.01, valign: 'top', maxWidth: 1620, leading: 1.15, order: 2, shadow: 0 }));
+  const big = sov.add(ctx.text(num, { x: 1920 - X + 10, y: 560, size: 400, weight: 900, color: '#e6e9f4', tracking: -0.04, align: 'right', valign: 'middle', order: 1, shadow: 0 }));
+  const rule = P({ x: X, y: 352, w: 120, h: 7, color: BLUE, order: 2 });
+  const n = sl.points.length, gap = n > 3 ? 104 : 124, y0 = 438;
+  const pts = sl.points.map((t, i) => ({
+    dot: P({ x: X + 4, y: y0 + i * gap - 9, w: 18, h: 18, r: 3, color: BLUE, order: 2 }),
+    t: sov.add(ctx.text(t, { x: X + 52, y: y0 + i * gap, size: 46, weight: 500, color: '#262c40', tracking: 0.01, valign: 'middle', maxWidth: 1560, order: 2, shadow: 0 })),
+  }));
+  const foot = sov.add(ctx.text('一隻紙做的鳥　·　從文字接龍，到會做事的代理', { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#9a9fac', tracking: 0.12, valign: 'middle', order: 2, shadow: 0 }));
+  const page = sov.add(ctx.text(`${num} / ${String(total).padStart(2, '0')}`, { x: 1920 - X, y: 1080 - PIC.y - 46, size: 22, weight: 500, font: 'mono', color: '#9a9fac', align: 'right', valign: 'middle', order: 2, shadow: 0 }));
+
+  // ---- background: cheap depth-of-field (1/8 res tent blur) + dim, then the phone & hands composite
+  const small = gfx.target({ scale: 0.125 });
+  const down = gfx.pass(`uniform sampler2D tA; uniform vec2 uPx; void main(){ vec3 c=vec3(0.); for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++) c+=texture(tA,vUv+vec2(x,y)*uPx*2.).rgb; o=vec4(c/25.,1.); }`, { tA: null, uPx: new THREE.Vector2() });
+  const back = gfx.pass(`uniform sampler2D tA; uniform vec2 uPx; uniform float uA,uDim; void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++) c+=texture(tA,vUv+vec2(x,y)*uPx).rgb; c/=9.;
+      float v=1.-.35*smoothstep(.35,.95,length((vUv-.5)*vec2(1.6,1.))); o=vec4(c*(1.-uDim)*v,uA); }`,
+    { tA: null, uPx: new THREE.Vector2(), uA: 0, uDim: 0 }, { blending: THREE.NormalBlending, transparent: true });
+  const comp = gfx.pass(`uniform sampler2D tH,tS; uniform float uHas,uOn,uK,uGlare,uLit; uniform vec4 uView,uScr; uniform vec2 uImg,uC;
+    float sdBox(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+    void main(){
+      vec2 L=vec2(uView.x+vUv.x*uView.z, uView.y+(1.-vUv.y)*uView.w);          // logical px (y down)
+      vec2 sc=uScr.xy+uScr.zw*.5; vec2 I=(L-uC)/uK+sc;                           // image px (y down)
+      float px=1./uK;                                                             // one screen pixel in image px
+      vec4 col=vec4(0.);
+      if(uHas>.5){ if(I.x>0.&&I.y>0.&&I.x<uImg.x&&I.y<uImg.y) col=texture(tH,vec2(I.x/uImg.x,1.-I.y/uImg.y)); }
+      else { float b=sdBox(I-sc,uScr.zw*.5+vec2(26.,22.),34.); col=vec4(vec3(.09,.09,.11),1.-smoothstep(-px,px,b)); }
+      float rr=min(uScr.z,uScr.w)*.06, d=sdBox(I-sc,uScr.zw*.5-1.,rr), m=1.-smoothstep(-px,px,d);
+      if(m>0.){ vec2 q=(I-uScr.xy)/uScr.zw; vec2 Sl=vec2(q.x*1920.,${PIC.y.toFixed(1)}+q.y*${PIC.h.toFixed(1)});
+        vec3 s=texture(tS,vec2((Sl.x-uView.x)/uView.z,1.-(Sl.y-uView.y)/uView.w)).rgb*uLit;
+        float gl=smoothstep(.16,.0,abs(q.x+q.y*.55-.42))*.35+smoothstep(.0,1.,1.-q.y)*.08;   // a soft diagonal sheen on the glass
+        s+=uGlare*gl*vec3(1.,.98,.95)*.12; col=vec4(mix(col.rgb,s,m),max(col.a,m)); }
+      o=vec4(col.rgb,col.a*uOn); }`,
+    { tH: hand, tS: srt.texture, uHas: has ? 1 : 0, uOn: 0, uK: 1, uGlare: 1, uLit: 1, uView: new THREE.Vector4(), uScr: new THREE.Vector4(...SCR), uImg: new THREE.Vector2(...IMG), uC: new THREE.Vector2() },
+    { blending: THREE.NormalBlending, transparent: true });
+
+  // resting pose: hands wide enough that the sleeves leave the frame at both sides; zoomed: screen covers the picture area
+  const kz = Math.max(1920 / SCR[2], PIC.h / SCR[3]) * 1.035;
+  const st = { on: 0, up: 0, zoom: 0 };
+  return {
+    update(s) {
+      if (!(s.p[pb] > 0)) { st.on = 0; return; }
+      const up = s.k(pb, 0, 1.1, E.out3) * (1 - s.k(pb, D - 1.05, D - 0.05, E.in3));
+      const zoom = s.k(pb, 1.0, 2.1, E.io3) * (1 - s.k(pb, D - 2.1, D - 1.1, E.io3));
+      st.on = up > 0.001 ? 1 : 0; st.up = up; st.zoom = zoom;
+      const tIn = 2.0;
+      kick.show(s.k(pb, 0.2, 0.9, E.lin), { style: 'fade', by: 'line', stagger: 0 });
+      title.show(s.k(pb, tIn, tIn + 0.8, E.lin), { style: 'rise', by: 'line', stagger: 0 });
+      rule.alpha(s.k(pb, tIn + 0.3, tIn + 0.9, E.lin));
+      pts.forEach((q, i) => { const a = tIn + 0.8 + i * 1.0; q.t.show(s.k(pb, a, a + 0.6, E.lin), { style: 'rise', by: 'line', stagger: 0 }); q.dot.alpha(s.k(pb, a, a + 0.3, E.lin)); });
+      big.show(s.k(pb, 1.6, 2.6, E.lin), { style: 'fade', by: 'line', stagger: 0 });
+      foot.show(1, { style: 'fade', by: 'line', stagger: 0 }); page.show(1, { style: 'fade', by: 'line', stagger: 0 });
+      // hand-held drift (fades out as we push in), rise from below
+      const bob = (1 - zoom) * up, t = s.t;
+      const cx = lerp(960 + Math.sin(t * 0.7) * 6 * bob, 960, zoom), cy = lerp(1080 + 640, 560 + Math.sin(t * 0.9 + 1) * 5 * bob, up);
+      const C = comp.u; C.uC.value.set(cx, lerp(cy, 540, zoom)); const k0 = Math.max(1.25, (view.w + 40) / IMG[0]); C.uK.value = lerp(k0, kz, zoom); C.uGlare.value = 1 - zoom; C.uLit.value = lerp(0.96, 1, zoom);
+      C.uOn.value = clamp(up * 4) * (1 - clamp(s.exit * 3));
+      back.u.uA.value = clamp(up * 1.6) * (1 - clamp(s.exit * 3)); back.u.uDim.value = 0.42;
+    },
+    draw(rt) {
+      if (!st.on) return;
+      const v = view; comp.u.uView.value.set(v.x0, v.y0, v.w, v.h);
+      // blur the finished scene frame behind the phone
+      down.u.tA.value = rt.texture; down.u.uPx.value.set(1 / rt.width, 1 / rt.height); down.render(small);
+      back.u.tA.value = small.texture; back.u.uPx.value.set(1 / small.width, 1 / small.height); back.render(rt);
+      // the slide page
+      fill.render(srt); sov.render(srt);
+      comp.render(rt);
+    },
+  };
+}

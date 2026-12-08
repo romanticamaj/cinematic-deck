@@ -119,18 +119,49 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   function settle() {
     R.forEach((r, i) => r.park(Math.abs(i - cur) > 1));
     for (const k in T) if (k !== 'fade' && T[k].inst && !T[k].parked && k !== (scenes[cur + 1] || {}).enterWith && k !== scenes[cur].enterWith) { gfx.park(T[k], true); T[k].parked = true; }
-    if (!headless) for (const d of [1, 2]) { const r = R[cur + d]; if (r && !r._warm) setTimeout(() => warm(r), 250 * d); }
+    if (!headless) for (const d of [1, 2]) { const r = R[cur + d]; if (r && !r._warm) setTimeout(() => warm(r, { bg: d === 1 ? true : 'idle' }), 250 * d); }
   }
-  async function warm(r) {
-    if (r._warm) return; r._warm = true; const q0 = audio.quiet; audio.quiet = true;
+  // compile every program a callback would draw, without drawing: render() is swapped for compileAsync, which uses
+  // KHR_parallel_shader_compile where available, so shader compilation no longer freezes the main thread
+  async function precompile(fn) {
+    const R = gfx.r; if (!R.compileAsync) return; const orig = R.render, jobs = [];
+    R.render = (sc, cam) => { try { jobs.push(R.compileAsync(sc, cam).catch(() => {})); } catch { /* compile later */ } };
+    try { fn(); } catch { /* the real warm pass below reports errors */ } finally { R.render = orig; }
+    await Promise.all(jobs);
+  }
+  // warm = build a scene, compile its programs, draw each beat and its entry transition once (so playback never stalls).
+  // Warms run one at a time (a queue) and yield a frame between steps, so they can run in the background while the film
+  // plays; a scene that becomes the current/transitioning one mid-warm is left alone (no state reset under the viewer).
+  let wq = Promise.resolve();
+  const nextFrame = () => new Promise((res) => requestAnimationFrame(() => res()));
+  const busy = (r) => r.i === cur || (tr && (tr.to === r.i || tr.from === r.i));
+  function warm(r, { bg = false } = {}) {
+    if (r._warm) return r._warmP || Promise.resolve(); r._warm = true;
+    r._warmP = wq = wq.then(() => doWarm(r, bg)); return r._warmP;
+  }
+  async function doWarm(r, bg) {
+    const q0 = audio.quiet; audio.quiet = true; let aborted = false;
+    // bg === 'idle': only work while the film is holding still (beat finished, waiting for a click / the autoplay hold)
+    const calm = () => { const c = deck.cue(); return c.s === 'wait' || c.s === 'end' || c.s === 'none'; };
+    const step = async () => {
+      if (bg) await nextFrame();
+      if (bg === 'idle') while (!calm()) { await nextFrame(); if (busy(r)) break; }
+      if (bg && busy(r)) { aborted = true; throw new Error('busy'); }
+    };
     try {
-      await r.init(); r.park(false); const s = r.s;
-      for (let b = 0; b < s.n; b++) { r.reset(b, true); s.p[b] = 0.5; if (b === 0 && r.inst.enter) r.inst.enter(s); r.step(1e-4); r.render(B); }
-      const t = getT(r.def.enterWith || 'fade'); r.reset(0); s.enter = 0.5; r.step(1e-4); t.inst.start && t.inst.start();
+      if (bg && busy(r)) { aborted = true; return; }
+      await step(); await r.init(); await step(); r.park(false); const s = r.s;
+      await precompile(() => { for (let b = 0; b < s.n; b++) { r.reset(b, true); s.p[b] = 0.5; if (b === 0 && r.inst.enter) r.inst.enter(s); r.step(1e-4); r.render(B); } });
+      for (let b = 0; b < s.n; b++) { await step(); r.reset(b, true); s.p[b] = 0.5; if (b === 0 && r.inst.enter) r.inst.enter(s); r.step(1e-4); r.render(B); }
+      await step(); const t = getT(r.def.enterWith || 'fade'); r.reset(0); s.enter = 0.5; r.step(1e-4); t.inst.start && t.inst.start();
       for (const p of [0.25, 0.5, 0.75]) t.inst.render({ A: B, B, p, out: X, a: r, b: r, sa: s, sb: s, time: 0 });
-      if (!r.thumb) { r.reset(s.n - 1, true); r.step(1e-4); r.render(B); r.thumb = thumb(B); }
-    } catch (e) { console.warn('warm', r.def.id, e && e.message); }
-    r.reset(0); audio.quiet = q0;
+      if (!r.thumb) { await step(); r.reset(s.n - 1, true); r.step(1e-4); r.render(B); r.thumb = thumb(B); }
+    } catch (e) { if (!aborted) console.warn('warm', r.def.id, e && e.message); }
+    finally {
+      audio.quiet = q0;
+      if (aborted) r._warm = false;   // try again later, when it is off screen
+      else { r.reset(0); if (bg && cur >= 0 && Math.abs(r.i - cur) > 1) r.park(true); }
+    }
   }
   const thumbRT = gfx.target({ w: 384, h: 216, type: THREE.UnsignedByteType });
   function thumb(src) {
@@ -139,11 +170,23 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     for (let y = 0; y < 216; y++) im.data.set(px.subarray((215 - y) * 384 * 4, (216 - y) * 384 * 4), y * 384 * 4);
     g.putImageData(im, 0, 0); return c.toDataURL('image/jpeg', 0.82);
   }
-  deck.warmAll = async (progress) => {
-    resize();
-    for (let i = 0; i < R.length; i++) {
+  // warm the first `upTo` scenes now (the loader waits on this); the rest are warmed by warmRest() in the background
+  deck.warmAll = async (progress, { upTo = R.length } = {}) => {
+    resize(); const n = Math.min(upTo, R.length);
+    for (let i = 0; i < n; i++) {
       await new Promise((r) => setTimeout(r, 0)); await warm(R[i]); gfx.gl.finish(); if (i > 1) R[i].park(true);
-      progress && progress((i + 1) / R.length); await new Promise((r) => requestAnimationFrame(r));
+      progress && progress((i + 1) / n); await new Promise((r) => requestAnimationFrame(r));
+    }
+  };
+  // background warm, nearest-ahead scene first; never touches the scene on screen
+  deck.warmRest = async () => {
+    for (;;) {
+      const left = R.map((r, i) => i).filter((i) => !R[i]._warm); if (!left.length) return;
+      const order = left.filter((i) => !busy(R[i])).sort((a, b) => ((a - cur + R.length) % R.length) - ((b - cur + R.length) % R.length));
+      if (!order.length) { await new Promise((res) => setTimeout(res, 800)); continue; }
+      const r = R[order[0]];
+      await warm(r, { bg: 'idle' }); if (!R[order[0]]._warm) continue;
+      await new Promise((res) => setTimeout(res, 120));
     }
   };
 

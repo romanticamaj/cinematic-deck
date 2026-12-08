@@ -47,15 +47,15 @@ export async function boot({ scenes, transitions, audio }) {
   const fit = () => document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080).toFixed(4)); fit(); addEventListener('resize', fit);
   let deck;
   try {
-    await loadFonts(); load.classList.add('f');
-    deck = await createDeck({ canvas, scenes, transitions, audio, qs });
+    await loadFonts(); performance.mark('deck:fonts'); load.classList.add('f');
+    deck = await createDeck({ canvas, scenes, transitions, audio, qs }); performance.mark('deck:created');
   } catch (e) {
     console.error(e); load.remove();
     const d = document.createElement('div'); d.className = 'help'; d.textContent = tr('This presentation needs WebGL 2. Please open it in a recent version of Chrome, Edge, Safari or Firefox.', '이 프레젠테이션은 WebGL 2가 필요해요. 최신 Chrome, Edge, Safari 또는 Firefox에서 열어 주세요.'); ui.append(d); return;
   }
   window.__deck = deck;
   deck.errors = errors;
-  if (!qs.has('quick') && !qs.has('headless')) await deck.warmAll((p) => { bar.style.transform = `scaleX(${p.toFixed(3)})`; bar.parentNode.style.setProperty('--p', p.toFixed(3)); pct.textContent = Math.round(p * 100); });
+  performance.mark('deck:warm0'); if (!qs.has('quick') && !qs.has('headless')) await deck.warmAll((p) => { bar.style.transform = `scaleX(${p.toFixed(3)})`; bar.parentNode.style.setProperty('--p', p.toFixed(3)); pct.textContent = Math.round(p * 100); }, { upTo: qs.has('full') ? 99 : 2 });
   // ready: wait for a click / key (this also unlocks audio). Autoplay and automation start by themselves.
   if (!qs.has('headless')) {
     lbl.textContent = touch ? tr('Tap to begin', '탭하여 시작') : tr('Click to begin', '클릭하여 시작'); load.classList.add('ready');
@@ -67,6 +67,7 @@ export async function boot({ scenes, transitions, audio }) {
       if (qs.has('title')) { /* hold on the title card (stills, posters) */ } else if (navigator.webdriver || qs.has('quick')) go(); else if (qs.has('auto')) setTimeout(go, 2600);
     });
   }
+  performance.mark('deck:start');
   load.classList.add('gone'); setTimeout(() => load.remove(), 1400);
   // replay the title card from the outline (片頭): a still card; tap / click / any key starts the film from scene 1
   deck.showTitle = () => {
@@ -80,6 +81,8 @@ export async function boot({ scenes, transitions, audio }) {
   const id = m && scenes.some((s) => s.id === m[1]) ? m[1] : scenes[0].id;
   await deck.start(id, m && m[2] ? +m[2] - 1 : 0);
   if (!qs.has('headless')) installUI(deck, scenes);
+  // the rest of the scenes are prepared in the background while the first one plays (?full waits for all up front)
+  if (!qs.has('headless') && !qs.has('quick')) setTimeout(() => deck.warmRest(), 1500);
   window.ready = true;
   return deck;
 }

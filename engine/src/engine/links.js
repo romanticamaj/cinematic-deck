@@ -23,14 +23,14 @@ export function assetTexture(name, { srgb = true, aniso = 8 } = {}) {
 export function createLinks(view) {
   const all = [];
   const ui = () => document.getElementById('ui');
-  function link({ href, label, sub = '', align = 'left' }) {
+  function link({ href, label, sub = '', align = 'left', cls = '', html = '', title = '' }) {
     const a = document.createElement('a');
-    a.className = 'deck-link'; a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.innerHTML = `<b>${label}</b>${sub ? `<span>${sub}</span>` : ''}<i>↗</i>`;
+    a.className = 'deck-link' + (cls ? ' ' + cls : ''); if (title) { a.title = title; a.setAttribute('aria-label', title); } a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.innerHTML = html || `<b>${label}</b>${sub ? `<span>${sub}</span>` : ''}<i>↗</i>`;
     for (const ev of ['pointerdown', 'pointerup', 'click', 'mousedown']) a.addEventListener(ev, (e) => e.stopPropagation());
     a.style.opacity = '0'; a.style.pointerEvents = 'none';
-    const L = { a, want: 0, x: 0, y: 0, shown: -1, align, attached: false,
-      place(x, y, alpha = 1) { L.x = x; L.y = y; L.want = alpha; return L; } };
+    const L = { a, want: 0, x: 0, y: 0, k: 1, shown: -1, align, attached: false,
+      place(x, y, alpha = 1, k = 1) { L.x = x; L.y = y; L.want = alpha; L.k = k; return L; } };   // k: extra scale (e.g. a zooming slide)
     all.push(L); return L;
   }
   function apply() {
@@ -40,7 +40,7 @@ export function createLinks(view) {
       if (!L.attached) { root.append(L.a); L.attached = true; }
       const al = Math.min(1, L.want);
       if (al > 0.01) {
-        const px = (L.x - view.x0) / view.w * cw, py = (L.y - view.y0) / view.h * ch, s = view.h ? ch / view.h : 1;
+        const px = (L.x - view.x0) / view.w * cw, py = (L.y - view.y0) / view.h * ch, s = (view.h ? ch / view.h : 1) * L.k;
         L.a.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(${L.align === 'center' ? '-50%' : L.align === 'right' ? '-100%' : '0'}, 0) scale(${s.toFixed(4)})`;
         L.a.style.transformOrigin = L.align === 'center' ? 'top center' : L.align === 'right' ? 'top right' : 'top left';
       }

@@ -9,6 +9,15 @@ import { POV } from './pov.js';
 const PIC = { y: 100, h: 880 };              // picture area between the letterbox bars (logical px)
 const INK = '#1b2440', SUB = '#7b8295', BLUE = '#2a47cf', PAGE = '#fbf9f4';
 
+// brand marks for the reference row (simplified, drawn here — not the official artwork files)
+const ICON = {
+  openai: `<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.5">${[0, 60, 120, 180, 240, 300].map((a) => `<rect x="9.2" y="2.6" width="5.6" height="11.6" rx="2.8" transform="rotate(${a} 12 12)"/>`).join('')}</svg>`,
+  claude: `<svg viewBox="0 0 24 24">${Array.from({ length: 12 }, (_, i) => `<path d="M12 12 L11.1 ${i % 2 ? 4.2 : 2.2} Q12 ${i % 2 ? 3.4 : 1.4} 12.9 ${i % 2 ? 4.2 : 2.2} Z" fill="#D97757" transform="rotate(${i * 30 + 7} 12 12)"/>`).join('')}<circle cx="12" cy="12" r="2.2" fill="#D97757"/></svg>`,
+  gemini: `<svg viewBox="0 0 24 24"><defs><linearGradient id="gmG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4285F4"/><stop offset=".55" stop-color="#9B72CB"/><stop offset="1" stop-color="#D96570"/></linearGradient></defs><path d="M12 1.5C12.7 7.4 16.6 11.3 22.5 12C16.6 12.7 12.7 16.6 12 22.5C11.3 16.6 7.4 12.7 1.5 12C7.4 11.3 11.3 7.4 12 1.5Z" fill="url(#gmG)"/></svg>`,
+  copilot: `<svg viewBox="0 0 24 24"><defs><linearGradient id="cpA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2D7CF6"/><stop offset="1" stop-color="#1DB9A6"/></linearGradient><linearGradient id="cpB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2A33A"/><stop offset="1" stop-color="#E4487F"/></linearGradient></defs><path d="M8.2 3h7.3c1.6 0 2.4 1.9 1.3 3l-6.6 6.9c-.6.6-1.4.9-2.2.9H4.5c-1.6 0-2.4-1.9-1.3-3L6 7.9 7.3 4c.2-.6.5-1 .9-1z" fill="url(#cpA)"/><path d="M15.8 21H8.5c-1.6 0-2.4-1.9-1.3-3l6.6-6.9c.6-.6 1.4-.9 2.2-.9h3.5c1.6 0 2.4 1.9 1.3 3L18 16.1 16.7 20c-.2.6-.5 1-.9 1z" fill="url(#cpB)"/></svg>`,
+};
+const VEND = [['openai', 'OpenAI'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['copilot', 'Copilot']];
+
 export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   const { gfx, view } = ctx, sl = S.slide, pb = S.phoneBeat, D = S.beats[pb].dur;
   const has = !!(window.__ASSETS || {}).pov_phone;
@@ -32,6 +41,11 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
     t: sov.add(ctx.text(t, { x: X + 52, y: y0 + i * gap, size: 46, weight: 500, color: '#262c40', tracking: 0.01, valign: 'middle', maxWidth: 1560, order: 2, shadow: 0 })),
   }));
   const foot = sov.add(ctx.text('一隻台灣藍鵲　·　從文字接龍，到會做事的 AI 代理人', { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#9a9fac', tracking: 0.12, valign: 'middle', order: 2, shadow: 0 }));
+  // reference row: the label is part of the slide; the icon chips are real links laid over the slide once it fills the frame
+  const RY = 846, touch = matchMedia('(pointer:coarse)').matches, CH = touch ? 100 : 64, CG = touch ? 24 : 18;
+  const refs = sl.refs ? VEND.filter(([v]) => sl.refs[v]) : [];
+  const refLbl = refs.length ? sov.add(ctx.text('參考資料', { x: X, y: RY, size: 22, weight: 500, color: SUB, tracking: 0.3, valign: 'middle', order: 2, shadow: 0 })) : null;
+  const chips = refs.map(([v, name], i) => ({ x: X + 150 + i * (CH + CG), L: ctx.link({ href: sl.refs[v][0], cls: 'ref', html: ICON[v], title: `${name}：${sl.refs[v][1]}` }) }));
   const page = sov.add(ctx.text(`${num} / ${String(total).padStart(2, '0')}`, { x: 1920 - X, y: 1080 - PIC.y - 46, size: 22, weight: 500, font: 'mono', color: '#9a9fac', align: 'right', valign: 'middle', order: 2, shadow: 0 }));
 
   // ---- background: cheap depth-of-field (1/8 res tent blur) + dim, then the phone & hands composite
@@ -83,6 +97,15 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
       const C = comp.u; C.uC.value.set(cx, lerp(cy, 540, zoom)); const k0 = Math.max(1.25, (view.w + 40) / IMG[0]); C.uK.value = lerp(k0, kz, zoom); C.uGlare.value = 1 - zoom; C.uLit.value = lerp(0.96, 1, zoom);
       C.uOn.value = clamp(up * 4) * (1 - clamp(s.exit * 3));
       back.u.uA.value = clamp(up * 1.6) * (1 - clamp(s.exit * 3)); back.u.uDim.value = 0.42;
+      // reference row: label after the last point; chips only while the slide fills the frame (so they are clickable where drawn)
+      const aR = tIn + 0.8 + n * 1.0 + 0.2;
+      if (refLbl) refLbl.show(K(aR, aR + 0.6, E.lin), { style: 'fade', by: 'line', stagger: 0 });
+      const k = C.uK.value, ca = clamp((zoom - 0.92) / 0.08) * C.uOn.value * K(aR + 0.2, aR + 0.8, E.lin);
+      for (const c of chips) {
+        const qx = c.x / 1920, qy = (RY - CH / 2 - PIC.y) / PIC.h;                       // slide px → screen-logical px
+        const ix = SCR[0] + qx * SCR[2] - (SCR[0] + SCR[2] / 2), iy = SCR[1] + qy * SCR[3] - (SCR[1] + SCR[3] / 2);
+        c.L.place(C.uC.value.x + ix * k, C.uC.value.y + iy * k, ca, k * SCR[2] / 1920);
+      }
     },
     draw(rt) {
       if (!st.on) return;

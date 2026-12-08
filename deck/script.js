@@ -250,10 +250,57 @@ export const SLIDES = {
   lanterns: { title: '換工具前，先問四件事', points: ['它知道什麼？（讀得到哪些資料）', '它碰得到什麼？（有哪些工具）', '它被允許做什麼？（權限）', '它能做多久？（能自己跑幾步）'],
     cap: '最後一張筆記。換你，紮一隻自己的鳥。', note: '收尾投影片：四個問題總結整部片；工具會換，問題不會。' },
 };
+// ── 每張投影片下面一排「參考資料」：OpenAI、Claude、Gemini、Copilot 各一個最相關的官方連結（2026-12 逐一確認可開啟）。
+export const REFS = {
+  workshop: { openai: ['https://help.openai.com/en/articles/7842364-how-chatgpt-and-our-foundation-models-are-developed', 'How ChatGPT and our foundation models are developed'],
+    claude: ['https://www.anthropic.com/research/tracing-thoughts-language-model', 'Tracing the thoughts of a large language model'],
+    gemini: ['https://developers.google.com/machine-learning/crash-course/llm', 'Introduction to Large Language Models'],
+    copilot: ['https://learn.microsoft.com/en-us/training/modules/introduction-large-language-models/', 'Introduction to large language models'] },
+  paddy: { openai: ['https://openai.com/index/why-language-models-hallucinate/', 'Why language models hallucinate'],
+    claude: ['https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations', 'Reduce hallucinations'],
+    gemini: ['https://aistudio.google.com/docs/google-search', 'Grounding with Google Search'],
+    copilot: ['https://learn.microsoft.com/en-us/copilot/plan/microsoft-365-copilot-application-card', 'Application card: Microsoft Copilot (limitations)'] },
+  river: { openai: ['https://developers.openai.com/api/docs/guides/conversation-state', 'Conversation state'],
+    claude: ['https://www.anthropic.com/research/effective-context-engineering-for-ai-agents', 'Effective context engineering for AI agents'],
+    gemini: ['https://aistudio.google.com/docs/long-context', 'Long context'],
+    copilot: ['https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions', 'Adding repository custom instructions for GitHub Copilot'] },
+  forest: { openai: ['https://developers.openai.com/api/docs/guides/function-calling', 'Function calling'],
+    claude: ['https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview', 'Tool use with Claude'],
+    gemini: ['https://aistudio.google.com/docs/function-calling', 'Function calling with the Gemini API'],
+    copilot: ['https://code.visualstudio.com/docs/chat/chat-overview', 'Copilot chat in VS Code (agents and tools)'] },
+  rail: { openai: ['https://developers.openai.com/api/docs/guides/tools-connectors-mcp', 'MCP servers and connectors'],
+    claude: ['https://www.anthropic.com/news/model-context-protocol', 'Introducing the Model Context Protocol'],
+    gemini: ['https://google-gemini.github.io/gemini-cli/docs/tools/mcp-server.html', 'MCP servers with the Gemini CLI'],
+    copilot: ['https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/extend-copilot-chat-with-mcp', 'Extending GitHub Copilot Chat with MCP servers'] },
+  gorge: { openai: ['https://learn.chatgpt.com/docs/security', 'Codex security (sandbox and approvals)'],
+    claude: ['https://code.claude.com/docs/en/permissions', 'Configure permissions — Claude Code'],
+    gemini: ['https://google-gemini.github.io/gemini-cli/docs/cli/sandbox.html', 'Sandboxing in the Gemini CLI'],
+    copilot: ['https://learn.microsoft.com/en-us/copilot/plan/microsoft-365-copilot-privacy', 'Data, privacy, and security for Microsoft Copilot'] },
+  houses: { openai: ['https://openai.com/codex/', 'Codex'],
+    claude: ['https://claude.com/product/cowork', 'Claude Cowork'],
+    gemini: ['https://github.com/google-gemini/gemini-cli', 'Gemini CLI'],
+    copilot: ['https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github', 'GitHub Copilot on GitHub.com'] },
+  lagoon: { openai: ['https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/', 'A practical guide to building AI agents'],
+    claude: ['https://www.anthropic.com/research/building-effective-agents', 'Building effective AI agents'],
+    gemini: ['https://adk.dev/agents/', 'Agents — Agent Development Kit (ADK)'],
+    copilot: ['https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio', 'Microsoft Copilot Studio overview'] },
+  tea: { openai: ['https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt', 'Scheduled tasks in ChatGPT'],
+    claude: ['https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills', 'Equipping agents with Agent Skills'],
+    gemini: ['https://support.google.com/gemini/answer/16316416', 'Schedules in Gemini Apps'],
+    copilot: ['https://docs.github.com/en/copilot/concepts/customizations/agent-skills', 'Agent skills — GitHub Copilot'] },
+  ridge: { openai: ['https://openai.github.io/openai-agents-python/multi_agent/', 'Agent orchestration — OpenAI Agents SDK'],
+    claude: ['https://www.anthropic.com/research/multi-agent-research-system', 'How we built our multi-agent research system'],
+    gemini: ['https://adk.dev/workflows/', 'Multi-agent workflows — ADK'],
+    copilot: ['https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-add-other-agents', 'Add other agents — Copilot Studio'] },
+  lanterns: { openai: ['https://openai.com/index/new-tools-for-building-agents/', 'New tools for building agents'],
+    claude: ['https://www.anthropic.com/news/our-framework-for-developing-safe-and-trustworthy-agents', 'Our framework for safe and trustworthy agents'],
+    gemini: ['https://research.google/pubs/an-introduction-to-googles-approach-for-secure-ai-agents/', "Google's approach for secure AI agents"],
+    copilot: ['https://learn.microsoft.com/en-us/microsoft-copilot-studio/security-and-governance', 'Security and governance — Copilot Studio'] },
+};
 const phoneDur = (sl) => 6.4 + sl.points.length * 1.2;            // 拿起 1.1s · 推進 1.1s · 逐點出現 · 閱讀 · 拉出 1.0s · 放下 1.0s
 for (const s of SCRIPT) {
   const sl = SLIDES[s.id]; if (!sl) continue;
-  s.slide = sl; s.phoneBeat = s.beats.length;
+  s.slide = sl; sl.refs = REFS[s.id] || null; s.phoneBeat = s.beats.length;
   s.beats.push({ dur: phoneDur(sl), hold: 0.8, phone: true, label: sl.title });
   s.headlines.push(''); s.captions.push(sl.cap); s.notes.push(sl.note); s.sources.push(null); s.illustration.push(false);
 }

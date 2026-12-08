@@ -22,6 +22,7 @@ export function lintScene(s, facts) {
     if (countUnits(s.slide.title || '') > 20) E.push(`${id}: slide title > 20 字`);   // room for English originals, e.g. 上下文（Context）
     const P = s.slide.points || []; if (P.length < 2 || P.length > 4) E.push(`${id}: slide needs 2–4 points`);
     P.forEach((q, i) => { if (countUnits(q) > 22) E.push(`${id}: slide point ${i} is ${countUnits(q)} > 22 字`); });
+    for (const [v, r] of Object.entries(s.slide.refs || {})) if (!Array.isArray(r) || !/^https:\/\//.test(r[0] || '') || !r[1]) E.push(`${id}: ref ${v} needs [https url, title]`);
   }
   if (!s.enterWith) E.push(`${id}: missing enterWith`);
   if (typeof s.heroBeat !== 'number' || s.heroBeat < 0 || s.heroBeat >= n) E.push(`${id}: heroBeat must index a beat`);

@@ -121,7 +121,9 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     cur = to; tr = null; trScale(false); sceneT0 = performance.now(); fire('move'); settle(); if (queued) { queued = 0; deck.advance(); }
   }
   function settle() {
-    R.forEach((r, i) => r.park(Math.abs(i - cur) > 1));
+    // far scenes give their buffers back now; the neighbours get theirs a moment after arrival (not inside the cut)
+    R.forEach((r, i) => { if (Math.abs(i - cur) > 1) r.park(true); });
+    const here = cur; setTimeout(() => { if (tr || cur !== here) return; for (const d of [-1, 1]) { const r = R[cur + d]; if (r) r.park(false); } }, 400);
     for (const k in T) if (k !== 'fade' && T[k].inst && !T[k].parked && k !== (scenes[cur + 1] || {}).enterWith && k !== scenes[cur].enterWith) { gfx.park(T[k], true); T[k].parked = true; }
     if (!headless) for (const d of [1, 2]) { const r = R[cur + d]; if (r && !r._warm) setTimeout(() => warm(r, { bg: d === 1 ? true : 'idle' }), 250 * d); }
   }
@@ -222,11 +224,14 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   }
   // adaptive resolution
   // quality levels [3D scale q3, overall scale Q]: lower the 3D scene first (text/UI stay crisp), then everything
-  const LEVELS = [[1, 1], [0.86, 1], [0.74, 1], [0.64, 1], [0.55, 1], [0.55, 0.86], [0.5, 0.74], [0.5, 0.62]];
+  // only the 3D scene scales (text/UI always full resolution): a level change just resizes a viewport — nothing reallocated,
+  // nothing re-rasterised, so changing quality mid-scene can't hitch
+  // …except on the very weakest GPUs: the last three levels also lower the overall resolution (one-time re-raster)
+  const LEVELS = [[1, 1], [0.86, 1], [0.74, 1], [0.64, 1], [0.55, 1], [0.48, 1], [0.42, 1], [0.42, 0.86], [0.4, 0.74], [0.4, 0.62]];
   let lv = 0, ema = 16, acc = 0, good = 0; const drops = LEVELS.map(() => 0);
   const px = (i) => (LEVELS[i][0] * LEVELS[i][1]) ** 2;                      // relative pixel cost of a level
   // remember the level this device settled on, so the next visit starts there instead of re-learning from full quality
-  const LVKEY = 'deck.lv2.' + (scenes[0] && scenes[0].id) + '.' + innerWidth + 'x' + innerHeight;
+  const LVKEY = 'deck.lv4.' + (scenes[0] && scenes[0].id) + '.' + innerWidth + 'x' + innerHeight;
   const remember = () => { try { localStorage.setItem(LVKEY, String(lv)); } catch { /* private mode */ } };
   if (!qs.get('lv') && !qs.has('fixq') && !headless) { try { const v = +localStorage.getItem(LVKEY); if (v > 0 && v < LEVELS.length) { lv = v; Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; } } catch { /* none */ } }
   if (qs.get('lv')) { lv = Math.min(LEVELS.length - 1, +qs.get('lv') || 0); Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; }   // ?lv=N: start at a level (tests)
@@ -236,7 +241,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     if (!TQ || qs.has('fixq')) return; const base = LEVELS[lv][0];
     ev('trScale', on); if (!on) { gfx.setQ3(base); return; }
     const want = 2 * cEma; if (!(want > 13)) return;
-    gfx.setQ3(Math.max(0.42, +(base * Math.sqrt(13 / want)).toFixed(2)));
+    gfx.setQ3(Math.max(0.3, +(base * Math.sqrt(13 / want)).toFixed(2)));
   }
   const ev = (k, v) => { if (window.__prof) (window.__prof.ev = window.__prof.ev || []).push([Math.round(performance.now()), k, v]); };
   function setLevel(i) { ev('level', i); lv = i; stableN = 0; const [q3, q] = LEVELS[i]; if (q !== Q) { Q = q; gfx.q3 = q3; resize(); } else gfx.setQ3(q3); }

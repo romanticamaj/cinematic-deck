@@ -11,6 +11,9 @@ export async function boot({ scenes, transitions, audio }) {
   addEventListener('error', (e) => errors.push('error: ' + (e.message || e.type)));
   addEventListener('unhandledrejection', (e) => errors.push('rejection: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
   const ce = console.error.bind(console); console.error = (...a) => { errors.push('console: ' + a.map(String).join(' ').slice(0, 1500)); ce(...a); };
+  // a little Taiwan blue magpie that flies along the loading line. Pure HTML/CSS transforms → the browser animates it on the
+  // compositor, so it keeps flapping smoothly even while the main thread is busy preparing scenes.
+  const BIRD = `<span class="mag"><svg class="b" viewBox="0 0 64 28"><path d="M2 15c8-1 16-3 22-3l-2 3c-6 1-13 1-20 0z" fill="#2f5fc8"/><path d="M2 15l-1 .8 4 .2z" fill="#f4f1ea"/><path d="M20 10c6-3 15-3 21 1 3 2 4 5 1 7-6 3-15 3-21 0-3-2-4-6-1-8z" fill="#3b6fd8"/><path d="M38 9c3-3 9-3 11 1 1 3-1 6-5 6-3 0-6-3-6-7z" fill="#101317"/><path d="M48 11l9 2-9 2z" fill="#e0402c"/><circle cx="45.5" cy="11.2" r="1.3" fill="#ffd66b"/><path d="M24 17c5 2 11 2 15 0" stroke="#f4f1ea" stroke-width="1.4" fill="none" opacity=".6"/></svg><svg class="w" viewBox="0 0 64 28"><path d="M28 12c2-8 7-11 13-10-3 3-6 7-7 11z" fill="#2a54b8"/><path d="M30 8l3-1M32 6l3-1" stroke="#cfe0ff" stroke-width=".8" opacity=".7"/></svg></span>`;
   const qs = new URLSearchParams(location.search), ui = document.getElementById('ui'), canvas = document.getElementById('stage');
   // phones & tablets: coarse pointer. Portrait → a rotate guide over everything until the device is turned (or dismissed).
   const touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1 && !matchMedia('(hover:hover)').matches;
@@ -41,7 +44,7 @@ export async function boot({ scenes, transitions, audio }) {
 <div class="lb top"></div><div class="lb bot"></div>
 <div class="ttl t">${card.kicker ? `<p class="kick">${card.kicker}</p>` : ''}<h1>${h1}</h1>${card.sub ? `<p class="sub">${card.sub}</p>` : ''}</div>
 <div class="credit t">${card.creditHref ? `<a href="${card.creditHref}" target="_blank" rel="noopener noreferrer">${card.credit || ''}</a>` : card.credit || ''}</div>
-<div class="st t"><span class="lbl">${status}</span><span class="pct">0</span><span class="trk"><i></i><b></b></span></div>`;
+<div class="st t"><span class="lbl">${status}</span><span class="pct">0</span><span class="trk"><i></i><b></b><span class="fly"><span class="bob">${BIRD}</span></span></span></div>`;
   load.innerHTML = cardHTML(tr('loading', '여는 중'));
   ui.append(load);
   const keepLink = (root) => root.querySelectorAll('.credit a').forEach((a) => ['pointerdown', 'click'].forEach((ev) => a.addEventListener(ev, (e) => e.stopPropagation())));
@@ -58,7 +61,7 @@ export async function boot({ scenes, transitions, audio }) {
   }
   window.__deck = deck;
   deck.errors = errors;
-  performance.mark('deck:warm0'); if (!qs.has('quick') && !qs.has('headless')) await deck.warmAll((p) => { bar.style.transform = `scaleX(${p.toFixed(3)})`; bar.parentNode.style.setProperty('--p', p.toFixed(3)); pct.textContent = Math.round(p * 100); }, { upTo: qs.has('full') ? 99 : 2 });
+  performance.mark('deck:warm0'); if (!qs.has('quick') && !qs.has('headless')) await deck.warmAll((p) => { bar.style.transform = `scaleX(${p.toFixed(3)})`; bar.parentNode.style.setProperty('--p', p.toFixed(3)); pct.textContent = Math.round(p * 100); }, { upTo: qs.has('fast') ? 2 : 99 });   // default: prepare every scene behind the title card (?fast: start after 2)
   // ready: wait for a click / key (this also unlocks audio). Autoplay and automation start by themselves.
   if (!qs.has('headless')) {
     lbl.textContent = touch ? tr('Tap to begin', '탭하여 시작') : tr('Click to begin', '클릭하여 시작'); load.classList.add('ready');

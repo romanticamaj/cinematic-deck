@@ -119,6 +119,15 @@ body.touch .load .credit a{display:inline-block;padding:12px 0}
 .load .trk i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,214,150,.2),#ffd696);transform-origin:left;transform:scaleX(0);transition:transform .35s ease}
 .load .trk::after{content:"";position:absolute;top:50%;right:0;width:calc(5*var(--u));height:calc(5*var(--u));margin:calc(-2.5*var(--u)) calc(-2.5*var(--u)) 0 0;border-radius:50%;background:rgba(243,230,200,.35)}
 .load .trk b{position:absolute;top:50%;left:calc(var(--p,0)*100%);width:calc(6*var(--u));height:calc(6*var(--u));margin:calc(-3*var(--u)) 0 0 calc(-3*var(--u));border-radius:50%;background:#fff3d6;box-shadow:0 0 calc(6*var(--u)) #ffd696,0 0 calc(16*var(--u)) #ff9d3c;transition:left .35s ease}
+.load .trk .fly{position:absolute;bottom:calc(7*var(--u));left:calc(var(--p,0)*100%);width:calc(76*var(--u));height:calc(34*var(--u));margin-left:calc(-58*var(--u));transition:left .45s cubic-bezier(.3,.7,.3,1);pointer-events:none}
+.load .trk .bob{position:absolute;inset:0;animation:bob 1.6s ease-in-out infinite;will-change:transform}
+.load .mag{position:absolute;inset:0;filter:drop-shadow(0 0 calc(6*var(--u)) rgba(120,170,255,.55))}
+.load .mag svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.load .mag .w{transform-origin:48% 46%;animation:flap .34s ease-in-out infinite alternate;will-change:transform}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.75) translateY(calc(2*var(--u)))}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-4*var(--u)))}}
+.load.ready .trk .fly{display:none}
+@media (prefers-reduced-motion:reduce){.load .mag .w,.load .trk .bob{animation:none}}
 .load.ready{cursor:pointer}
 .load.ready .pct,.load.ready .trk{display:none}
 .load.ready .lbl{animation:br 2.4s ease-in-out infinite}

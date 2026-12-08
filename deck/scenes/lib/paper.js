@@ -92,16 +92,20 @@ export function paperMat(W, { color = '#e9e1cf', color2 = null, trans = 0.25, go
           vec2 f=vUv; float sx=f.x-uShaft;
           alb=mix(uC,uC2,smoothstep(.05,.95,f.y))*vIC;
           float tipB=uTipA+.06*pow(abs(f.x-.5)*2.,2.);                         // crescent-shaped tip
-          float barb=sin(f.y*72.-abs(sx)*40.); alb*=1.-.08*smoothstep(.3,1.,barb);
+          // barbs: fade out where the stripes get finer than ~2 px (otherwise they turn into moiré)
+          float bw=fwidth(f.y*72.); float barb=sin(f.y*72.-abs(sx)*40.); alb*=1.-.08*smoothstep(.3,1.,barb)*(1.-smoothstep(.25,.6,bw));
           float bnd=uBandW>0.?smoothstep(tipB-uBandW-.014,tipB-uBandW,f.y)*(1.-smoothstep(tipB-.012,tipB,f.y)):0.;
           alb=mix(alb,uBandC,bnd); alb=mix(alb,uTipC,smoothstep(tipB-.01,tipB+.01,f.y));
-          float rw=.014*(1.-f.y*.6); alb=mix(alb,uShaftC,(1.-smoothstep(rw*.55,rw,abs(sx)))*(1.-smoothstep(.88,.98,f.y))*.8);
+          // rachis: never thinner than ~1 px on screen; when it would be, widen it and lower its contrast (no dotted line)
+          float rw=.014*(1.-f.y*.6), sxw=fwidth(sx), rwe=max(rw,sxw*1.2), rk=clamp(rw/rwe,.25,1.);
+          alb=mix(alb,uShaftC,(1.-smoothstep(rwe*.55-sxw*.5,rwe+sxw*.5,abs(sx)))*(1.-smoothstep(.88,.98,f.y))*.8*rk);
           alb*=mix(.72,1.,smoothstep(0.,.22,f.y));                             // the tucked-in base sits in shadow
           em=clamp((alb.b-alb.r)*3.,0.,1.)*(.5+.5*(1.-f.y));
         }
         alb*=1.+(fiber(gp+vL.zx*.5)-.5)*.16*uGrain;
         alb=mix(alb,uEdge,isEdge*.85);
-        vec2 e=min(vUv,1.-vUv); float trim=(1.-smoothstep(.0,.035,min(e.x,e.y)))*uGold;
+        // gold trim: anti-aliased, and faded when the band is thinner than a pixel (no stray orange specks)
+        vec2 e=min(vUv,1.-vUv); float em_=min(e.x,e.y), tw=fwidth(em_); float trim=(1.-smoothstep(.0,.035+tw,em_))*uGold*clamp(.035/max(tw*1.5,1e-5),0.,1.);
         vec3 N=normalize(vN); vec3 c=paperShade(alb,N,vW,uTrans*(1.-isEdge));
         if(trim>0.){ vec3 V=normalize(uCam-vW); vec3 H=normalize(uKeyDir+V); float sp=pow(max(dot(N,H),0.),24.); c=mix(c,vec3(1.,.72,.3)*(.35+uKeyC*(.4+2.5*sp)),trim); }
         if(dot(uEmit,uEmit)>0.) c+=uEmit*em*(.85+.15*fiber(gp*.5));          // glowing paper only
@@ -263,11 +267,13 @@ export function magpie(W, { scale = 1, glow = 1, ...over } = {}) {
   const BASE = 0.07;
   const G = new THREE.Group(), body = new THREE.Group(); body.position.y = BASE; G.add(body);
   const torso = new THREE.Group(); torso.position.y = -PP.drop; body.add(torso);                                   // perched posture tilts this
-  const fm = (o) => paperMat(W, { trans: PP.trans, rim: PP.rim, feather: true, shaftC: C.bamboo, tip: C.tip, band: C.band, emit: C.glow, emitK: 0, ...o });
+  // feathers: lighter paper grain (the fibre noise's lattice shows through as a faint grid on small cards)
+  const fm = (o) => paperMat(W, { trans: PP.trans, rim: PP.rim, feather: true, grain: 0.45, shaftC: C.bamboo, tip: C.tip, band: C.band, emit: C.glow, emitK: 0, ...o });
   const contourMat = fm({ color: '#d8d8d8', color2: '#ffffff', inst: true, ic: true, shaft: -1, mottle: 2, edge: PP.edge });
-  const flightMat = fm({ color: C.deep, color2: C.blue, inst: true, shaft: 0.35, tipAt: 0.82 });
-  const covMat = fm({ color: '#d0d0d0', color2: '#ffffff', inst: true, ic: true, shaft: -1, edge: PP.edge, gold: 0.45 });
-  const tailMat = fm({ color: C.deep, color2: C.blue, inst: true, shaft: 0.35, tipAt: 0.9, bandW: 0.09 });
+  // blue feathers get a deep-blue cut edge (a cream edge reads as bright slivers when a feather is seen edge-on)
+  const flightMat = fm({ color: C.deep, color2: C.blue, inst: true, shaft: 0.35, tipAt: 0.82, edge: '#2a3f78' });
+  const covMat = fm({ color: '#d0d0d0', color2: '#ffffff', inst: true, ic: true, shaft: -1, edge: PP.edge });   // no gold trim: at bird size it breaks into specks
+  const tailMat = fm({ color: C.deep, color2: C.blue, inst: true, shaft: 0.35, tipAt: 0.9, bandW: 0.09, edge: '#2a3f78' });
   const under = paperMat(W, { color: C.tissue, color2: '#d2def2', trans: 0.95, solid: true, emit: C.lantern, emitK: 0, mottle: 3 });
   const black = paperMat(W, { color: C.hood, color2: C.hood2, trans: 0.3, rim: PP.rim, mottle: 4, solid: true });
   const red = paperMat(W, { color: C.bill, color2: '#c9301f', trans: 0.45, rim: 0.3, solid: true });

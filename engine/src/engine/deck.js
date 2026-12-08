@@ -200,11 +200,22 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   };
 
   let lastSize = '';
+  // snap the 16:9 box to whole CSS pixels at a whole position, so the canvas maps 1:1 onto device pixels (a fractional
+  // width like 1566.2 px or a half-pixel offset makes the browser resample the whole frame: broken lines, jagged edges)
+  function snapBox() {
+    if (headless) return;
+    const vw = document.documentElement.clientWidth || innerWidth, vh = document.documentElement.clientHeight || innerHeight;
+    let w = Math.floor(Math.min(vw, vh * 16 / 9)), h = Math.floor(w * 9 / 16); if (h > vh) { h = Math.floor(vh); w = Math.floor(h * 16 / 9); }
+    const l = Math.floor((vw - w) / 2), t = Math.floor((vh - h) / 2);
+    for (const el of [canvas, document.getElementById('ui')]) if (el) Object.assign(el.style, { width: w + 'px', height: h + 'px', left: l + 'px', top: t + 'px', transform: 'none' });
+  }
   function resize() {
+    snapBox();
     const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight; const coarse = matchMedia('(pointer:coarse)').matches; let dpr = Math.min(devicePixelRatio || 1, 3);
     if (qs.get('px')) dpr = +qs.get('px');
-    // the canvas is a fixed 16:9 box (CSS); render it at the device's real pixel density, capped by a pixel budget (phones ~1080p)
-    let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt((coarse ? 1920 * 1080 : 2560 * 1440) / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
+    // the canvas is a fixed 16:9 box (CSS); render it at the device's real pixel density, capped by a pixel budget (phones ~1080p,
+    // desktop 4K — a weaker GPU is handled by the adaptive 3D scale, which keeps text and UI at full resolution)
+    let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt((coarse ? 1920 * 1080 : 3840 * 2160) / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
     const key = W + 'x' + H + '@' + Q; if (key === lastSize) return; lastSize = key;   // nothing changed: don't reallocate targets or re-raster text
     view.resize(W, H); gfx.resize(Math.max(2, Math.round(W * Q)), Math.max(2, Math.round(H * Q)), W, H); ppu = view.scale * Q; view.ppu = ppu; gfx.q = Q; type.refresh();
     for (const r of R) if (r.ready && r.inst.resize) r.inst.resize();

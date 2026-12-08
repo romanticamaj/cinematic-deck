@@ -48,7 +48,7 @@ export const finale = {
 
     // b1: closing line + the site
     const rule = ov.add(new ctx.Panel({ x: X, y: 690, w: 560, h: 1, color: GOLD, color2: 'rgba(0,0,0,0)', gradAngle: 0, order: 5 }));
-    const close = T('工具會一直換，這四個問題不會。', { x: X, y: 740, size: 28, weight: 500, font: 'serif', color: '#e9e0cc', tracking: 0.12 });
+    const close = T('找我聊聊', { x: X, y: 740, size: 28, weight: 500, font: 'serif', color: '#e9e0cc', tracking: 0.12 });
     const site = T('garyhsieh.com', { x: X - 4, y: 832, size: 76, weight: 700, font: 'serif', color: '#ffd696', tracking: 0.04 });
     const siteSub = T('更多筆記、課程與工具', { x: X, y: 900, size: 18, weight: 300, color: DIM, tracking: 0.4 });
     const link = ctx.link({ href: 'https://garyhsieh.com', label: '前往網站', align: 'left' });

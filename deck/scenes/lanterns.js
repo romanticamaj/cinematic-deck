@@ -24,6 +24,27 @@ const Q4 = ['牠知道\n什麼？', '碰得到\n什麼？', '被允許\n做什�
 const NIGHT = { key: '#9fb4ff', keyI: 0.45, keyDir: [-0.4, 0.6, -0.5], sky: '#2c3a6a', ground: '#1a1612', hemiI: 0.25, fog: '#121830', density: 0.018, lamp: '#ffb060', lampI: 2.4, lampR: 2.6, lampP: [0, 1.2, 0.3] };
 const DAWN = { key: '#ffcf98', keyI: 1.05, keyDir: [0.75, 0.32, -0.45], sky: '#b9c6e2', ground: '#5a4c3a', hemiI: 0.42, fog: '#e6d3bd', density: 0.028, lamp: '#ff9a50', lampI: 0.6, lampR: 1.4, lampP: [0.2, 2.25, 0.2] };
 
+// ---- ink on lantern paper. One font size for all four questions: the widest line fills ~88% of the patch.
+const INKC = 1024;
+// measured lazily (first write, after the web fonts are loaded) — measuring at import time used the fallback font
+let INKPX = 0;
+const inkPx = () => INKPX || (INKPX = (() => { const c = document.createElement('canvas').getContext('2d'); c.font = '700 100px NotoSerifTC';
+  const w = Math.max(...Q4.flatMap((q) => q.split('\n')).map((l) => c.measureText(l).width)); return Math.floor(Math.min(100 * INKC * 0.94 / w, INKC / 2.5)); })());
+function inkPatch(text) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = INKC; const g = cv.getContext('2d');
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.FrontSide });
+  const lines = text.split('\n'), chars = lines.reduce((a, l) => a + [...l].length, 0); let shown = -1;
+  const write = (k) => {
+    const n = Math.round(Math.max(0, Math.min(1, k)) * chars * 8) / 8; if (n === shown) return; shown = n;   // redraw only when it changes
+    const px = inkPx(), lh = px * 1.14; g.clearRect(0, 0, INKC, INKC); g.font = `700 ${px}px NotoSerifTC`; g.textBaseline = 'middle'; g.fillStyle = g.strokeStyle = '#2a160c'; g.lineWidth = px * 0.045; g.lineJoin = 'round';   // a touch of stroke = brush weight
+    let i = 0; lines.forEach((l, li) => { const cs = [...l], w = g.measureText(l).width; let x = (INKC - w) / 2; const y = INKC / 2 + (li - (lines.length - 1) / 2) * lh;
+      for (const ch of cs) { const a = Math.max(0, Math.min(1, n - i)); if (a > 0) { g.globalAlpha = a * 0.92; g.fillText(ch, x, y); g.strokeText(ch, x, y); } x += g.measureText(ch).width; i++; } });
+    g.globalAlpha = 1; tex.needsUpdate = true; mat.visible = n > 0;
+  };
+  write(0); return { mat, write };
+}
+
 export const lanterns = {
   id: S.id, title: S.title, enterWith: S.enterWith, bed: S.bed, beats: S.beats, notes: S.notes,
   create(ctx) {
@@ -63,14 +84,14 @@ export const lanterns = {
       g.add(new THREE.Mesh(QL0.geo, mat));
       const flame = glow('#ffb050', 0.5, 0); flame.mesh.position.y = 0.0; g.add(flame.mesh);
       const fc = flameCard(0.2); fc.mesh.position.y = -0.04; g.add(fc.mesh);
-      // written ON the paper: scale the two lines so the widest one spans ~70% of the face at that height (the lantern is
-      // narrower at the bottom, so measure at the top and bottom of the text block) and the block stays in the face's middle
-      const t = ctx.text(q, { size: 88, weight: 700, font: 'serif', color: '#2a160c', align: 'center', valign: 'middle', leading: 1.12, shadow: 0 });
-      const fy = QH * 0.5, tw = t.width || 88 * 4, th = t.height || 88 * 2.3;
-      let sc = 0.0031; for (let k = 0; k < 3; k++) { const yb = fy - th * sc / 2; sc = Math.min(0.0031, (2 * QL0.faceHalfW(yb) * 0.7) / tw, (QH * 0.36) / th); }
-      const tg = t.in3D(sc, { gain: 1 }); tg.position.set(0, fy, QL0.faceZ(fy) + 0.012); tg.rotation.x = QL0.faceLean(fy); g.add(tg);
-      return { g, t, tg, sc, flame, fc, mat, home: new THREE.Vector3(-2.4 + i * 1.6, 0.0, 0.2 - Math.abs(i - 1.5) * 0.25), up: new THREE.Vector3(-2.55 + i * 1.7, [6.0, 7.1, 6.5, 7.6][i], -1.8 - (i % 2) * 0.6) }; });
-    { const m = Math.min(...QL.map((q) => q.sc)); QL.forEach((q) => q.tg.scale.setScalar(m)); }   // one writing size for all four lanterns
+      // the question is inked ON the lantern paper: a 1024² canvas texture (mipmapped, so it stays crisp when small) on a
+      // patch that follows the face's bulge; written stroke by stroke via ink(k)
+      const fy = QH * 0.5, hw = QL0.faceHalfW(fy), bz = QL0.faceZ(fy) - hw, W2 = 2 * hw * 0.92;
+      const pg = new THREE.PlaneGeometry(W2, W2, 16, 1); const pp = pg.getAttribute('position');
+      for (let k = 0; k < pp.count; k++) { const sx = pp.getX(k) / hw; pp.setZ(k, -bz * sx * sx); }
+      const ink = inkPatch(q); const tg = new THREE.Mesh(pg, ink.mat); tg.renderOrder = 2;
+      tg.position.set(0, fy, QL0.faceZ(fy) + 0.004); tg.rotation.x = QL0.faceLean(fy); g.add(tg);
+      return { g, ink, tg, flame, fc, mat, home: new THREE.Vector3(-2.4 + i * 1.6, 0.0, 0.2 - Math.abs(i - 1.5) * 0.25), up: new THREE.Vector3(-2.55 + i * 1.7, [6.0, 7.1, 6.5, 7.6][i], -1.8 - (i % 2) * 0.6) }; });
 
     // ---- Gary (pointing at the lanterns), Angela, and the magpie on the rail
     const gary = standee(W, 'gary_point', { h: 1.7, aspect: CAST.gary_point }); gary.group.position.set(-3.6, 0, 0.75); gary.group.rotation.y = 0.35; night.add(gary.group);
@@ -126,7 +147,7 @@ export const lanterns = {
             q.g.position.lerpVectors(q.home, q.up, rise); q.g.position.y += rise > 0 ? s.k(2, rA + 3.8, 12, E.lin) * 0.5 + Math.sin(t * 0.8 + i) * 0.05 * rise : 0;
             q.g.rotation.set(Math.sin(t * 0.6 + i) * 0.04 * rise, Math.sin(t * 0.3 + i) * 0.08 * rise, Math.sin(t * 0.5 + i * 2) * 0.05 * rise);
             q.flame.set(null, 1.6 * lit * (0.85 + 0.15 * Math.sin(t * 11 + i * 3)), 0.5); q.fc.set(t + i * 1.7, lit); q.mat.uniforms.uLit.value = 0.12 + 0.88 * lit;
-            q.t.show(wr, { style: 'fade', by: 'glyph', stagger: 0.85 });
+            q.ink.write(wr);
           });
           // the lamp light follows the newest rising lantern
           const L0 = QL[0].g.position; W.U.uLampP.value.set(L0.x, L0.y + 0.6, L0.z + 0.3);

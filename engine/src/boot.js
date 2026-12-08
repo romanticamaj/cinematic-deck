@@ -1,4 +1,4 @@
-const ZH = { 'loading': '讀取中', 'Click to begin': '點擊開始', 'Tap to begin': '輕點開始', 'Turn your phone sideways': '請把手機橫過來', 'This film is made for a wide screen — it looks best in landscape.': '這是一部橫向的紙紮動畫，橫著看，畫面最完整。', 'Continue in portrait': '仍要直式觀看', 'The graphics memory ran out. Reload to continue.': '顯示記憶體不足，畫面停了。重新整理即可繼續。', 'Reload': '重新整理', 'Next': '下一步', 'Previous': '上一步', 'Fullscreen': '全螢幕', 'Autoplay': '自動播放', 'Manual': '手動', 'Sound on/off': '聲音開關', 'Sound off': '聲音關閉', 'Sound on': '聲音開啟', 'Speaker notes': '講者備註', 'Overview': '總覽', 'Help': '說明', 'Black screen': '黑屏', 'Notes': '備註', 'Notes window': '備註視窗', 'Next: ': '下一拍：', 'End': '結束', 'Advance to the next step': '前往下一步', 'All scenes': '全部場景', 'Auto': '自動', '→ · Space · click': '→ · 空白鍵 · 點擊', '🔇 Sound off': '🔇 聲音關閉', '🔊 Sound on': '🔊 聲音開啟', '🔊 Turn sound on': '🔊 開啟聲音', 'This presentation needs WebGL 2. Please open it in a recent version of Chrome, Edge, Safari or Firefox.': '這部簡報需要 WebGL 2，請用最新版的 Chrome、Edge、Safari 或 Firefox 開啟。' };
+const ZH = { 'loading': '讀取中', 'Click to begin': '點擊開始', 'ROTATE': '轉 向', 'Tap to begin': '輕點開始', 'Turn your phone sideways': '請把手機橫過來', 'This film is made for a wide screen — it looks best in landscape.': '這是一部橫向的紙紮動畫，橫著看，畫面最完整。', 'Continue in portrait': '仍要直式觀看', 'The graphics memory ran out. Reload to continue.': '顯示記憶體不足，畫面停了。重新整理即可繼續。', 'Reload': '重新整理', 'Next': '下一步', 'Previous': '上一步', 'Fullscreen': '全螢幕', 'Autoplay': '自動播放', 'Manual': '手動', 'Sound on/off': '聲音開關', 'Sound off': '聲音關閉', 'Sound on': '聲音開啟', 'Speaker notes': '講者備註', 'Overview': '總覽', 'Help': '說明', 'Black screen': '黑屏', 'Notes': '備註', 'Notes window': '備註視窗', 'Next: ': '下一拍：', 'End': '結束', 'Advance to the next step': '前往下一步', 'All scenes': '全部場景', 'Auto': '自動', '→ · Space · click': '→ · 空白鍵 · 點擊', '🔇 Sound off': '🔇 聲音關閉', '🔊 Sound on': '🔊 聲音開啟', '🔊 Turn sound on': '🔊 開啟聲音', 'This presentation needs WebGL 2. Please open it in a recent version of Chrome, Edge, Safari or Firefox.': '這部簡報需要 WebGL 2，請用最新版的 Chrome、Edge、Safari 或 Firefox 開啟。' };
 const tr = (en, ko) => { const l = document.documentElement.lang || ''; return l.startsWith('ko') ? ko : l.startsWith('zh') ? (ZH[en] ?? en) : en; };
 // Shared boot: fonts, deck, loader, UI.
 import { loadFonts } from './engine/text.js';
@@ -17,11 +17,14 @@ export async function boot({ scenes, transitions, audio }) {
   if (touch) document.body.classList.add('touch');
   if (touch && !qs.has('headless')) {
     const rot = document.createElement('div'); rot.className = 'rotate';
-    rot.innerHTML = `<div class="ph"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="arc" d="M24 40a44 44 0 0 1 52-22"/><path class="arc" d="M96 80a44 44 0 0 1-52 22"/><path class="tip" d="M70 11l7 7-9 4"/><path class="tip" d="M50 109l-7-7 9-4"/><g class="dev"><rect x="40" y="22" width="40" height="76" rx="7"/><rect class="scr" x="44" y="30" width="32" height="60" rx="2"/><circle cx="60" cy="94" r="1.6"/></g></svg></div>
-<p class="k">ROTATE</p><h2>${tr('Turn your phone sideways', '휴대폰을 가로로 돌려 주세요')}</h2><p class="s">${tr('This film is made for a wide screen — it looks best in landscape.', '가로 화면용 영상이에요. 가로로 볼 때 가장 좋아요.')}</p>
-<button type="button">${tr('Continue in portrait', '세로로 계속 보기')}</button>`;
+    const kart = window.__ASSETS && window.__ASSETS.keyart, ttl = (window.__DECK && window.__DECK.card && window.__DECK.card.title) || document.title;
+    rot.innerHTML = `<div class="top"><span>${ttl}</span><b>16 : 9</b></div><div class="pic"${kart ? ` style="background-image:url(${kart})"` : ''}></div>
+<div class="ph"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="arc" d="M24 40a44 44 0 0 1 52-22"/><path class="arc" d="M96 80a44 44 0 0 1-52 22"/><path class="tip" d="M70 11l7 7-9 4"/><path class="tip" d="M50 109l-7-7 9-4"/><g class="dev"><rect x="40" y="22" width="40" height="76" rx="7"/><rect class="scr" x="44" y="30" width="32" height="60" rx="2"/><circle cx="60" cy="94" r="1.6"/></g></svg></div>
+<div class="hd"><p class="k">${tr('ROTATE', '회전')}</p><h2>${tr('Turn your phone sideways', '휴대폰을 가로로 돌려 주세요')}</h2></div>
+<div class="bot"><p class="s">${tr('This film is made for a wide screen — it looks best in landscape.', '가로 화면용 영상이에요. 가로로 볼 때 가장 좋아요.')}</p>
+<button type="button">${tr('Continue in portrait', '세로로 계속 보기')}</button></div>`;
     let dismissed = false;
-    const sync = () => { const portrait = innerHeight > innerWidth * 1.05; rot.classList.toggle('on', portrait && !dismissed); };
+    const sync = () => { const portrait = innerHeight > innerWidth * 1.05; rot.classList.toggle('on', portrait && !dismissed); document.body.classList.toggle('upright', portrait && !dismissed); dispatchEvent(new Event('rotate-sync')); };
     rot.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); dismissed = true; sync(); });
     for (const ev of ['pointerdown', 'pointerup', 'click']) rot.addEventListener(ev, (e) => e.stopPropagation());
     document.body.append(rot); sync(); addEventListener('resize', sync); addEventListener('orientationchange', () => setTimeout(sync, 250));
@@ -44,7 +47,7 @@ export async function boot({ scenes, transitions, audio }) {
   const keepLink = (root) => root.querySelectorAll('.credit a').forEach((a) => ['pointerdown', 'click'].forEach((ev) => a.addEventListener(ev, (e) => e.stopPropagation())));
   keepLink(load);
   const bar = load.querySelector('.trk i'), pct = load.querySelector('.pct'), lbl = load.querySelector('.lbl');
-  const fit = () => document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080).toFixed(4)); fit(); addEventListener('resize', fit);
+  const fit = () => { const r = ui.getBoundingClientRect(); document.documentElement.style.setProperty('--s', Math.min((r.width || innerWidth) / 1920, (r.height || innerHeight) / 1080).toFixed(4)); }; fit(); addEventListener('resize', fit);
   let deck;
   try {
     await loadFonts(); performance.mark('deck:fonts'); load.classList.add('f');
@@ -80,6 +83,7 @@ export async function boot({ scenes, transitions, audio }) {
   const m = /^#([a-z0-9]+)(?:-(\d+))?$/.exec(location.hash || '');
   const id = m && scenes.some((s) => s.id === m[1]) ? m[1] : scenes[0].id;
   await deck.start(id, m && m[2] ? +m[2] - 1 : 0);
+  if (!qs.has('headless')) { const hold = () => deck.freeze(document.body.classList.contains('upright')); addEventListener('resize', hold); addEventListener('rotate-sync', hold); hold(); }
   if (!qs.has('headless')) installUI(deck, scenes);
   // the rest of the scenes are prepared in the background while the first one plays (?full waits for all up front)
   if (!qs.has('headless') && !qs.has('quick')) setTimeout(() => deck.warmRest(), 1500);

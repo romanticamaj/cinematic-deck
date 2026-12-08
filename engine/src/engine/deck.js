@@ -57,7 +57,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   const R = scenes.map((d, i) => new Runtime(d, i));
   const T = {}; for (const k in transitions) T[k] = { def: transitions[k], inst: null };
   const getT = (name) => { const t = T[name] || T.fade; if (!t.inst) { gfx.owner = t; try { t.inst = t.def.create(ctx); } finally { gfx.owner = null; } } if (t.parked) { gfx.park(t, false); t.parked = false; } return t; };
-  let cur = -1, tr = null, auto = qs.has('auto'), muted = false, clock = 0, last = 0, blackT = 0, black = 0, paused = false, queued = 0, Q = 1;
+  let cur = -1, tr = null, auto = qs.has('auto'), muted = false, clock = 0, last = 0, blackT = 0, black = 0, paused = false, frozen = false, queued = 0, Q = 1;
   const listeners = {}; const fire = (e, d) => (listeners[e] || []).forEach((f) => f(d));
 
   const deck = {
@@ -96,6 +96,8 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
       deck.go(i, { with: 'fade', beat });
     },
     setAuto(v) { auto = v; fire('auto'); },
+    // hold the film (time stops, sound off) e.g. while a phone is held upright
+    freeze(v) { if (frozen === !!v) return; frozen = !!v; audio.mute(frozen || muted); },
     toggleBlack() { blackT = blackT ? 0 : 1; },
     mute(v) { muted = v ?? !muted; audio.mute(muted); fire('mute'); },
     // advance cue: 'anim' while the beat animates, 'wait' once it is done and waiting for input (or counting down in autoplay)
@@ -191,14 +193,15 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   };
 
   function resize() {
-    const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight; const coarse = matchMedia('(pointer:coarse)').matches; let dpr = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
+    const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight; const coarse = matchMedia('(pointer:coarse)').matches; let dpr = Math.min(devicePixelRatio || 1, 3);
     if (qs.get('px')) dpr = +qs.get('px');
-    let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt((coarse ? 1920 * 1080 : 2560 * 1600) / (W * H)));   // phones: ~1080p budget W = Math.round(W * k); H = Math.round(H * k);
+    // the canvas is a fixed 16:9 box (CSS); render it at the device's real pixel density, capped by a pixel budget (phones ~1080p)
+    let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt((coarse ? 1920 * 1080 : 2560 * 1440) / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
     view.resize(W, H); gfx.resize(Math.max(2, Math.round(W * Q)), Math.max(2, Math.round(H * Q)), W, H); ppu = view.scale * Q; view.ppu = ppu; gfx.q = Q; type.refresh();
     for (const r of R) if (r.ready && r.inst.resize) r.inst.resize();
   }
   // adaptive resolution
-  const LADDER = matchMedia('(pointer:coarse)').matches ? [1, 0.86, 0.74, 0.62, 0.52] : [1, 0.86, 0.74, 0.62]; let ema = 16, acc = 0, good = 0, drops = [0, 0, 0, 0];
+  const LADDER = [1, 0.86, 0.74, 0.62]; let ema = 16, acc = 0, good = 0, drops = [0, 0, 0, 0];
   function adapt(ms) {
     if (headless || document.hidden || ms > 250 || tr) return;
     ema = ema * 0.94 + ms * 0.06; acc += ms; good = ms < 17.5 ? good + ms : Math.max(0, good - ms * 10);
@@ -231,7 +234,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     links.apply();
   }
   function loop(t) {
-    requestAnimationFrame(loop); if (paused) return;
+    requestAnimationFrame(loop); if (paused || frozen) { last = t; return; }
     const ms = t - last; last = t; adapt(ms); tick(Math.min(0.05, Math.max(0, ms / 1000))); frame();
   }
   if (!headless) {

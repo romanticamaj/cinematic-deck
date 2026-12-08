@@ -19,7 +19,7 @@ export function lintScene(s, facts) {
   B.forEach((b, i) => { if (b.phone && i !== n - 1) E.push(`${id}: the phone (slide) beat must be last`); });
   if (s.slide) {
     if (!B.length || !B[n - 1].phone) E.push(`${id}: slide given but no phone beat`);
-    if (countUnits(s.slide.title || '') > 16) E.push(`${id}: slide title > 16 字`);
+    if (countUnits(s.slide.title || '') > 20) E.push(`${id}: slide title > 20 字`);   // room for English originals, e.g. 上下文（Context）
     const P = s.slide.points || []; if (P.length < 2 || P.length > 4) E.push(`${id}: slide needs 2–4 points`);
     P.forEach((q, i) => { if (countUnits(q) > 22) E.push(`${id}: slide point ${i} is ${countUnits(q)} > 22 字`); });
   }

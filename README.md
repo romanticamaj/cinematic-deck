@@ -97,7 +97,7 @@ flowchart LR
 <td width="50%"><img src="docs/media/phone-slide.jpg" alt="Full-frame recap slide with reference links"><br><b>Cited, clickable references.</b> One official link per vendor under every slide; every number on screen points to a verified source.</td>
 </tr>
 <tr>
-<td><img src="docs/media/outline.jpg" alt="Outline drawer"><br><b>Built for presenting.</b> Outline drawer (title card, every scene, every slide), section shortcuts, speaker notes, holds that wait for you, autoplay for the film version.</td>
+<td><img src="docs/media/outline.jpg" alt="Outline drawer"><br><b>Built for presenting.</b> The ☰ outline jumps to the title card, every scene and every slide; slides hold until you move on (K pauses autoplay on a slide); section shortcuts, speaker notes, autoplay for the film version.</td>
 <td><img src="docs/media/finale.jpg" alt="Finale map"><br><b>Bookends.</b> A game-style title card with a loading bird, and a finale that maps every lesson and ends on your link.</td>
 </tr>
 </table>
@@ -136,6 +136,7 @@ GPU (worst case) — p95 16.2 ms, 4 % of frames over budget.
 | → / Space / click · ← | next / previous beat |
 | Shift + ← → · `[` `]` | previous / next scene |
 | 1–9, 0 · S · T / ☰ | jump to scene · this scene's slide · outline |
+| K | pause / resume — stays on the current slide, also in autoplay |
 | A · M · N / P · F · H | autoplay · sound · notes / notes window · fullscreen · help |
 
 URL: `?auto` film · `?fast` start before preload finishes · `#river-3` deep link · `?prof` frame log.
@@ -145,7 +146,9 @@ URL: `?auto` film · `?fast` start before preload finishes · `#river-3` deep li
 ```bash
 npx degit romanticamaj/cinematic-deck my-talk && cd my-talk
 # fonts → fonts-src/ then: python -I engine/tools/make-fonts.py
-npm run build && npm test && npm run lint && npm run verify
+npm run new-scene -- harbor "The harbor"     # a placeholder scene + its recap slide, wired in
+npm run lint && npm run build                # open docs/index.html#harbor-3 (or press S) to see the slide
+npm test && npm run verify && npm run e2e
 ```
 
 Requirements: Node 20+, Python 3.10+ (`pip install fonttools brotli playwright pillow numpy`,

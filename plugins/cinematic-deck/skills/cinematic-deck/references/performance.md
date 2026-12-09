@@ -29,3 +29,5 @@ p50/p95/p99/max per scene, frames over budget, worst beats. `?prof=parts` splits
   uniform is zero.
 - Transitions draw two scenes at once — keep both sides of the heaviest cuts lighter.
 - Never read pixels back (`readPixels`) during playback; never allocate render targets mid-scene.
+- Offscreen warm-up draws run the scene's update: they must not touch the DOM (the engine mutes link placement while
+  warming — keep any new DOM overlay behind the same flag) and must not resize (a resize re-rasterises all text).

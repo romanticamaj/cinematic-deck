@@ -55,18 +55,27 @@ so it ends in a stable pose.
 - `shell.js` — the shared overlay; never draw captions yourself.
 - `phone.js` — the phone-slide layer (automatic when a SLIDES entry exists).
 
+**Kit invariants:** keep the `face` attribute when merging or rotating `card()` geometry (or cut edges render cream);
+give coloured paper a darker cut-edge colour (light edges turn into speckle at grazing angles).
+
 **Resting contract:** anything that stands on something uses the surface height, not a guess
 (`Raycaster` down onto the mesh, then add the foot offset — the magpie's feet sit `0.27 × scale` below its origin).
 
 ## Teaching layer
 
-- **Phone slide** — automatic for every SLIDES entry: POV hands lift the phone, push in to a full-frame slide (drawn
-  at native resolution), points appear one by one, reference chips appear; manual mode holds there until the next
-  click; autoplay pulls out and lowers the phone.
+- **Recap slide** — automatic for every SLIDES entry: POV hands lift the phone, push in to a full-frame slide (drawn
+  at native resolution), points appear one by one, reference chips appear. Timing rules live in
+  `engine/src/engine/beatclock.js` (unit-tested): **manual** holds the complete slide until the next click (the
+  "next" cue appears as soon as it is complete); **autoplay** dwells `max(3, 1.5 × points)` s, then pulls out;
+  **K** pauses either mode on the slide. Every jump (outline, **S**, `#id-n`, ← from the next scene, even mid-transition)
+  lands on the complete slide.
 - **Hold beats for talking** — when a beat should wait for the presenter (e.g. questions written out before they fly
   away), split it: one beat writes and settles, the next beat performs the action.
-- **Outline / shortcuts / mobile** — provided by the engine UI: ☰ drawer (title card + every scene + every slide),
-  `Shift+←/→` sections, `1–9` jump, `S` slide, `T` outline, `H` help; rotate prompt on phones.
+- **Outline** — the ☰ drawer (top-right, or **T**) is built from SCRIPT order by `engine/src/engine/outline.js`
+  (unit-tested): 「00 開場」 (title card), one row per scene (the closing scene without a slide is 「終」), and under it a
+  「投影片」 row with the slide title whenever the scene has a recap slide. ↑/↓ + Enter works. Verify with `npm run e2e`.
+- **Shortcuts / mobile** — `Shift+←/→` or `[ ]` sections, `1–9, 0` jump, `S` slide, `K` pause, `A` autoplay, `H` help;
+  rotate prompt, tap / swipe and 44 px targets on phones.
 - **Finale** — `deck/scenes/finale.js`: key art, film title, the N slide titles as a map, a clickable site link.
 
 ## Text on objects

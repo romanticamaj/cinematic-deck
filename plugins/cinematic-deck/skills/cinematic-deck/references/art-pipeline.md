@@ -12,6 +12,8 @@ built in code. Keep prompts next to their output in `art-src/<group>/prompt.md`.
    ```bash
    codex exec --skip-git-repo-check --sandbox workspace-write -C . "$(cat art-src/cast/prompt.md)" < /dev/null > codex-log.txt 2>&1
    ```
+   Wait for (or stop) background generation runs before committing — a late run can overwrite a reference you have
+   already approved. Logs (`codex-log*.txt`) are gitignored.
 4. Key and register: `python -I tools/keyart.py art-src/cast/*.png` → `deck/assets/<name>.webp` (900 px tall) and
    regenerates `deck/scenes/lib/cast.js` (aspect ratios). Use in a scene with
    `standee(W, 'gary_point', { h: 1.7, aspect: CAST.gary_point })`.

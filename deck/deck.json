@@ -13,5 +13,14 @@
     "image": "og.jpg",
     "site": "Cinematic Deck",
     "description": "一部紙紮風格的即時 3D 短片課程：生態解說員和一隻紙紮的台灣藍鵲，走過台灣的山海，十一課學會大型語言模型、上下文、工具、MCP、權限、Agent、Skill 與多代理。點開就能看，也能一拍一拍上課。"
+  },
+  "slide": {
+    "lesson": "第 {n} 課",
+    "footer": "一隻台灣藍鵲　·　從文字接龍，到會做事的 AI 代理人",
+    "refs": "參考資料"
+  },
+  "lint": {
+    "minScenes": 3,
+    "maxScenes": 15
   }
 }

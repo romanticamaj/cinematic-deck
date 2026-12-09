@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { E, clamp, lerp } from '@engine/scene.js';
 import { POV } from './pov.js';
+import { phoneClock } from '@engine/engine/beatclock.js';
 
 const PIC = { y: 100, h: 880 };              // picture area between the letterbox bars (logical px)
 const INK = '#1b2440', SUB = '#7b8295', BLUE = '#2a47cf', PAGE = '#fbf9f4';
@@ -27,6 +28,13 @@ function iconTex(svg) {
 }
 const VEND = [['openai', 'OpenAI'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['copilot', 'Copilot']];
 
+// words on the slide page come from deck.json "slide": { "lesson": "第 {n} 課", "footer": "…", "refs": "參考資料" }
+// (defaults: the film's card title · subtitle, an English "References" label)
+function slideWords() {
+  const D = (typeof window !== 'undefined' && window.__DECK) || {}, c = D.card || {}, w = D.slide || {};
+  return { lesson: w.lesson || '{n}', footer: w.footer ?? [c.title, c.sub].filter(Boolean).join('　·　'), refs: w.refs || 'References' };
+}
+
 export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   const { gfx, view } = ctx, sl = S.slide, pb = S.phoneBeat, D = S.beats[pb].dur;
   const has = !!(window.__ASSETS || {}).pov_phone;
@@ -42,7 +50,8 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   const P = (o) => sov.add(new ctx.Panel(o));
   P({ x: 0, y: PIC.y, w: 1920, h: 10, color: BLUE, order: 1 });                                  // top band
   P({ x: X, y: 1080 - PIC.y - 86, w: 1920 - 2 * X, h: 1, color: '#c9c3b4', order: 1 });           // footer rule
-  const kick = sov.add(ctx.text(`第 ${num} 課　${S.title}`, { x: X, y: 178, size: 26, weight: 500, color: SUB, tracking: 0.2, valign: 'middle', order: 2, shadow: 0 }));
+  const WORDS = slideWords();
+  const kick = sov.add(ctx.text(`${WORDS.lesson.replace('{n}', num)}　${S.title}`, { x: X, y: 178, size: 26, weight: 500, color: SUB, tracking: 0.2, valign: 'middle', order: 2, shadow: 0 }));
   const title = sov.add(ctx.text(sl.title, { x: X, y: 222, size: 78, weight: 900, color: INK, tracking: 0.01, valign: 'top', maxWidth: 1620, leading: 1.15, order: 2, shadow: 0 }));
   const big = sov.add(ctx.text(num, { x: 1920 - X + 10, y: 560, size: 400, weight: 900, color: '#e6e9f4', tracking: -0.04, align: 'right', valign: 'middle', order: 1, shadow: 0 }));
   const rule = P({ x: X, y: 352, w: 120, h: 7, color: BLUE, order: 2 });
@@ -51,11 +60,11 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
     dot: P({ x: X + 4, y: y0 + i * gap - 9, w: 18, h: 18, r: 3, color: BLUE, order: 2 }),
     t: sov.add(ctx.text(t, { x: X + 52, y: y0 + i * gap, size: 46, weight: 500, color: '#262c40', tracking: 0.01, valign: 'middle', maxWidth: 1560, order: 2, shadow: 0 })),
   }));
-  const foot = sov.add(ctx.text('一隻台灣藍鵲　·　從文字接龍，到會做事的 AI 代理人', { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#9a9fac', tracking: 0.12, valign: 'middle', order: 2, shadow: 0 }));
+  const foot = sov.add(ctx.text(WORDS.footer, { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#9a9fac', tracking: 0.12, valign: 'middle', order: 2, shadow: 0 }));
   // reference row: the label is part of the slide; the icon chips are real links laid over the slide once it fills the frame
   const RY = 846, touch = matchMedia('(pointer:coarse)').matches, CH = touch ? 100 : 64, CG = touch ? 24 : 18;
   const refs = sl.refs ? VEND.filter(([v]) => sl.refs[v]) : [];
-  const refLbl = refs.length ? sov.add(ctx.text('參考資料', { x: X, y: RY, size: 22, weight: 500, color: SUB, tracking: 0.3, valign: 'middle', order: 2, shadow: 0 })) : null;
+  const refLbl = refs.length ? sov.add(ctx.text(WORDS.refs, { x: X, y: RY, size: 22, weight: 500, color: SUB, tracking: 0.3, valign: 'middle', order: 2, shadow: 0 })) : null;
   // the chips are PAINTED into the slide (card + logo), so they zoom, catch the glass sheen and fade with the page;
   // an invisible link of the same size sits exactly on top of each one to make it clickable
   const chips = refs.map(([v, name], i) => {
@@ -98,7 +107,8 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
     update(s) {
       if (!(s.p[pb] > 0)) { st.on = 0; return; }
       // presenting by hand (not autoplay): hold on the full slide until the presenter moves on; autoplay plays the pull-out
-      const HOLD = D - 2.15, T = ctx.deck && !ctx.deck.auto ? Math.min(s.at(pb), HOLD) : s.at(pb);
+      // the slide's clock (beatclock.js): manual / paused (K) hold the complete slide; autoplay dwells for the reading time
+      const T = phoneClock(s.since[pb] || 0, S.beats[pb], { auto: !!(ctx.deck && ctx.deck.auto), held: !!(ctx.deck && ctx.deck.held) });
       const K = (a, z, e) => e(clamp((T - a) / Math.max(1e-4, z - a)));
       const up = K(0, 1.1, E.out3) * (1 - K(D - 1.05, D - 0.05, E.in3));
       const zoom = K(1.0, 2.1, E.io3) * (1 - K(D - 2.1, D - 1.1, E.io3));

@@ -43,14 +43,31 @@ export function lintScene(s, facts) {
   return E;
 }
 
+// reference vendors the slide can draw an icon for (deck/scenes/lib/phone.js VEND)
+export const VENDORS = ['openai', 'claude', 'gemini', 'copilot'];
+
+// whole-deck rules. cfg: { minScenes = 3, maxScenes = 15 } — set "lint": { "minScenes": … } in deck/deck.json
+export function lintDeck({ SCRIPT, SLIDES = {}, REFS = {}, FACTS = {} }, { minScenes = 3, maxScenes = 15 } = {}) {
+  const errs = [], ids = new Set();
+  for (const s of SCRIPT) { if (ids.has(s.id)) errs.push(`duplicate id ${s.id}`); ids.add(s.id); errs.push(...lintScene(s, FACTS)); }
+  if (SCRIPT.length < minScenes || SCRIPT.length > maxScenes) errs.push(`needs ${minScenes}–${maxScenes} scenes (has ${SCRIPT.length})`);
+  for (const k of Object.keys(SLIDES)) if (!ids.has(k)) errs.push(`SLIDES.${k}: no scene with id "${k}" (typo? the slide would be dropped)`);
+  for (const [k, v] of Object.entries(REFS)) {
+    if (!ids.has(k)) errs.push(`REFS.${k}: no scene with id "${k}"`);
+    if (!SLIDES[k]) errs.push(`REFS.${k}: the scene has no slide to show references on`);
+    for (const vend of Object.keys(v || {})) if (!VENDORS.includes(vend)) errs.push(`REFS.${k}: unknown vendor "${vend}" (known: ${VENDORS.join(', ')})`);
+  }
+  return errs;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const root = new URL('../deck/', import.meta.url);
-  const { SCRIPT } = await import(new URL('script.js', root));
+  const { SCRIPT, SLIDES, REFS } = await import(new URL('script.js', root));
   const { FACTS } = await import(new URL('facts.js', root));
-  const ids = new Set(); const errs = [];
-  for (const s of SCRIPT) { if (ids.has(s.id)) errs.push(`duplicate id ${s.id}`); ids.add(s.id); errs.push(...lintScene(s, FACTS)); }
-  if (SCRIPT.length < 8 || SCRIPT.length > 15) errs.push(`needs 8–15 scenes (has ${SCRIPT.length})`);
+  const { readFileSync } = await import('node:fs');
+  const cfg = (JSON.parse(readFileSync(new URL('deck.json', root), 'utf8')).lint) || {};
+  const errs = lintDeck({ SCRIPT, SLIDES, REFS, FACTS }, cfg);
   const total = SCRIPT.reduce((a, s) => a + s.beats.length, 0);
   if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
-  console.log(`lint ok: ${SCRIPT.length} scenes, ${total} beats`);
+  console.log(`lint ok: ${SCRIPT.length} scenes, ${total} beats, ${Object.keys(SLIDES).length} slides`);
 }

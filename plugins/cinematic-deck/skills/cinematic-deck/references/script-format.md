@@ -21,7 +21,10 @@ All words live in `deck/script.js`. Scene files only draw. `npm run lint` checks
 
 Lint rules: 2–4 story beats · exactly one hero beat 9–14 s · other beats 4–7 s · first beat `delay` 1–3 s ·
 headline ≤ 12 · `place` ≤ 16 · `core` ≤ 34 · caption ≤ 60 (CJK = 1 unit, a latin word = 1 unit) · sources exist and
-are verified · 8–15 scenes.
+are verified · 3–15 scenes by default (`"lint": { "minScenes": 3, "maxScenes": 15 }` in `deck/deck.json`) · every
+SLIDES / REFS key matches a scene id · REFS vendors are `openai`, `claude`, `gemini`, `copilot`.
+
+`npm run new-scene -- <id> "<title>"` writes a lint-clean SCRIPT + SLIDES stub for you.
 
 Transitions (`enterWith`): `fade dip portal cloud thread shatter page dawn peel flare iris wash blackout match wipe mist
 tilt dissolve`. Music beds (`bed`): `title journey pivot book hackathon research roadmap vision`.
@@ -35,7 +38,10 @@ export const SLIDES = {
 };
 ```
 
-The script appends a final `phone` beat (6.4 s + 1.2 s per point) to every scene that has a slide. Title ≤ 20 units,
+The script appends a final `phone` beat to every scene that has a slide (duration `6.4 + 1.2 × points` s, reading
+time `max(3, 1.5 × points)` s — both from `engine/src/engine/beatclock.js`). The words around the slide (lesson
+label, footer, references label) come from `deck.json`:
+`"slide": { "lesson": "第 {n} 課", "footer": "片名　·　副標", "refs": "參考資料" }`. Title ≤ 20 units,
 2–4 points ≤ 22 units each. Put the original term in brackets for jargon: 上下文（Context）.
 
 ## REFS — reference row under each slide

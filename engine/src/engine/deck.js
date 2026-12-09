@@ -5,6 +5,7 @@ import { createType } from './text.js';
 import { Panel, Stroke, Img } from './shapes.js';
 import { clamp, damp, E } from './util.js';
 import { assetTexture, createLinks } from './links.js';
+import { landing, shouldAdvance, cueState } from './beatclock.js';
 
 export async function createDeck({ canvas, scenes, transitions, audio, qs = new URLSearchParams() }) {
   const headless = qs.has('headless');
@@ -41,7 +42,12 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     park(on) { if (!this.ready || headless || this.parked === on) return; this.parked = on; gfx.park(this, on); if (!on && this.inst.resize) this.inst.resize(); }
     reset(beat = 0, done = false) {
       const s = this.s; s.t = 0; s.beat = beat; s.enter = 1; s.exit = 0; s.fired = {};
-      for (let b = 0; b < s.n; b++) { s.p[b] = done && b <= beat ? 1 : 0; s.since[b] = done && b <= beat ? 60 : 0; }
+      for (let b = 0; b < s.n; b++) { s.p[b] = done && b < beat ? 1 : 0; s.since[b] = done && b < beat ? 60 : 0; }
+      if (done) this.land(beat);
+    }
+    // put beat b in its "finished, waiting" state (a recap slide: complete and held) — where jumps and back() land
+    land(b) {
+      const s = this.s, B = this.def.beats[b]; s.since[b] = landing(B); s.p[b] = Math.min(1, Math.max(0, (s.since[b] - (B.delay || 0)) / B.dur));
     }
     step(dt) {
       const s = this.s, B = this.def.beats; s.dt = dt; s.t += dt;
@@ -58,7 +64,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   const T = {}; for (const k in transitions) T[k] = { def: transitions[k], inst: null };
   const getT = (name) => { const t = T[name] || T.fade; if (!t.inst) { gfx.owner = t; try { t.inst = t.def.create(ctx); } finally { gfx.owner = null; } } if (t.parked) { gfx.park(t, false); t.parked = false; } return t; };
   const SPEED = Math.max(0.25, Math.min(8, +qs.get('speed') || 1));   // ?speed=N: play faster (perf runs only)
-  let cur = -1, tr = null, auto = qs.has('auto'), muted = false, clock = 0, last = 0, blackT = 0, black = 0, paused = false, frozen = false, queued = 0, Q = 1;
+  let held = false, cur = -1, tr = null, auto = qs.has('auto'), muted = false, clock = 0, last = 0, blackT = 0, black = 0, paused = false, frozen = false, queued = 0, Q = 1;
   const listeners = {}; const fire = (e, d) => (listeners[e] || []).forEach((f) => f(d));
 
   const deck = {
@@ -75,13 +81,12 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     back() {
       if (tr) { tr.speed = 3.2; return; }
       const r = R[cur]; r.s.dir = -1;
-      if (r.s.beat > 0) { r.s.beat--; const b = r.def.beats[r.s.beat]; r.s.since[r.s.beat] = (b.delay || 0) + b.dur - 1.5; audio.emit('back', {}); fire('move'); }
+      if (r.s.beat > 0) { r.s.beat--; r.land(r.s.beat); audio.emit('back', {}); fire('move'); }
       else if (cur > 0) deck.go(cur - 1, { with: scenes[cur].enterWith || 'fade', reverse: true, beat: scenes[cur - 1].beats.length - 1 });
     },
     async go(i, { with: w = 'fade', reverse = false, beat = 0 } = {}) {
       if (i === cur || i < 0 || i >= R.length) return;
       const r = R[i]; await r.init(); r.park(false); r.reset(beat, reverse || beat > 0);
-      if (reverse) { const b = r.def.beats[beat]; r.s.since[beat] = (b.delay || 0) + b.dur - 1.5; r.s.p[beat] = 0.75; }
       r.inst.enter && r.inst.enter(r.s);
       const t = getT(w);
       if (cur < 0) { cur = i; fire('move'); settle(); return; }
@@ -93,11 +98,13 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     },
     jump(id, beat = 0) {
       const i = typeof id === 'number' ? id : scenes.findIndex((s) => s.id === id); if (i < 0) return;
-      if (i === cur && !tr) { R[i].reset(beat, beat > 0); R[i].inst.enter && R[i].inst.enter(R[i].s); fire('move'); return; }
-      if (tr) finish();
+      if (tr) finish();                     // mid-transition: complete it first (then a jump into its target scene still lands on `beat`)
+      if (i === cur) { R[i].reset(beat, beat > 0); R[i].inst.enter && R[i].inst.enter(R[i].s); fire('move'); return; }
       deck.go(i, { with: 'fade', beat });
     },
     setAuto(v) { auto = v; fire('auto'); },
+    // K: pause — autoplay stops advancing and a recap slide stays on screen until resumed
+    get held() { return held; }, hold(v) { held = v ?? !held; fire('auto'); return held; },
     // hold the film (time stops, sound off) e.g. while a phone is held upright
     freeze(v) { if (frozen === !!v) return; frozen = !!v; audio.mute(frozen || muted); },
     toggleBlack() { blackT = blackT ? 0 : 1; },
@@ -106,9 +113,9 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     cue() {
       if (cur < 0) return { s: 'none', paused: true };
       if (tr) return { s: 'trans', auto, paused: paused || headless };
-      const r = R[cur], b = r.def.beats[r.s.beat], since = r.s.since[r.s.beat] || 0, end = (b.delay || 0) + b.dur;
-      const last = cur === R.length - 1 && r.s.beat === r.s.n - 1;
-      return { s: last ? (since < end ? 'anim' : 'end') : since < end ? 'anim' : 'wait', auto, k: auto ? clamp((since - end) / (b.hold ?? 2.5)) : 0, beat: r.s.beat, n: r.s.n, paused: paused || headless };
+      const r = R[cur], b = r.def.beats[r.s.beat], since = r.s.since[r.s.beat] || 0;
+      const c = cueState(b, since, { auto, held, last: cur === R.length - 1 && r.s.beat === r.s.n - 1 });
+      return { s: c.s, auto: auto && !held, held, k: c.k, beat: r.s.beat, n: r.s.n, paused: paused || headless };
     },
     info() { const r = R[tr ? tr.to : cur]; return { scene: r.def.id, index: r.i, beat: r.s.beat, title: r.def.title, notes: (r.def.notes || [])[r.s.beat] || '' }; },
     errors: gfx.errors,
@@ -266,7 +273,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
       if (tr.p >= 1) finish();
     } else if (cur >= 0) {
       const r = R[cur]; r.s.q = Q; r.step(dt);
-      if (auto) { const b = r.def.beats[r.s.beat]; if (r.s.since[r.s.beat] > (b.delay || 0) + b.dur + (b.hold ?? 2.5)) { if (cur === R.length - 1 && r.s.beat === r.s.n - 1) deck.setAuto(false); else deck.advance(); } }
+      if (auto) { const b = r.def.beats[r.s.beat]; if (shouldAdvance(b, r.s.since[r.s.beat], { auto, held })) { if (cur === R.length - 1 && r.s.beat === r.s.n - 1) deck.setAuto(false); else deck.advance(); } }
     }
     audio.update(dt, { scene: cur >= 0 ? scenes[tr ? tr.to : cur].id : '', beat: cur >= 0 ? R[tr ? tr.to : cur].s.beat : 0 });
   }

@@ -1,3 +1,4 @@
+import { phoneDur, readTime } from '../engine/src/engine/beatclock.js';
 // 《一隻紙做的鳥》— the film's script: one entry per scene, in play order. Edit words here; scene files only draw.
 // Story design: story/STORY.md (revised after Codex review — see its §4).
 // Rules (checked by `npm run lint`): 2–4 beats; exactly one hero beat of 9–14 s; other beats 4–7 s; first beat waits 1–3 s;
@@ -297,11 +298,11 @@ export const REFS = {
     gemini: ['https://research.google/pubs/an-introduction-to-googles-approach-for-secure-ai-agents/', "Google's approach for secure AI agents"],
     copilot: ['https://learn.microsoft.com/en-us/microsoft-copilot-studio/security-and-governance', 'Security and governance — Copilot Studio'] },
 };
-const phoneDur = (sl) => 6.4 + sl.points.length * 1.2;            // 拿起 1.1s · 推進 1.1s · 逐點出現 · 閱讀 · 拉出 1.0s · 放下 1.0s
+// phone-beat timing lives in the engine (beatclock.js) so the runtime, the slide layer and the tests agree
 for (const s of SCRIPT) {
   const sl = SLIDES[s.id]; if (!sl) continue;
   s.slide = sl; sl.refs = REFS[s.id] || null; s.phoneBeat = s.beats.length;
-  s.beats.push({ dur: phoneDur(sl), hold: 0.8, phone: true, label: sl.title });
+  s.beats.push({ dur: phoneDur(sl.points.length), hold: 0.8, phone: true, label: sl.title, read: readTime(sl.points.length) });
   s.headlines.push(''); s.captions.push(sl.cap); s.notes.push(sl.note); s.sources.push(null); s.illustration.push(false);
 }
 export const byId = (id) => SCRIPT.find((s) => s.id === id);

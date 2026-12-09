@@ -94,7 +94,7 @@ flowchart LR
 <td width="50%"><img src="docs/media/phone-slide.jpg" alt="滿版投影片與參考資料"><br><b>有出處、可點擊的參考資料。</b>每張投影片下方各家一個官方連結；畫面上每個數字都對到查證過的來源。</td>
 </tr>
 <tr>
-<td><img src="docs/media/outline.jpg" alt="目錄抽屜"><br><b>為上課而做。</b>目錄抽屜（片頭、每一場、每張投影片）、段落快捷鍵、講者備註、需要講解處會停住等你，也能自動播放成短片。</td>
+<td><img src="docs/media/outline.jpg" alt="目錄抽屜"><br><b>為上課而做。</b>右上角 ☰ 目錄能跳到片頭、每一場、每一張投影片；投影片會停住等你講完（自動播放時按 K 也能停在投影片）；段落快捷鍵、講者備註，也能自動播放成短片。</td>
 <td><img src="docs/media/finale.jpg" alt="片尾地圖"><br><b>片頭與片尾。</b>遊戲感的片頭卡加上沿進度線飛的小鳥；片尾把每一課排成一張地圖，最後是你的網址。</td>
 </tr>
 </table>
@@ -143,6 +143,7 @@ flowchart LR
 | → ／空白鍵／點一下 · ← | 下一拍／上一拍 |
 | Shift + ← → · `[` `]` | 上一場／下一場 |
 | 1–9、0 · S · T ／ ☰ | 跳到第 N 場 · 本場投影片 · 目錄 |
+| K | 暫停／繼續——停在目前的投影片，自動播放時也一樣 |
 | A · M · N ／ P · F · H | 自動播放 · 聲音 · 備註／備註視窗 · 全螢幕 · 說明 |
 
 網址：`?auto` 短片模式 · `?fast` 不等預載完就開始 · `#river-3` 直接跳到某場某拍 · `?prof` 逐格效能紀錄。
@@ -152,7 +153,9 @@ flowchart LR
 ```bash
 npx degit romanticamaj/cinematic-deck my-talk && cd my-talk
 # 字型放進 fonts-src/ 後：python -I engine/tools/make-fonts.py
-npm run build && npm test && npm run lint && npm run verify
+npm run new-scene -- harbor "港口"           # 產生一個入門場景＋它的投影片，已接好
+npm run lint && npm run build                # 打開 docs/index.html#harbor-3（或按 S）看投影片
+npm test && npm run verify && npm run e2e
 ```
 
 需要 Node 20+、Python 3.10+（`pip install fonttools brotli playwright pillow numpy`，`python -m playwright install chromium`），

@@ -14,6 +14,13 @@ npm run verify                                                # every beat: erro
 
 Crop and zoom (`PIL`) when judging detail; compare before/after side by side at native pixels.
 
+**Make sure you are looking at the new build:** check the build's exit code and that the output file's timestamp
+changed before shooting — a failed build leaves the previous HTML in place and the screenshots look "unchanged".
+
+`npm run e2e` drives a real browser through the presenter requirements (outline lists and lands on every slide,
+manual hold, autoplay dwell, K pause, ← into a slide, jump mid-transition). Run it after any change to navigation,
+the slide layer or the script.
+
 ## The five-differences loop (for props, characters, the companion)
 
 1. Put the reference image and the current render side by side.

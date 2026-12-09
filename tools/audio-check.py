@@ -64,7 +64,7 @@ def main():
         if s.get('amb') and m in files: beds.append({'scene': sid, 'music': m, 'amb': s['amb'], 'ambGain': s.get('ambGain', 1)})
     scenes, err = asyncio.run(live())
     rep = {'files': files, 'beds': beds, 'scenes': scenes, 'engineError': err,
-           'mix': {'music': mus.get('level', 0.8), 'amb': (sfx.get('level') or {}).get('amb', 0.3)}}
+           'mix': {'music': mus.get('level', 0.8), 'amb': (sfx.get('level') or {}).get('amb', 0.15)}}
     OUT.parent.mkdir(parents=True, exist_ok=True); OUT.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding='utf-8')
 
 main()

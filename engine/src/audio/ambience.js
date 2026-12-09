@@ -14,7 +14,7 @@ export function sfxPlan(cfg, files) {
     };
   }
   for (const [at, k] of Object.entries(c.cues || {})) if (f[k]) cues[at] = k;
-  return { scenes, cues, level: { amb: c.level?.amb ?? 0.3, sfx: c.level?.sfx ?? 0.5, cue: c.level?.cue ?? 1 } };
+  return { scenes, cues, level: { amb: c.level?.amb ?? 0.15, sfx: c.level?.sfx ?? 0.42, cue: c.level?.cue ?? 0.6 } };   // the levels the showcase settled on by ear
 }
 
 // pick a one-shot from the pool, never the same one twice in a row when there is a choice

@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const AUDIO_DEFAULTS = { minFileLUFS: -40, maxFilePeak: -0.5, maxSceneOverLU: 2, ambUnder: [6, 16] };
+export const AUDIO_DEFAULTS = { minFileLUFS: -40, maxFilePeak: -0.5, maxSceneOverLU: 2, ambUnder: [12, 22] };
 const dB = (g) => 20 * Math.log10(Math.max(g, 1e-6));
 const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
@@ -24,7 +24,7 @@ export function evaluateAudio(rep, budget = {}) {
   const mix = rep.mix || {}, F = rep.files || {};
   for (const b of rep.beds || []) {
     const mu = F[b.music], am = F[b.amb]; if (!mu || !am) continue;
-    const under = (mu.lufs + dB(mix.music ?? 0.8)) - (am.lufs + dB(mix.amb ?? 0.3) + dB(b.ambGain ?? 1));
+    const under = (mu.lufs + dB(mix.music ?? 0.8)) - (am.lufs + dB(mix.amb ?? 0.15) + dB(b.ambGain ?? 1));
     if (under < B.ambUnder[0] || under > B.ambUnder[1]) E.push(`${b.amb}: ${under.toFixed(1)} dB under the music in ${b.scene} (want ${B.ambUnder[0]}–${B.ambUnder[1]}); adjust sfx.json scenes.<id>.ambGain (or level.amb for all)`);
   }
   return E;

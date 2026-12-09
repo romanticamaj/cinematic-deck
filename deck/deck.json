@@ -65,8 +65,8 @@
     "maxFilePeak": -0.5,
     "maxSceneOverLU": 2,
     "ambUnder": [
-      6,
-      16
+      12,
+      22
     ]
   }
 }

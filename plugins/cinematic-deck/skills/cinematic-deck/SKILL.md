@@ -134,7 +134,7 @@ Music, ambience and real-world one-shots live in `deck/audio/` and are inlined i
 generating or downloading any of it (music generators cost credits; one-shots must be CC0 with the source listed).
 `npm run audio` measures every file (EBU R128 loudness, true peak) and plays every scene in Chrome, recording the
 engine's own output. It fails on a nearly silent file, a file that peaks near full scale, a scene more than 2 LU louder
-than the rest of the film, or ambience that is not 6–16 dB under the music. The ear found each of these in the
+than the rest of the film, or ambience that is not 12–22 dB under the music. The ear found each of these in the
 showcase first; now the test does. Details: [sound](references/sound.md).
 
 ## The recap slide is the teaching contract

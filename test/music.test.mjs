@@ -43,7 +43,7 @@ test('musicPlan: cfg.loops lets neighbouring scenes share one loop key (no resta
   assert.equal(p.loops.workshop, 'workshop');
 });
 
-test('musicPlan: stingerLevel scales one-shot stingers (default 1)', () => {
-  assert.equal(musicPlan({}, SCENES, {}).stingerLevel, 1);
+test('musicPlan: stingerLevel scales one-shot stingers (default 0.63)', () => {
+  assert.equal(musicPlan({}, SCENES, {}).stingerLevel, 0.63);
   assert.equal(musicPlan({}, SCENES, { stingerLevel: 0.63 }).stingerLevel, 0.63);
 });

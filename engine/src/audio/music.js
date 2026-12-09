@@ -6,7 +6,7 @@ export function musicPlan(files, scenes, cfg) {
   // cfg.loops: { scene: fileKey } — adjacent scenes can share one bed; it keeps playing across them without restarting
   for (const id of scenes || []) { const k = (c.loops && c.loops[id]) || id; if (f[k]) loops[id] = k; }
   for (const [key, at] of Object.entries(c.stingers || {})) if (f[key]) stingers[at] = key;
-  return { loops, stingers, level: c.level ?? 0.8, stingerLevel: c.stingerLevel ?? 1 };
+  return { loops, stingers, level: c.level ?? 0.8, stingerLevel: c.stingerLevel ?? 0.63 };   // stingers swell: -4 dB
 }
 
 export function b64ToBuffer(b64) {

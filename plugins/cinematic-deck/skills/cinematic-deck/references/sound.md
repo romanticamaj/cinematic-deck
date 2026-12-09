@@ -14,7 +14,7 @@ use), or the procedural score only. Never download or commit audio whose licence
 | Layer | Files | Spec | Where it plays |
 |---|---|---|---|
 | Music bed | `<scene>.ogg` | stereo Opus 48 kHz ~72 kbps, -18 LUFS, peak ≤ -1 dBFS, a seamless loop of whole seconds (48 s, or 90 s for a shared bed), one key for the whole film | instead of the procedural bed; crossfades at scene changes |
-| Ambience | `amb-<scene>.ogg` | mono Opus ~36 kbps, -20 LUFS, 30–48 s loop | one per scene, ~10 dB under the music; crossfades at EVERY scene change |
+| Ambience | `amb-<scene>.ogg` | mono Opus ~36 kbps, -20 LUFS, 30–48 s loop | one per scene, ~17 dB under the music (felt, not heard); crossfades at EVERY scene change |
 | One-shots | `sfx-<scene>-<name>.ogg`, `<scene>-<name>.ogg` stingers | mono, 0.4–5 s, -18 LUFS | random pool per scene, or fixed cues on `scene:beat` |
 
 Neighbouring scenes with the same mood should **share one music bed** — a new song every 30–40 s feels choppy. The
@@ -34,9 +34,9 @@ ambience still changes per scene, so the picture and the sound both move while t
 
 ## deck/audio/sfx.json
 
-```json
+```jsonc
 {
-  "level": { "amb": 0.3, "sfx": 0.5, "cue": 0.6 },
+  "level": { "amb": 0.15, "sfx": 0.42, "cue": 0.6 },   // the defaults: set by ear in the showcase
   "scenes": {
     "workshop": { "amb": "amb-workshop", "pool": ["sfx-workshop-owl", "sfx-workshop-bamboo"], "every": [8, 20], "gain": [0.5, 0.9] },
     "river": { "amb": "amb-river", "ambGain": 1.5 }
@@ -67,6 +67,22 @@ macOS 15.4 cannot decode Ogg Opus: the procedural score plays there instead.
 | a file's integrated loudness is under `minFileLUFS` | -40 LUFS | every ambience at -45…-70 LUFS (float64 measured as float32) |
 | a file's true peak is over `maxFilePeak` | -0.5 dBFS | — |
 | a scene's loudest 3 s is more than `maxSceneOverLU` over the film's median | 2 LU | lantern release +3 LU (stinger + whoosh swelling together) |
-| ambience is not `ambUnder` dB under the music of its scene | 6–16 dB | a bed 16.4 dB under (inaudible) |
+| ambience is not `ambUnder` dB under the music of its scene | 12–22 dB | a bed 16.4 dB under (inaudible) |
 
 Fix the named file or level, rebuild, rerun. Then listen once on headphones and once on the room's speakers.
+
+## Default levels (tuned by ear in the showcase)
+
+Start here and change only what the user asks for, by the dB they name (`gain × 10^(dB/20)`):
+
+| Knob | Default | What the showcase learned |
+|---|---|---|
+| `music.level` | 0.8 | the music carries the film |
+| `music.stingerLevel` | 0.63 (-4 dB) | stingers swell for ~2 s; at full level the lantern release jumped +3.5 LU |
+| `sfx.json level.amb` | 0.15 | ambience ~17 dB under the music: you feel the place, you do not listen to it (first tried 0.3: too present) |
+| `sfx.json level.sfx` | 0.42 | random animal / event one-shots stay in the background (0.5 was a touch loud) |
+| `sfx.json level.cue` | 0.6 (-4.4 dB) | fixed cues (the companion's first call, the release whoosh) |
+
+When the user tunes by ear ("ambience 6 dB quieter"), change the level, rebuild, rerun `npm run audio`; if the new
+taste is outside `ambUnder`, move the budget in `deck.json "audio"` with them — the test guards balance, the ear
+sets taste.

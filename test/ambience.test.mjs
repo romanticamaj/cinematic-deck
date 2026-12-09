@@ -22,11 +22,11 @@ test('sfxPlan keeps only entries whose files exist', () => {
 
 test('sfxPlan fills defaults: levels, interval, gain range', () => {
   const p = sfxPlan(cfg, files);
-  assert.equal(p.level.amb, 0.25); assert.equal(p.level.sfx, 0.5);
+  assert.equal(p.level.amb, 0.25); assert.equal(p.level.sfx, 0.42);
   assert.deepEqual(p.scenes.workshop.every, [5, 9]);
   assert.deepEqual(p.scenes.workshop.gain, [0.5, 0.9]);
   const q = sfxPlan({ scenes: { workshop: { pool: ['sfx-workshop-owl'] } } }, files);
-  assert.equal(q.level.amb, 0.3); assert.deepEqual(q.scenes.workshop.every, [8, 20]);
+  assert.equal(q.level.amb, 0.15); assert.equal(q.level.sfx, 0.42); assert.deepEqual(q.scenes.workshop.every, [8, 20]);
 });
 
 test('sfxPlan with no config is empty', () => {
@@ -47,8 +47,8 @@ test('nextDelay stays within the configured interval', () => {
   assert.ok(nextDelay([8, 20], () => 0.999) < 20);
 });
 
-test('sfxPlan: level.cue scales fixed cues (default 1)', () => {
-  assert.equal(sfxPlan({}, files).level.cue, 1);
+test('sfxPlan: level.cue scales fixed cues (default 0.6)', () => {
+  assert.equal(sfxPlan({}, files).level.cue, 0.6);
   assert.equal(sfxPlan({ level: { cue: 0.6 } }, files).level.cue, 0.6);
 });
 

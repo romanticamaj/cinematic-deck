@@ -32,3 +32,20 @@ test('countUnits: CJK 1 each, latin run 1, spaces 0', () => {
   assert.equal(countUnits('訂閱有上限，API 按量扣款'), 11);
   assert.equal(countUnits('打 /，叫它出來'), 7);
 });
+
+// ---- the film's shape: title card → (story beats + recap slide) × N → finale
+import { lintStructure, lintMeta } from '../tools/lint-deck.mjs';
+const sc = (id, { slide = true, finale = false } = {}) => ({ id, finale, slide: slide && !finale ? { title: 't', points: ['a', 'b'] } : undefined,
+  beats: slide && !finale ? [{ dur: 5 }, { dur: 10 }, { dur: 9, phone: true }] : [{ dur: 5 }, { dur: 10 }] });
+test('structure: story scenes with slides, then a finale → ok', () => assert.deepEqual(lintStructure([sc('a'), sc('b'), sc('end', { finale: true })]), []));
+test('structure: every story scene must end on a recap slide', () => has(lintStructure([sc('a'), sc('b', { slide: false }), sc('end', { finale: true })]), /b: no recap slide/));
+test('structure: a finale must close the film', () => has(lintStructure([sc('a'), sc('b')]), /finale/));
+test('structure: the finale must be the last scene, and only one', () => {
+  has(lintStructure([sc('a'), sc('end', { finale: true }), sc('b')]), /finale must be the last/);
+  has(lintStructure([sc('a'), sc('e1', { finale: true }), sc('e2', { finale: true })]), /one finale/);
+});
+test('meta: the title card needs a title', () => {
+  assert.deepEqual(lintMeta({ title: 'T', card: { title: '片名', sub: '副標' } }), []);
+  has(lintMeta({ title: 'T' }), /card\.title/);
+  has(lintMeta({ title: 'T', card: { title: '' } }), /card\.title/);
+});

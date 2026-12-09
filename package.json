@@ -1,7 +1,7 @@
 {
   "name": "cinematic-deck",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -13,6 +13,7 @@
     "e2e": "python -X utf8 -I tools/e2e-slides.py docs/index.html",
     "perf": "node tools/perf-run.mjs gpu",
     "perf:igpu": "node tools/perf-run.mjs igpu",
-    "art": "node tools/art.mjs"
+    "art": "node tools/art.mjs",
+    "audio": "node tools/audio-run.mjs"
   }
 }

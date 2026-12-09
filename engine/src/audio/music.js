@@ -1,12 +1,12 @@
 // Recorded music: which inlined file plays where. Pure (no Web Audio) so it can be unit-tested.
 // files: { key: base64 } from window.__AUDIO (build.py inlines deck/audio/*.ogg); scenes: scene ids;
-// cfg: deck.json "music" → { level, loops: { scene: fileKey }, stingers: { fileKey: 'scene:beat' }, exclude: [fileKey] }.
+// cfg: deck.json "music" → { level, stingerLevel, loops: { scene: fileKey }, stingers: { fileKey: 'scene:beat' }, exclude: [fileKey] }.
 export function musicPlan(files, scenes, cfg) {
   const f = files || {}, c = cfg || {}, loops = {}, stingers = {};
   // cfg.loops: { scene: fileKey } — adjacent scenes can share one bed; it keeps playing across them without restarting
   for (const id of scenes || []) { const k = (c.loops && c.loops[id]) || id; if (f[k]) loops[id] = k; }
   for (const [key, at] of Object.entries(c.stingers || {})) if (f[key]) stingers[at] = key;
-  return { loops, stingers, level: c.level ?? 0.8 };
+  return { loops, stingers, level: c.level ?? 0.8, stingerLevel: c.stingerLevel ?? 1 };
 }
 
 export function b64ToBuffer(b64) {

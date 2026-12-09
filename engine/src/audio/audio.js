@@ -336,7 +336,7 @@ export function createAudio(opts = {}) {
     const b = k && MUS.buf[k]; if (!b) return;
     const t = E.now, src = E.ctx.createBufferSource(), g = E.ctx.createGain();
     src.buffer = b; src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(b.duration, loopEndFor(b.duration));
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + Math.max(0.05, fade));
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(s0 ? s0.ambGain : 1, t + Math.max(0.05, fade));
     src.connect(g); g.connect(ambBus()); src.start(t, Math.random() * b.duration * 0.5); // random start: revisits don't sound identical
     st.amb = { key: k, src, g }; duckAmb();
   };
@@ -440,11 +440,11 @@ export function createAudio(opts = {}) {
         if (st.bed && d.scene === st.bed.id && typeof d.beat === 'number') st.bed.to(d.beat);
         const sk = plan().stingers[`${d.scene}:${d.beat}`], sb = sk && MUS.buf[sk];
         if (sb && !api.quiet) {
-          const E = st.E, t = E.now; E.play(sb, t, { dest: musBus(), g: 1 });
+          const E = st.E, t = E.now; E.play(sb, t, { dest: musBus(), g: plan().stingerLevel });
           if (st.mus) { const g = st.mus.g.gain; E.hold(g, t); g.linearRampToValueAtTime(0.45, t + 0.6); g.setValueAtTime(0.45, t + 6); g.linearRampToValueAtTime(1, t + 9); }
         }
         const ck = sfx().cues[`${d.scene}:${d.beat}`], cb = ck && MUS.buf[ck];
-        if (cb && !api.quiet) { st.E.play(cb, st.E.now, { dest: sfxBus(), g: 1 }); MUS.sfxNext = Math.max(MUS.sfxNext || 0, st.E.now + 6); }
+        if (cb && !api.quiet) { st.E.play(cb, st.E.now, { dest: sfxBus(), g: sfx().level.cue }); MUS.sfxNext = Math.max(MUS.sfxNext || 0, st.E.now + 6); }
       }
       else if (type === 'back') { if (!api.quiet) st.E.hitNow('page', { gain: 0.3, pitch: 0.85, dest: st.E.hitBus }); }
     }),

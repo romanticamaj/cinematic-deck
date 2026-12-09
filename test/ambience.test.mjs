@@ -46,3 +46,13 @@ test('nextDelay stays within the configured interval', () => {
   assert.equal(nextDelay([8, 20], () => 0.5), 14);
   assert.ok(nextDelay([8, 20], () => 0.999) < 20);
 });
+
+test('sfxPlan: level.cue scales fixed cues (default 1)', () => {
+  assert.equal(sfxPlan({}, files).level.cue, 1);
+  assert.equal(sfxPlan({ level: { cue: 0.6 } }, files).level.cue, 0.6);
+});
+
+test('sfxPlan: per-scene ambGain trims one ambience bed (default 1)', () => {
+  const p = sfxPlan({ scenes: { workshop: { amb: 'amb-workshop', ambGain: 1.5 }, paddy: { amb: 'amb-paddy' } } }, { ...files, 'amb-paddy': 'p' });
+  assert.equal(p.scenes.workshop.ambGain, 1.5); assert.equal(p.scenes.paddy.ambGain, 1);
+});

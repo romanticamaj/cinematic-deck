@@ -3,6 +3,8 @@
    2. manual mode holds the slide; the "next" cue shows while it holds
    3. autoplay: jumping to a slide lands on it (not skipped) and dwells; K pauses on the slide
    4. ← from the next scene lands on the complete slide; S pressed mid-transition lands on the target's slide
+   0. the film's shape, walked with "next" like a presenter: title card → every story beat → that scene's slide →
+      next scene … → the finale, in order, nothing skipped
 Usage: python -X utf8 -I tools/e2e-slides.py docs/index.html"""
 import asyncio, sys, pathlib
 from playwright.async_api import async_playwright
@@ -27,6 +29,22 @@ async def main():
         sc = await pg.evaluate("__deck.scenes.map(s=>({id:s.id, n:s.beats.length, pb:s.beats.findIndex(b=>b.phone)}))")
         slides = [(i, s['pb']) for i, s in enumerate(sc) if s['pb'] >= 0]
         info = lambda: pg.evaluate("[__deck.info().index, __deck.info().beat, !!__deck.trans]")
+
+        # 0. walk the whole film with "next", as a presenter would
+        check('title card exists (outline row 00)', await pg.evaluate("typeof __deck.showTitle === 'function'"))
+        await pg.evaluate("__deck.jump(0, 0)"); await pg.wait_for_timeout(2500)
+        want = [[i, b] for i, s in enumerate(sc) for b in range(s['n'])]
+        seen = [(await info())[:2]]
+        for _ in range(len(want) + 3):
+            if seen[-1] == want[-1]: break
+            await pg.evaluate("__deck.advance()"); await pg.wait_for_timeout(350)
+            await pg.wait_for_function("!__deck.trans", timeout=15000); await pg.wait_for_timeout(150)
+            seen.append((await info())[:2])
+        first_bad = next((k for k, (a, b) in enumerate(zip(seen, want)) if a != b), None)
+        check('walk: next goes title → story beats → slide → … → finale, in order', seen == want,
+              f'{len(seen)}/{len(want)} steps' + ('' if first_bad is None else f', step {first_bad}: got {seen[first_bad]} want {want[first_bad]}'))
+        ends = [sc[i]['pb'] == sc[i]['n'] - 1 for i in range(len(sc) - 1)]
+        check('walk: every story scene ends on its slide', all(ends), str([sc[i]['id'] for i, e in enumerate(ends) if not e]))
 
         # 1. outline rows and slide jumps (manual)
         await pg.keyboard.press('t'); await pg.wait_for_timeout(600)

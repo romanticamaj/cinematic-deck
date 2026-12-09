@@ -148,7 +148,7 @@ npx degit romanticamaj/cinematic-deck my-talk && cd my-talk
 # fonts → fonts-src/ then: python -I engine/tools/make-fonts.py
 npm run new-scene -- harbor "The harbor"     # a placeholder scene + its recap slide, wired in
 npm run lint && npm run build                # open docs/index.html#harbor-3 (or press S) to see the slide
-npm test && npm run verify && npm run e2e && npm run perf   # unit · page · presenter · performance budget
+npm test && npm run verify && npm run e2e && npm run audio && npm run perf   # unit · page · presenter · sound · performance
 npm run art -- prop station "a mountain railway station" --area alishan --run   # reference image via Codex
 ```
 

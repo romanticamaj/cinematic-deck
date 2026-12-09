@@ -47,6 +47,7 @@
   },
   "music": {
     "level": 0.8,
+    "stingerLevel": 0.63,
     "loops": {
       "river": "paddy",
       "rail": "forest",
@@ -57,6 +58,15 @@
     },
     "exclude": [
       "title"
+    ]
+  },
+  "audio": {
+    "minFileLUFS": -40,
+    "maxFilePeak": -0.5,
+    "maxSceneOverLU": 2,
+    "ambUnder": [
+      6,
+      16
     ]
   }
 }

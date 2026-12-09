@@ -1,7 +1,8 @@
 {
  "level": {
   "amb": 0.3,
-  "sfx": 0.5
+  "sfx": 0.5,
+  "cue": 0.6
  },
  "scenes": {
   "workshop": {
@@ -36,7 +37,8 @@
    ]
   },
   "river": {
-   "amb": "amb-river"
+   "amb": "amb-river",
+   "ambGain": 1.5
   },
   "forest": {
    "amb": "amb-forest",

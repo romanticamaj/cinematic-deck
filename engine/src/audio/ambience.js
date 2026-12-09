@@ -1,6 +1,6 @@
 // Ambience beds and real-world one-shots (birds, water, a train whistle). Pure helpers so they can be unit-tested.
 // cfg is deck/audio/sfx.json (inlined by build.py as window.__SFX):
-//   { level: { amb, sfx }, scenes: { id: { amb, pool: [key], every: [min, max] s, gain: [min, max] } }, cues: { 'scene:beat': key } }
+//   { level: { amb, sfx, cue }, scenes: { id: { amb, ambGain, pool: [key], every: [min, max] s, gain: [min, max] } }, cues: { 'scene:beat': key } }
 // files: { key: base64 } — an entry whose file is missing is dropped, so a half-finished sound set still plays.
 export function sfxPlan(cfg, files) {
   const c = cfg || {}, f = files || {}, scenes = {}, cues = {};
@@ -10,10 +10,11 @@ export function sfxPlan(cfg, files) {
       pool: (s.pool || []).filter((k) => f[k]),
       every: s.every || [8, 20],
       gain: s.gain || [0.5, 0.9],
+      ambGain: s.ambGain ?? 1,   // trims one ambience file that came out quieter/louder than the rest
     };
   }
   for (const [at, k] of Object.entries(c.cues || {})) if (f[k]) cues[at] = k;
-  return { scenes, cues, level: { amb: c.level?.amb ?? 0.3, sfx: c.level?.sfx ?? 0.5 } };
+  return { scenes, cues, level: { amb: c.level?.amb ?? 0.3, sfx: c.level?.sfx ?? 0.5, cue: c.level?.cue ?? 1 } };
 }
 
 // pick a one-shot from the pool, never the same one twice in a row when there is a choice

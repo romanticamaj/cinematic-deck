@@ -31,7 +31,7 @@ test('reference vendors must be known (they are the icons drawn on the slide)', 
   assert.deepEqual([...VENDORS].sort(), ['claude', 'copilot', 'gemini', 'openai']);
 });
 test('a short talk (5 scenes) is allowed; the scene range is configurable', () => {
-  const five = SCRIPT.slice(0, 5); const S5 = Object.fromEntries(five.map((s) => [s.id, SLIDES[s.id]]).filter(([, v]) => v));
+  const five = [...SCRIPT.slice(0, 4), SCRIPT[SCRIPT.length - 1]]; /* 4 story scenes + the finale */ const S5 = Object.fromEntries(five.map((s) => [s.id, SLIDES[s.id]]).filter(([, v]) => v));
   const R5 = Object.fromEntries(five.map((s) => [s.id, REFS[s.id]]).filter(([, v]) => v));
   assert.deepEqual(lintDeck({ SCRIPT: five, SLIDES: S5, REFS: R5, FACTS }), []);
   has(lintDeck({ SCRIPT: five, SLIDES: S5, REFS: R5, FACTS }, { minScenes: 8 }), /needs 8–15 scenes/);

@@ -46,10 +46,33 @@ export function lintScene(s, facts) {
 // reference vendors the slide can draw an icon for (deck/scenes/lib/phone.js VEND)
 export const VENDORS = ['openai', 'claude', 'gemini', 'copilot'];
 
+// the film's shape: title card → (2–4 story beats + one recap slide) × N → a finale that closes the film.
+// Every story scene ends on its recap slide (that rhythm IS the format); the finale is the last scene and has none.
+export function lintStructure(SCRIPT) {
+  const E = [], fin = SCRIPT.filter((s) => s.finale);
+  if (!fin.length) E.push('no finale: the last scene must be the closing card (finale: true) — see scene-cookbook#finale');
+  if (fin.length > 1) E.push(`only one finale allowed (has ${fin.map((s) => s.id).join(', ')})`);
+  if (fin.length && !SCRIPT[SCRIPT.length - 1].finale) E.push(`the finale must be the last scene (${fin[0].id} is not)`);
+  for (const s of SCRIPT) {
+    if (s.finale) continue;
+    const B = s.beats || [];
+    if (!s.slide || !B.length || !B[B.length - 1].phone) E.push(`${s.id}: no recap slide — every story scene ends on one (add SLIDES.${s.id})`);
+  }
+  return E;
+}
+
+// deck.json: the opening title card
+export function lintMeta(meta) {
+  const E = [];
+  if (!meta || !meta.card || !String(meta.card.title || '').trim()) E.push('deck.json: card.title is required (the opening title card)');
+  return E;
+}
+
 // whole-deck rules. cfg: { minScenes = 3, maxScenes = 15 } — set "lint": { "minScenes": … } in deck/deck.json
 export function lintDeck({ SCRIPT, SLIDES = {}, REFS = {}, FACTS = {} }, { minScenes = 3, maxScenes = 15 } = {}) {
   const errs = [], ids = new Set();
   for (const s of SCRIPT) { if (ids.has(s.id)) errs.push(`duplicate id ${s.id}`); ids.add(s.id); errs.push(...lintScene(s, FACTS)); }
+  errs.push(...lintStructure(SCRIPT));
   if (SCRIPT.length < minScenes || SCRIPT.length > maxScenes) errs.push(`needs ${minScenes}–${maxScenes} scenes (has ${SCRIPT.length})`);
   for (const k of Object.keys(SLIDES)) if (!ids.has(k)) errs.push(`SLIDES.${k}: no scene with id "${k}" (typo? the slide would be dropped)`);
   for (const [k, v] of Object.entries(REFS)) {
@@ -65,8 +88,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { SCRIPT, SLIDES, REFS } = await import(new URL('script.js', root));
   const { FACTS } = await import(new URL('facts.js', root));
   const { readFileSync } = await import('node:fs');
-  const cfg = (JSON.parse(readFileSync(new URL('deck.json', root), 'utf8')).lint) || {};
-  const errs = lintDeck({ SCRIPT, SLIDES, REFS, FACTS }, cfg);
+  const meta = JSON.parse(readFileSync(new URL('deck.json', root), 'utf8')), cfg = meta.lint || {};
+  const errs = [...lintMeta(meta), ...lintDeck({ SCRIPT, SLIDES, REFS, FACTS }, cfg)];
   const total = SCRIPT.reduce((a, s) => a + s.beats.length, 0);
   if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
   console.log(`lint ok: ${SCRIPT.length} scenes, ${total} beats, ${Object.keys(SLIDES).length} slides`);

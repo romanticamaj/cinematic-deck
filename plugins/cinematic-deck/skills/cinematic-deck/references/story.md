@@ -2,6 +2,9 @@
 
 Deliverable: `story/STORY.md`. Model it on the demo's `story/STORY.md`.
 
+Start this conversation by asking about pictures (SKILL.md, "Before you start"): set up Codex for reference images
+if the user agrees, so the style anchor and the key art can be decided together with the story.
+
 ## Ingredients
 
 1. **Premise (one paragraph).** Who the protagonist is (an ordinary learner with a real deadline), what the
@@ -15,7 +18,10 @@ Deliverable: `story/STORY.md`. Model it on the demo's `story/STORY.md`.
    proves the idea) · the slide's 2–4 points`.
 5. **Look.** One sentence of material language (e.g. lit paper diorama, bamboo skeleton, gold-foil edges) and the
    lighting per scene.
-6. **Bookends.** A title card (key art + film title) and a finale "map" that recaps all N ideas.
+6. **Bookends.** A title card (key art + film title, `deck.json` `card`) and a finale "map" that recaps all N ideas
+   and ends on the contact / call to action. Lint requires both; the finale is the last scene.
+7. **The rhythm.** Every story scene ends on its recap slide (story beats → slide → next scene). Show the user the
+   shape diagram in SKILL.md so they know what they are getting.
 
 ## Beats
 

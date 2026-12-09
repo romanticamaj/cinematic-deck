@@ -68,9 +68,11 @@ BPM 為 prompt 設定值（40–80），未實測。river/rail/tea 不再單獨�
 | sfx-lagoon-gull.ogg | Seabirds - Ring-billed Gull; Single Call | TheKingOfGeeks360 | https://freesound.org/people/TheKingOfGeeks360/sounds/836859/ |
 | sfx-tea-bird.ogg | Nightingale 17 | qubodup | https://freesound.org/people/qubodup/sounds/854981/ |
 | sfx-ridge-flock.ogg | 121003 Pigeon flock fly away, wing flaps, Toronto.wav | TRP | https://freesound.org/people/TRP/sounds/616623/ |
+| amb-lanterns.ogg（疊加火焰劈啪層） | fire_near.wav | antonXY | https://freesound.org/people/antonXY/sounds/657358/ |
 | sfx-lanterns-whoosh.ogg | Whoosh_LargeVerb_ER_SFX_7.wav | Alex_hears_things | https://freesound.org/people/Alex_hears_things/sounds/521039/ |
 
 ## 注意
 - **台灣藍鵲叫聲**：Freesound 的 CC0 裡沒有真正的台灣藍鵲錄音，`sfx-workshop-magpie` / `sfx-finale-magpie` 目前用「Magpie call」（喜鵲）暫代，**不是台灣藍鵲**；若找到可公開使用的真實錄音再替換同檔名。
-- 素材為依檔名與長度自動挑選，**未逐條試聽**；`amb-ridge` 為高山風（含電線桿共鳴）、`amb-lanterns` 為夜間人群（酒吧露台，非天燈活動），`sfx-tea-bird` 為夜鶯，皆為近似替代。
+- 素材為依檔名與長度自動挑選，**未逐條試聽**；`amb-ridge` 為高山風（含電線桿共鳴）、`amb-lanterns` 為夜間人群（酒吧露台，非天燈活動）疊加火焰劈啪聲，`sfx-tea-bird` 為夜鶯，皆為近似替代。
 - 環境音 loop 頭尾已做 3 秒交叉淡化；各檔長度為 45 / 38 / 32 秒，loopEnd 依檔案長度設定。
+- 響度修正（v2.1）：環境音 loop 已重做，實測 -20 ~ -25 LUFS（受限於峰值上限 -1 dBFS，部分檔案略低於 -20）。

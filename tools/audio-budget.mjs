@@ -3,6 +3,7 @@
 //   1. a file that is nearly silent (ambience converted at the wrong bit depth: -58 LUFS instead of -20)
 //   2. one scene much louder than the rest of the film (lantern release: stinger + whoosh peaking together, +3 LU)
 //   3. ambience that is not under the music by the intended margin (too loud masks the music; too quiet is missing)
+//   4. a cue / stinger that does not play when the presenter reaches its beat (they were muted during background warm-up)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -27,6 +28,7 @@ export function evaluateAudio(rep, budget = {}) {
     const under = (mu.lufs + dB(mix.music ?? 0.8)) - (am.lufs + dB(mix.amb ?? 0.15) + dB(b.ambGain ?? 1));
     if (under < B.ambUnder[0] || under > B.ambUnder[1]) E.push(`${b.amb}: ${under.toFixed(1)} dB under the music in ${b.scene} (want ${B.ambUnder[0]}–${B.ambUnder[1]}); adjust sfx.json scenes.<id>.ambGain (or level.amb for all)`);
   }
+  for (const c of rep.cues || []) if (!c.played) E.push(`${c.at}: ${c.key} did not play when the presenter reached that beat (is it gated on audio.quiet? that flag is for scenes pre-rendering, not for navigation)`);
   return E;
 }
 

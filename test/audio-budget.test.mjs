@@ -43,3 +43,9 @@ test('a per-scene ambGain counts toward the ambience margin', () => {
   r.beds[0].ambGain = 1.5;                                             // +3.5 dB → 19.6 dB under
   assert.deepEqual(evaluateAudio(r), []);
 });
+
+test('a cue that never played fails (cues were muted while scenes pre-rendered in the background)', () => {
+  const r = rep(); r.cues = [{ at: 'workshop:2', key: 'sfx-workshop-magpie', played: false }, { at: 'lanterns:2', key: 'lanterns-release', played: true }];
+  has(evaluateAudio(r), /workshop:2.*sfx-workshop-magpie.*did not play/);
+  r.cues[0].played = true; assert.deepEqual(evaluateAudio(r), []);
+});

@@ -16,6 +16,7 @@ def r128(path, ss=None, t=None):
     I = re.findall(r'I:\s*(-?[\d.]+) LUFS', o); P = re.findall(r'Peak:\s*(-?[\d.inf]+) dBFS', o); S = [float(x) for x in re.findall(r'S:\s*(-?[\d.]+)', o)]
     return (float(I[-1]) if I else -99.0), (float(P[-1]) if P and P[-1] != '-inf' else -99.0), S
 
+LIVE = {}
 async def live():
     tmp = pathlib.Path(tempfile.mkdtemp()); dst = tmp / 'deck.html'; shutil.copy(HTML, dst)
     async with async_playwright() as pw:
@@ -37,10 +38,24 @@ async def live():
                 await pg.wait_for_timeout(int(min(d, 5) * 1000) + 500)
             marks.append((s['id'], a, await now()))
             print(f'  played {s["id"]}', file=sys.stderr)
+        # cues: reach every 'scene:beat' cue / stinger the way a presenter does, WITH background warm-up muting on
+        # (audio.quiet = true), and check the engine actually played the file
+        cueList = await pg.evaluate("[...Object.entries(((window.__SFX || {}).cues) || {}), ...Object.entries(((window.__DECK || {}).music || {}).stingers || {}).map(([k, v]) => [v, k])]")
+        await pg.evaluate("""(() => { const E = __deck.audio._.E, M = __deck.audio._mus, p = E.play; window.__played = [];
+          E.play = (buf, ...a) => { const k = Object.keys(M.buf).find((x) => M.buf[x] === buf); if (k) __played.push(k); return p(buf, ...a); }; })()""")
+        cues = []
+        for at, key in cueList:
+            sid, beat = at.split(':'); beat = int(beat); i = [s['id'] for s in sc].index(sid)
+            await pg.evaluate(f'__deck.jump({i}, {beat - 1})'); await pg.wait_for_function('!__deck.trans', timeout=15000)
+            await pg.wait_for_function(f'!!__deck.audio._mus.buf["{key}"]', timeout=20000)
+            await pg.evaluate('__played.length = 0; __deck.audio.quiet = true'); await pg.evaluate('__deck.advance()'); await pg.wait_for_timeout(400)
+            cues.append({'at': at, 'key': key, 'played': key in await pg.evaluate('__played')})
+            await pg.evaluate('__deck.audio.quiet = false')
         await pg.evaluate("new Promise(r => { __rec.onstop = r; __rec.stop(); })")
         b64 = await pg.evaluate("(async () => { const b = new Blob(__chunks); const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); })()")
         err = await pg.evaluate('__deck.audio.stats().error')
         await b.close()
+    LIVE['cues'] = cues
     web, wav = tmp / 'mix.webm', tmp / 'mix.wav'; web.write_bytes(base64.b64decode(b64))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(web), '-ar', '48000', '-ac', '2', str(wav)], capture_output=True)
     scenes = []
@@ -63,7 +78,7 @@ def main():
         m = (mus.get('loops') or {}).get(sid, sid)
         if s.get('amb') and m in files: beds.append({'scene': sid, 'music': m, 'amb': s['amb'], 'ambGain': s.get('ambGain', 1)})
     scenes, err = asyncio.run(live())
-    rep = {'files': files, 'beds': beds, 'scenes': scenes, 'engineError': err,
+    rep = {'files': files, 'beds': beds, 'scenes': scenes, 'cues': LIVE.get('cues', []), 'engineError': err,
            'mix': {'music': mus.get('level', 0.8), 'amb': (sfx.get('level') or {}).get('amb', 0.15)}}
     OUT.parent.mkdir(parents=True, exist_ok=True); OUT.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding='utf-8')
 

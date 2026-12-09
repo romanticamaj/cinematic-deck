@@ -435,18 +435,18 @@ export function createAudio(opts = {}) {
       if (!running() || !ensure()) return;
       if (type === 'transition') {
         st.pending = { to: d.to, dur: +d.dur || 1, at: st.clock }; st.trUntil = st.clock + (+d.dur || 1);
-        if (!api.quiet) transitionSound(st.E, d.name, +d.dur || 1, st.tvoices);
+        transitionSound(st.E, d.name, +d.dur || 1, st.tvoices);   // emit() comes only from navigation: never gated on quiet
       } else if (type === 'beat') {
         if (st.bed && d.scene === st.bed.id && typeof d.beat === 'number') st.bed.to(d.beat);
         const sk = plan().stingers[`${d.scene}:${d.beat}`], sb = sk && MUS.buf[sk];
-        if (sb && !api.quiet) {
+        if (sb) {
           const E = st.E, t = E.now; E.play(sb, t, { dest: musBus(), g: plan().stingerLevel });
           if (st.mus) { const g = st.mus.g.gain; E.hold(g, t); g.linearRampToValueAtTime(0.45, t + 0.6); g.setValueAtTime(0.45, t + 6); g.linearRampToValueAtTime(1, t + 9); }
         }
         const ck = sfx().cues[`${d.scene}:${d.beat}`], cb = ck && MUS.buf[ck];
-        if (cb && !api.quiet) { st.E.play(cb, st.E.now, { dest: sfxBus(), g: sfx().level.cue }); MUS.sfxNext = Math.max(MUS.sfxNext || 0, st.E.now + 6); }
+        if (cb) { st.E.play(cb, st.E.now, { dest: sfxBus(), g: sfx().level.cue }); MUS.sfxNext = Math.max(MUS.sfxNext || 0, st.E.now + 6); }
       }
-      else if (type === 'back') { if (!api.quiet) st.E.hitNow('page', { gain: 0.3, pitch: 0.85, dest: st.E.hitBus }); }
+      else if (type === 'back') { st.E.hitNow('page', { gain: 0.3, pitch: 0.85, dest: st.E.hitBus }); }
     }),
     hit: safe((name, o = {}) => { if (api.quiet || !running() || !ensure()) return; st.E.hitNow(name, { gain: o.gain ?? 1, pitch: o.pitch ?? 1, pan: o.pan ?? 0 }); }),
     param: safe((name, v) => { if (api.quiet) return; const P = st.params[name] || (st.params[name] = { v: 0, to: 0, at: -9 }); P.to = clamp(+v || 0); P.at = st.clock; }),

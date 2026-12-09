@@ -20,7 +20,9 @@ phone-slide recaps → review loop → performance budget → release.
 [**Present it**](https://romanticamaj.github.io/cinematic-deck/) ·
 [**Offline HTML**](https://github.com/romanticamaj/cinematic-deck/releases/latest)
 
-<img src="docs/media/title.jpg" alt="Title card of the showcase film" width="100%">
+<a href="https://romanticamaj.github.io/cinematic-deck/media/demo.mp4"><img src="docs/media/demo-poster.jpg" alt="Play the 50-second demo: presenting the showcase deck, scene by scene, with sound" width="100%"></a>
+
+<sub>▶ <a href="https://romanticamaj.github.io/cinematic-deck/media/demo.mp4"><b>50-second demo, with sound</b></a> — clicking through the showcase deck: story scenes, phone-slide recaps, the outline drawer, and the finale.</sub>
 
 </div>
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cinematic Deck"
+  short_description: "Turn a talk outline into a story-driven 3D film deck"
+  default_prompt: "Turn my talk outline into a cinematic film deck: story first, then a scene and a recap slide per idea."

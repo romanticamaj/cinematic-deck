@@ -37,3 +37,17 @@ test('each kind says what to do with the result', () => {
   assert.match(nextStep('keyart', 'art-src/title/keyart.png'), /deck\/assets\/keyart\.webp/);
   assert.match(nextStep('prop', 'art-src/ref/alishan/station.png'), /five/i);
 });
+
+import { resolveCodex, generated } from '../tools/art.mjs';
+test('resolveCodex: on Windows run the npm entry with node (the .cmd shim cannot take a long prompt); else codex on PATH', () => {
+  assert.deepEqual(resolveCodex({ platform: 'linux' }), { cmd: 'codex', pre: [] });
+  assert.deepEqual(resolveCodex({ platform: 'win32', npmRoot: 'C:/npm', node: 'node.exe', exists: () => true }), { cmd: 'node.exe', pre: ['C:/npm/@openai/codex/bin/codex.js'] });
+  const r = resolveCodex({ platform: 'win32', npmRoot: 'C:/npm', node: 'node.exe', exists: () => false });
+  assert.equal(r.cmd, null); assert.match(r.error, /launcher/);
+});
+test('generated: only a successful run that wrote a NEW file counts (an old PNG must not read as done)', () => {
+  assert.equal(generated({ status: 0 }, { mtimeMs: 2000 }, 1000), true);
+  assert.equal(generated({ status: 0 }, { mtimeMs: 500 }, 1000), false, 'stale file from an earlier run');
+  assert.equal(generated({ status: 1 }, { mtimeMs: 2000 }, 1000), false, 'the run failed');
+  assert.equal(generated({ status: 0 }, null, 1000), false, 'no file');
+});

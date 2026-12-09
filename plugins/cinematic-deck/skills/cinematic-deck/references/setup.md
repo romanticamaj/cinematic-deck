@@ -3,6 +3,7 @@
 ## Requirements
 
 - Node 20+, Python 3.10+ (`pip install fonttools brotli playwright pillow numpy`, then `python -m playwright install chromium`)
+- FFmpeg on PATH (`ffmpeg -version`): `npm run audio` measures loudness with it.
 - `gh` (GitHub CLI) for publishing; an image model for art (the demo used the Codex CLI — any model that can paint on
   a flat green background works).
 

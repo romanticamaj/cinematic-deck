@@ -5,7 +5,7 @@
 //     kind: character | pov | keyart | prop        style anchor: art-src/style.md (created on first use — edit it!)
 //   → writes art-src/<group>/<name>.prompt.md, and with --run calls Codex (stdin closed, sandboxed, logged), then prints
 //     the next step (keyart.py / pov.py / key-art conversion / five-differences loop).
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
@@ -47,6 +47,17 @@ export function nextStep(kind, out) {
   }[kind];
 }
 
+// How to launch Codex. Windows: `codex` on PATH is a .cmd shim (spawn can't run it without a shell, and a shell mangles a
+// long prompt), so run the npm package's JS entry with node. Unresolvable → an error that says so (not "please log in").
+export function resolveCodex({ platform = process.platform, npmRoot = '', node = process.execPath, exists = existsSync } = {}) {
+  if (platform !== 'win32') return { cmd: 'codex', pre: [] };
+  const js = `${npmRoot}/@openai/codex/bin/codex.js`;
+  return exists(js) ? { cmd: node, pre: [js] } : { cmd: null, pre: [], error: `cannot find the Codex launcher (${js}); install with npm i -g @openai/codex` };
+}
+
+// A run counts only if it succeeded AND wrote the PNG after it started (an image from an earlier run is not a result).
+export const generated = (run, stat, startMs) => !!(run && run.status === 0 && stat && stat.mtimeMs >= startMs);
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const a = process.argv.slice(2), run = a.includes('--run'), ai = a.indexOf('--area'), area = ai >= 0 ? a[ai + 1] : undefined;
   const [kind, name, subject] = a.filter((x, i) => !x.startsWith('--') && !(ai >= 0 && i === ai + 1));
@@ -55,17 +66,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (!existsSync(styleFile)) { mkdirSync('art-src', { recursive: true }); writeFileSync(styleFile, DEFAULT_STYLE + '\n'); console.log(`created ${styleFile} — edit it: it is the style anchor for every image`); }
   const style = readFileSync(styleFile, 'utf8').trim(), out = outPath(kind, name, area), prompt = buildPrompt(kind, { name, subject, style, area });
   mkdirSync(dirname(out), { recursive: true }); const pf = out.replace(/\.png$/, '.prompt.md'); writeFileSync(pf, prompt); console.log(`prompt → ${pf}`);
-  if (!run) { console.log(`run it with --run (Codex CLI), or paste the prompt into your image model and save the result as ${out}`); process.exit(0); }
-  // Windows: `codex` is a .cmd shim — call its node entry directly so the long prompt is passed as one argument
-  const codex = (() => { if (process.platform !== 'win32') return ['codex', []];
-    const root = spawnSync('npm root -g', { encoding: 'utf8', shell: true }).stdout.trim(), js = `${root}/@openai/codex/bin/codex.js`;
-    return existsSync(js) ? [process.execPath, [js]] : ['codex', []]; })();
+  if (!run) { console.log(`next: generate it from that prompt and save it as ${out} — if you are Codex with image generation, do it yourself now; otherwise --run calls the Codex CLI, or paste the prompt into any image model`); process.exit(0); }
+  const npmRoot = process.platform === 'win32' ? spawnSync('npm root -g', { encoding: 'utf8', shell: true }).stdout.trim() : '';
+  const cx = resolveCodex({ npmRoot }); if (!cx.cmd) { console.error(cx.error); process.exit(1); }
+  const codex = [cx.cmd, cx.pre];
   const ver = spawnSync(codex[0], [...codex[1], '--version'], { encoding: 'utf8' });
-  if (ver.status !== 0) { console.error('Codex CLI not found (npm i -g @openai/codex, then codex login) — or generate the image elsewhere and save it as ' + out); process.exit(1); }
+  if (ver.status !== 0) { console.error('Codex CLI did not start (' + (ver.error ? ver.error.message : 'exit ' + ver.status) + ') — or generate the image elsewhere and save it as ' + out); process.exit(1); }
   const log = out.replace(/\.png$/, '.codex-log.txt').replace(/[^/]+$/, (f) => 'codex-log-' + f.replace('.codex-log.txt', '.txt'));
   console.log(`codex ${ver.stdout.trim()} — generating ${out} (log: ${log}) …`);
+  const t0 = Date.now() - 2000;   // 2 s slack for coarse file-system clocks
   const r = spawnSync(codex[0], [...codex[1], ...codexArgs(prompt)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
   writeFileSync(log, (r.stdout || '') + (r.stderr || ''));
-  if (!existsSync(out)) { console.error(`no image at ${out} — see ${log}`); process.exit(1); }
+  if (!generated(r, existsSync(out) ? statSync(out) : null, t0)) { console.error(`no new image at ${out} (codex exit ${r.status}) — see ${log}`); process.exit(1); }
   console.log(`done: ${out}\nlook at it with the user, then: ${nextStep(kind, out)}`);
 }

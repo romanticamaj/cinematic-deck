@@ -35,19 +35,25 @@ and fails if the order is not exactly this; it also checks the outline, slide ho
 ## Before you start — and ask about Codex in the first story conversation
 
 Read the user's material first (outline, slides, notes, links). In the **same first message** where you start
-talking about the story, raise the pictures — most users cannot draw this look by hand, and Claude does not paint:
+talking about the story, raise the pictures — most users cannot draw this look by hand, and a coding agent cannot paint it in code:
 
 > 這部片的角色、主視覺、道具參考圖，要用 AI 畫參考圖。我建議用 Codex（OpenAI 的 CLI）來畫：它能照同一句風格描述畫出一整套
 > 一致的角色和場景參考，我再照參考圖用程式搭出 3D 場景。要用 Codex 嗎？
 
-Ask it as a question with options (use the question tool if available): **Codex (recommended)** · another image model
+Ask it as a question with options (a multiple-choice prompt if your agent has one): **Codex (recommended)** · another image model
 they run themselves (you write each prompt, they save the PNG at the given path) · images they already have · no
 images (procedural paper geometry only — it works, it is just plainer). If they pick Codex:
 
-1. Check `codex --version`. If missing: `npm i -g @openai/codex` (ask before installing anything).
-2. Login is theirs: ask them to run `! codex login` in the prompt (it opens a browser; never type credentials).
-3. Verify with one tiny run: `npm run art -- prop test "a paper lantern on a plain background" --run`, show the image,
-   delete it. Now image generation is ready for phase 3 and the style anchor can be chosen *with* the story.
+- **If you are Codex:** check that this session can generate images (you have an image tool). If it can, you draw
+  every reference yourself; nothing to install. If it cannot, say so and offer the other options.
+- **Any other agent:** check `codex --version`; if missing, offer `npm i -g @openai/codex` (ask before installing).
+  Login is the user's: they run `codex login` in a terminal (in Claude Code: type `! codex login` in the prompt). It
+  opens a browser; never type credentials for them.
+
+Right after phase 0 (the template is scaffolded and builds), prove it once, from the project root:
+`npm run art -- prop test "a paper lantern on a plain background"` prints the prompt and the PNG path — Codex draws it
+in-session; other agents add `--run` (it launches the Codex CLI). Show the image, delete it. Now the style anchor and
+the key art can be decided together with the story.
 
 Then settle, in conversation, the four things the whole film hangs on — propose concrete options, don't interrogate:
 
@@ -98,10 +104,10 @@ Only then replace the placeholder diorama with the real scene (phase 4).
 ## Art and reference images — ask the user, step by step
 
 Generated images carry the look (characters, key art, the POV hands) and guide the 3D build (prop references).
-Before generating anything, ask — one question at a time, with concrete options (use the question tool if available):
+Before generating anything, ask — one question at a time, with concrete options (a multiple-choice prompt if your agent has one):
 
 1. **Image source.** Usually already decided in the first story conversation (see "Before you start"). If not: Codex
-   CLI (recommended; `npm i -g @openai/codex`, then the user runs `! codex login`), another image model the user runs,
+   CLI (recommended; `npm i -g @openai/codex`, then the user runs `codex login`), another image model the user runs,
    images they already have, or none (procedural geometry only — the placeholder scenes still work).
 2. **Style anchor.** Propose 2–3 one-sentence styles that fit the story's world; the chosen one goes into
    `art-src/style.md` and is pasted verbatim into every prompt.
@@ -156,7 +162,7 @@ card is a game-style title screen (key art, film title, a loader that belongs to
 | Quality drops to blurry on a fast GPU | Don't judge from frame intervals (a 30 Hz Remote Desktop is not a slow GPU); use GPU timers; never adapt while loading. |
 | Stutter at start / at cuts | Preload behind the title card; fixed-size 3D buffers; no `readPixels`, no target reallocation, no DOM links placed by offscreen warm-up draws. |
 | GPU timer says every frame costs ~16.6 ms and quality drops to blurry | On some local 60 Hz displays the timer includes the wait for the display. Judge by dropped frames; lower quality only when frames actually drop (the engine does this). |
-| A generated JS/Python file has `'\n'` turned into a real line break → unterminated string | Write files with the Write tool (not shell heredocs/echo); in code use `String.fromCharCode(10)` when unsure; grep after writing. |
+| A generated JS/Python file has `'\n'` turned into a real line break → unterminated string | Write files with your agent's file-writing tool (not shell heredocs/echo); in code use `String.fromCharCode(10)` when unsure; grep after writing. |
 | Ambience inaudible although "it's there" | A conversion measured float64 samples as float32: every bed came out at -45 to -70 LUFS. `npm run audio` fails any file under -40 LUFS. |
 | One moment is far louder than the film (the lantern release) | Two sounds that both swell for ~2 s were triggered together (stinger + whoosh). Trim with `music.stingerLevel` / `sfx.json level.cue`; `npm run audio` fails a scene > 2 LU over the median. |
 | Build "succeeds" but the page is stale (Windows) | `npm run build` runs Python with `-X utf8`; after every build confirm the exit code and that `docs/index.html` changed before shooting screenshots. |

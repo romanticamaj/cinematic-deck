@@ -5,11 +5,12 @@
 **把任何演講、課程或投影片大綱，做成有故事、有電影感的即時 3D「電影簡報」——
 一個離線 HTML 檔，上課時一拍一拍講，也能當短片自動播放。**
 
-一個 Claude Code skill ＋ 一套可以直接 fork 的引擎。故事設計 → 腳本 → 生成美術 → 即時 three.js 場景 →
+一個 **Claude Code 與 Codex 都能用**的 skill ＋ 一套可以直接 fork 的引擎。故事設計 → 腳本 → 生成美術 → 即時 three.js 場景 →
 手機投影片重點 → 審圖迴圈 → 效能預算 → 發布。
 
 [![Release](https://img.shields.io/github/v/release/romanticamaj/cinematic-deck?color=2a47cf)](https://github.com/romanticamaj/cinematic-deck/releases)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#安裝-skill)
+[![Codex plugin](https://img.shields.io/badge/Codex-plugin-10a37f)](#安裝-skill)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Made with three.js](https://img.shields.io/badge/made%20with-three.js-black)](https://threejs.org)
 
@@ -33,14 +34,16 @@
 
 這個 repo 包含：
 
-- **Skill**（`plugins/cinematic-deck/`）——完整製作流程，讓 Claude 幫你用*你的*主題做一部。
+- **Skill**（`plugins/cinematic-deck/`）——完整製作流程，讓你的 coding agent（Claude Code 或 Codex）幫你用*你的*主題做一部。
 - **引擎與工具**（`engine/`、`tools/`）——渲染器、轉場、程式化音樂、上課介面、載入畫面、建置、檢查、審圖、效能量測。
 - **範例短片**（`deck/`）——《一隻台灣藍鵲：從文字接龍，到會做事的 AI 代理人》，用這套流程做的十一課 AI 課程。
   先 fork，再換成你的內容。（[製作筆記](deck/README.md)）
 
 ## 安裝 skill
 
-在 Claude Code 裡：
+兩種 agent 共用同一份 skill（Claude Code 讀 `.claude-plugin/`，Codex 讀 `.agents/plugins/` 與 `.codex-plugin/`）。
+
+**Claude Code：**
 
 ```text
 /plugin install cinematic-deck --marketplace romanticamaj/cinematic-deck
@@ -52,6 +55,15 @@
 /plugin marketplace add romanticamaj/cinematic-deck
 /plugin install cinematic-deck@cinematic-deck
 ```
+
+**Codex**（需要有 `codex plugin` 指令的 Codex CLI；以 0.169 測試過）：
+
+```bash
+codex plugin marketplace add romanticamaj/cinematic-deck
+codex plugin add cinematic-deck@cinematic-deck
+```
+
+參考圖用 Codex 的圖片生成：在 Codex 裡由 agent 直接畫；在 Claude Code 裡，skill 會詢問要不要安裝 Codex CLI，每一批生成前都會先問你。
 
 然後直接說：
 
@@ -148,7 +160,7 @@ flowchart LR
 
 網址：`?auto` 短片模式 · `?fast` 不等預載完就開始 · `#river-3` 直接跳到某場某拍 · `?prof` 逐格效能紀錄。
 
-## 不用 Claude 也能用
+## 不用 agent 也能用
 
 ```bash
 npx degit romanticamaj/cinematic-deck my-talk && cd my-talk

@@ -5,11 +5,12 @@
 **Turn any talk, lesson or slide outline into a cinematic, story-driven 3D film deck —
 one offline HTML file you can present beat by beat or play as a short film.**
 
-A Claude Code skill + a ready-to-fork engine. Story design → script → generated art → real-time three.js scenes →
+A skill for **Claude Code and Codex** + a ready-to-fork engine. Story design → script → generated art → real-time three.js scenes →
 phone-slide recaps → review loop → performance budget → release.
 
 [![Release](https://img.shields.io/github/v/release/romanticamaj/cinematic-deck?color=2a47cf)](https://github.com/romanticamaj/cinematic-deck/releases)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#install-the-skill)
+[![Codex plugin](https://img.shields.io/badge/Codex-plugin-10a37f)](#install-the-skill)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Made with three.js](https://img.shields.io/badge/made%20with-three.js-black)](https://threejs.org)
 
@@ -34,7 +35,7 @@ runs in any modern browser and adapts its quality to the machine it is shown on.
 
 This repo contains:
 
-- **The skill** (`plugins/cinematic-deck/`) — the complete production workflow, so Claude can make one for *your* topic.
+- **The skill** (`plugins/cinematic-deck/`) — the complete production workflow, so your coding agent (Claude Code or Codex) can make one for *your* topic.
 - **The engine and tooling** (`engine/`, `tools/`) — renderer, transitions, procedural audio, presenter UI, loader,
   build, lint, visual review, performance benchmark.
 - **A showcase film** (`deck/`) — *A Taiwan Blue Magpie: from next-word prediction to AI agents*, an 11-lesson AI
@@ -42,7 +43,10 @@ This repo contains:
 
 ## Install the skill
 
-In Claude Code:
+The same skill folder serves both agents (`.claude-plugin/` for Claude Code, `.agents/plugins/` + `.codex-plugin/` for
+Codex).
+
+**Claude Code:**
 
 ```text
 /plugin install cinematic-deck --marketplace romanticamaj/cinematic-deck
@@ -54,6 +58,16 @@ or in two steps:
 /plugin marketplace add romanticamaj/cinematic-deck
 /plugin install cinematic-deck@cinematic-deck
 ```
+
+**Codex** (a Codex CLI that has `codex plugin`; tested with 0.169):
+
+```bash
+codex plugin marketplace add romanticamaj/cinematic-deck
+codex plugin add cinematic-deck@cinematic-deck
+```
+
+Reference art comes from Codex image generation: inside Codex the agent draws it in-session; from Claude Code the skill
+offers to install the Codex CLI and asks before every batch.
 
 Then just ask:
 
@@ -141,7 +155,7 @@ GPU (worst case) — p95 16.2 ms, 4 % of frames over budget.
 
 URL: `?auto` film · `?fast` start before preload finishes · `#river-3` deep link · `?prof` frame log.
 
-## Use it without Claude
+## Use it without an agent
 
 ```bash
 npx degit romanticamaj/cinematic-deck my-talk && cd my-talk

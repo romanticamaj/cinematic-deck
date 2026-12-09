@@ -15,8 +15,10 @@ npm run perf             # whole-film performance budget (and npm run perf:igpu 
 
 ## Version and release
 
-Bump **all three** versions together — `package.json`, `plugins/*/.claude-plugin/plugin.json`,
-`.claude-plugin/marketplace.json` (metadata + plugin entry); `npm test` fails if they drift.
+Bump the versions together — `package.json`, `plugins/*/.claude-plugin/plugin.json`, `plugins/*/.codex-plugin/plugin.json`,
+`.claude-plugin/marketplace.json` (metadata + plugin entry); `npm test` fails if they drift. Check both installs:
+`claude plugin validate .`, and in Codex `codex plugin marketplace add <owner>/<repo>` then
+`codex plugin add <plugin>@<marketplace>` (the Codex marketplace is `.agents/plugins/marketplace.json`).
 
 ```bash
 # bump the versions (semver: fix → patch, feature → minor), rebuild, commit
@@ -32,7 +34,7 @@ Attach the single HTML file: it plays offline, a backup for venues with bad Wi-F
 - GitHub Pages caches pages for up to ~10 minutes: check with `?v=<anything>` or a hard reload before saying "it's live".
 - Link previews (`og` in deck.json): Facebook / LINE cache them — refetch with Facebook's Sharing Debugger.
 - Renaming the repo changes the Pages URL (`/<old>/` starts returning 404; GitHub only redirects the repo): update
-  `og.url`, the repo homepage, README links and badges; validate the marketplace with `claude plugin validate .`.
+  `og.url`, the repo homepage, README links and badges; re-check both installs (Claude Code and Codex, see above).
 
 ## Before announcing
 

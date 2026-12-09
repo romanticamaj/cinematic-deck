@@ -1,0 +1,20 @@
+{
+  "name": "cinematic-deck",
+  "interface": {
+    "displayName": "Cinematic Deck"
+  },
+  "plugins": [
+    {
+      "name": "cinematic-deck",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cinematic-deck"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

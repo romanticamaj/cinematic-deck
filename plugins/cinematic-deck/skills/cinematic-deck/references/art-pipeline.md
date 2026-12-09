@@ -24,13 +24,12 @@ built in code. Keep prompts next to their output in `art-src/<group>/prompt.md`.
 1. Write one style anchor and reuse it verbatim in every prompt (material, palette, line quality, lighting).
 2. Ask for: full body, one pose per image (front / side / pointing / sitting / holding a camera…), the character
    centred, **pure #00FF00 background, no shadow on the ground, no props touching the frame edge**.
-3. Generate with your model. Codex CLI (stdin must be closed):
-   ```bash
-   codex exec --skip-git-repo-check --sandbox workspace-write -C . "$(cat art-src/cast/prompt.md)" < /dev/null > codex-log.txt 2>&1
-   ```
-   Wait for (or stop) background generation runs before committing — a late run can overwrite a reference you have
+3. Generate: `npm run art -- character <name> "<subject>"` writes `art-src/cast/<name>.prompt.md` and prints the PNG
+   path. **Codex** draws it in-session from that prompt and saves it at that path; other agents add `--run` (the tool
+   launches the Codex CLI with stdin closed and checks that a *new* PNG appeared). Wait for (or stop) background generation runs before committing — a late run can overwrite a reference you have
    already approved. Logs (`codex-log*.txt`) are gitignored.
-4. Key and register: `python -I tools/keyart.py art-src/cast/*.png` → `deck/assets/<name>.webp` (900 px tall) and
+4. Key and register: `python -I tools/keyart.py art-src/cast/gary_front.png art-src/cast/gary_side.png …` — list the
+   files (PowerShell does not expand `*.png` for Python; bash does) → `deck/assets/<name>.webp` (900 px tall) and
    regenerates `deck/scenes/lib/cast.js` (aspect ratios). Use in a scene with
    `standee(W, 'gary_point', { h: 1.7, aspect: CAST.gary_point })`.
 

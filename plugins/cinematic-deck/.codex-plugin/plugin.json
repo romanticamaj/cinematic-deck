@@ -1,0 +1,40 @@
+{
+  "name": "cinematic-deck",
+  "version": "1.5.0",
+  "description": "Turn any talk, lesson or slide outline into a cinematic, story-driven, real-time 3D film deck — one offline HTML file with presenter controls, phone-slide recaps and an adaptive performance budget.",
+  "author": {
+    "name": "Gary Hsieh",
+    "url": "https://garyhsieh.com"
+  },
+  "homepage": "https://github.com/romanticamaj/cinematic-deck",
+  "repository": "https://github.com/romanticamaj/cinematic-deck",
+  "license": "MIT",
+  "keywords": [
+    "presentation",
+    "slides",
+    "three.js",
+    "webgl",
+    "storytelling",
+    "deck",
+    "film"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Cinematic Deck",
+    "shortDescription": "Turn a talk outline into a story-driven 3D film deck",
+    "longDescription": "The full production workflow behind 'A Taiwan Blue Magpie': story design, script and recap slides, Codex reference art, three.js paper-diorama scenes, music and ambience, a review loop, performance and sound budgets, and shipping one offline HTML file with presenter controls.",
+    "developerName": "Gary Hsieh",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://romanticamaj.github.io/cinematic-deck/",
+    "defaultPrompt": [
+      "Turn my talk outline into a cinematic film deck",
+      "Add a scene and its recap slide to my deck",
+      "Check my deck: lint, e2e, sound and performance"
+    ],
+    "brandColor": "#2A47CF"
+  }
+}

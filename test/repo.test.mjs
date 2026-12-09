@@ -28,3 +28,20 @@ test('every repo path the skill and READMEs mention exists', () => {
 test('the build shells out to Python in UTF-8 mode (Windows consoles otherwise swallow build errors)', () => {
   assert.match(rd('tools/build.mjs'), /-X', 'utf8'|-X utf8/);
 });
+
+// Codex reads the same skill folder: .agents/plugins/marketplace.json → plugins/cinematic-deck/.codex-plugin/plugin.json
+test('Codex marketplace and plugin manifests exist, point at the shared skill and carry the same version', () => {
+  const m = JSON.parse(rd('.agents/plugins/marketplace.json'));
+  assert.equal(m.name, 'cinematic-deck'); assert.ok(m.interface && m.interface.displayName);
+  const e = m.plugins.find((p) => p.name === 'cinematic-deck'); assert.ok(e, 'marketplace entry');
+  assert.deepEqual(e.source, { source: 'local', path: './plugins/cinematic-deck' });
+  for (const k of ['installation', 'authentication']) assert.ok(e.policy && e.policy[k], `policy.${k}`); assert.ok(e.category);
+  const p = JSON.parse(rd('plugins/cinematic-deck/.codex-plugin/plugin.json'));
+  assert.equal(p.name, 'cinematic-deck'); assert.equal(p.version, pkg.version); assert.equal(p.skills, './skills/');
+  assert.ok(p.interface && p.interface.displayName && p.interface.defaultPrompt.length <= 3);
+  assert.ok(existsSync(join(ROOT, SKILL, 'agents', 'openai.yaml')), 'skill-level agents/openai.yaml');
+});
+test('the skill speaks to any coding agent, not only Claude Code', () => {
+  const s = rd(join(SKILL, 'SKILL.md'));
+  assert.match(s, /Codex/); assert.doesNotMatch(s, /the Write tool|use the question tool|Claude does not paint/);
+});

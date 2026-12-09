@@ -58,8 +58,35 @@ Only then replace the placeholder diorama with the real scene (phase 4).
 | 4 | Scenes: one file per scene, camera per beat | `deck/scenes/*.js` | [scene-cookbook](references/scene-cookbook.md) |
 | 5 | Review loop: shots → contact sheet → five biggest differences → fix | screenshots each round | [quality-loop](references/quality-loop.md) |
 | 6 | Teaching layer check: slides hold, outline jumps, references, finale | `npm run e2e` passes | [scene-cookbook](references/scene-cookbook.md#teaching-layer) |
-| 7 | Performance: whole film on a strong and a weak GPU | `tools/perf.py` within budget | [performance](references/performance.md) |
+| 7 | Performance: whole film on a strong and a weak GPU | `npm run perf` / `perf:igpu` pass the budget | [performance](references/performance.md) |
 | 8 | Ship: build, verify, publish, tag, release | live URL + release | [ship](references/ship.md) |
+
+## Art and reference images — ask the user, step by step
+
+Generated images carry the look (characters, key art, the POV hands) and guide the 3D build (prop references).
+Before generating anything, ask — one question at a time, with concrete options (use the question tool if available):
+
+1. **Image source.** Codex CLI (check `codex --version`; if missing: `npm i -g @openai/codex` and `codex login`), another
+   image model the user runs (you write the prompt, they save the PNG at the given path), images they already have,
+   or none (procedural geometry only — the placeholder scenes still work).
+2. **Style anchor.** Propose 2–3 one-sentence styles that fit the story's world; the chosen one goes into
+   `art-src/style.md` and is pasted verbatim into every prompt.
+3. **The image list.** A table the user approves: cast poses (front / side / pointing / sitting …), the key art, the POV
+   hands for the slides, 2–4 references per important prop.
+4. **Batch by batch.** Before each run say what will be generated (and that it takes minutes and uses their image
+   quota); after it, show the images and ask approve / redo / adjust. Never use or commit a real person's photo.
+
+`npm run art -- <character|pov|keyart|prop> <name> "<subject>" [--area <area>] [--run]` writes the prompt from the
+template (keying contract included) and, with `--run`, calls Codex and prints the next step. Details:
+[art-pipeline](references/art-pipeline.md).
+
+## Performance is a test
+
+`npm run perf` (and `npm run perf:igpu` for a weak GPU) plays the whole film in Chrome and judges it against the
+budget in `deck/deck.json` `"perf"`: **dropped frames** and the **worst freeze** (what the audience sees, measured
+against the display's own refresh), **median** frame cost per scene, and **main-thread stalls during playback**.
+`-- --save` refreshes the committed baselines `perf/*.json`, which `npm test` checks. Run it after every scene and
+before every release; fix the named scene when it fails. Details: [performance](references/performance.md).
 
 ## The recap slide is the teaching contract
 
@@ -85,12 +112,13 @@ card is a game-style title screen (key art, film title, a loader that belongs to
 | Everything looks broken on Retina / 2× screens | Canvas box in whole CSS pixels at real DPR (the engine does this) — never a fractional size. |
 | Quality drops to blurry on a fast GPU | Don't judge from frame intervals (a 30 Hz Remote Desktop is not a slow GPU); use GPU timers; never adapt while loading. |
 | Stutter at start / at cuts | Preload behind the title card; fixed-size 3D buffers; no `readPixels`, no target reallocation, no DOM links placed by offscreen warm-up draws. |
+| GPU timer says every frame costs ~16.6 ms and quality drops to blurry | On some local 60 Hz displays the timer includes the wait for the display. Judge by dropped frames; lower quality only when frames actually drop (the engine does this). |
 | A generated JS/Python file has `'\n'` turned into a real line break → unterminated string | Write files with the Write tool (not shell heredocs/echo); in code use `String.fromCharCode(10)` when unsure; grep after writing. |
 | Build "succeeds" but the page is stale (Windows) | `npm run build` runs Python with `-X utf8`; after every build confirm the exit code and that `docs/index.html` changed before shooting screenshots. |
 | A background image-generation run overwrote a reference | Wait for or stop background runs before committing; `codex-log*.txt` is gitignored. |
 
 ## Hand-off checklist
 
-`npm test`, `npm run lint`, `npm run verify`, `npm run e2e` pass · `tools/perf.py` within budget on the target
-hardware · live URL checked in Chrome, Safari (Retina) and on a real phone · README with screenshots and controls ·
+`npm test`, `npm run lint`, `npm run verify`, `npm run e2e`, `npm run perf` pass (`perf:igpu` too when it will run on
+laptops) · baselines in `perf/*.json` refreshed · live URL checked in Chrome, Safari (Retina) and on a real phone · README with screenshots and controls ·
 versions bumped together (package.json, plugin.json, marketplace.json) · tagged release with the offline HTML.

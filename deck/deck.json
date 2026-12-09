@@ -22,5 +22,27 @@
   "lint": {
     "minScenes": 3,
     "maxScenes": 15
+  },
+  "perf": {
+    "gpu": {
+      "jankPct": 2,
+      "worstInterval": 150,
+      "costP50": 8,
+      "sceneCostP50": 10,
+      "sceneJankPct": 5,
+      "playbackLongTaskMs": 200,
+      "transitionCostP50": 12,
+      "transitionJankPct": 5
+    },
+    "igpu": {
+      "jankPct": 8,
+      "worstInterval": 250,
+      "costP50": 14,
+      "sceneCostP50": 16,
+      "sceneJankPct": 15,
+      "playbackLongTaskMs": 250,
+      "transitionCostP50": 18,
+      "transitionJankPct": 10
+    }
   }
 }

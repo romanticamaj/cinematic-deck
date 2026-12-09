@@ -1,0 +1,1 @@
+Hand-cut paper diorama look: layered matte paper with visible fibre grain, slightly translucent tissue where light passes, thin gold-foil edges, warm lantern-like key light and cool fill, soft painterly shading, no text, no logos, no watermark.

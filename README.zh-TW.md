@@ -155,7 +155,8 @@ npx degit romanticamaj/cinematic-deck my-talk && cd my-talk
 # 字型放進 fonts-src/ 後：python -I engine/tools/make-fonts.py
 npm run new-scene -- harbor "港口"           # 產生一個入門場景＋它的投影片，已接好
 npm run lint && npm run build                # 打開 docs/index.html#harbor-3（或按 S）看投影片
-npm test && npm run verify && npm run e2e
+npm test && npm run verify && npm run e2e && npm run perf   # 單元 · 頁面 · 上課操作 · 效能預算
+npm run art -- prop station "a mountain railway station" --area alishan --run   # 用 Codex 生參考圖
 ```
 
 需要 Node 20+、Python 3.10+（`pip install fonttools brotli playwright pillow numpy`，`python -m playwright install chromium`），

@@ -5,6 +5,7 @@ npm test && npm run lint
 npm run build            # docs/index.html ← deck/build/<name>_v<package.json version>.html
 npm run verify           # pass: true, no requests, no console errors, no shader errors
 npm run e2e              # outline → every slide, holds, autoplay dwell, K pause, back / mid-transition jumps
+npm run perf             # whole-film performance budget (and npm run perf:igpu for laptop-class GPUs)
 ```
 
 ## Publish

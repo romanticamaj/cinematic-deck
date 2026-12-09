@@ -1,5 +1,21 @@
 # Phase 3 — Art pipeline
 
+Ask before generating (SKILL.md, "Art and reference images"): image source, style anchor, the image list, then batch by
+batch with the user's OK. The tool:
+
+```bash
+npm run art -- character gary_front "a field guide in a denim jacket, front view"          # writes the prompt only
+npm run art -- character gary_front "a field guide in a denim jacket, front view" --run    # … and runs Codex
+npm run art -- pov pov_phone "the hero's hands in denim cuffs holding a phone" --run
+npm run art -- keyart keyart "the whole journey across the island in one landscape" --run
+npm run art -- prop station "a small mountain railway station with a wooden platform" --area alishan --run
+```
+
+Prompts come from templates (`tools/art.mjs`, unit-tested): the style anchor from `art-src/style.md` verbatim, and the
+keying contract per kind (characters on pure #00FF00, POV phone screen pure #FF00FF, key art 16:9 with a calm left third,
+prop references on a neutral background). Without Codex, paste the printed prompt into any image model and save the PNG
+at the printed path. After each image the tool prints the next step.
+
 Characters, key art and reference images are painted by an image model; geometry, props and the companion are
 built in code. Keep prompts next to their output in `art-src/<group>/prompt.md`.
 

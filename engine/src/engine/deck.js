@@ -6,6 +6,7 @@ import { Panel, Stroke, Img } from './shapes.js';
 import { clamp, damp, E } from './util.js';
 import { assetTexture, createLinks } from './links.js';
 import { landing, shouldAdvance, cueState } from './beatclock.js';
+import { createCostMeter, decideLevel, percentile, stepDown, readsWait } from './costmeter.js';
 
 export async function createDeck({ canvas, scenes, transitions, audio, qs = new URLSearchParams() }) {
   const headless = qs.has('headless');
@@ -246,23 +247,33 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   // transition's 1–2 s (3D buffers only — text is untouched), then go back
   function trScale(on) {
     if (!TQ || qs.has('fixq')) return; const base = LEVELS[lv][0];
-    ev('trScale', on); if (!on) { gfx.setQ3(base); return; }
-    const want = 2 * cEma; if (!(want > 13)) return;
-    gfx.setQ3(Math.max(0.3, +(base * Math.sqrt(13 / want)).toFixed(2)));
+    ev('trScale', on); if (!on) { gfx.setQ3(base); gfx.lite = false; return; }
+    const want = 2 * cEma; if (!(want > 10) || readsWait(cEma, lastPeriod)) return;   // a timer that reads the display wait is not a cost
+    gfx.setQ3(Math.max(0.3, +(base * Math.sqrt(10 / want)).toFixed(2)));
+    gfx.lite = want > 18;                                                    // still heavy: drop bloom for the cut
   }
   const ev = (k, v) => { if (window.__prof) (window.__prof.ev = window.__prof.ev || []).push([Math.round(performance.now()), k, v]); };
   function setLevel(i) { ev('level', i); lv = i; stableN = 0; const [q3, q] = LEVELS[i]; if (q !== Q) { Q = q; gfx.q3 = q3; resize(); } else gfx.setQ3(q3); }
-  // the display's own frame period (60 Hz → 16.7, 30 Hz Remote Desktop → 33): the fastest recent interval, drifting up slowly.
-  // Resolution only drops when frames are slower than the DISPLAY allows — a 30 Hz screen is not a slow GPU.
-  let per = 16.7;
+  // Adaptive quality, one decision per ~second of steady playback (costmeter.js decideLevel, unit-tested):
+  // lower only when frames are actually dropped and the GPU looks like the cause; raise only when the GPU is
+  // measurably light and nothing drops. The display period is measured, so 30/60/120 Hz and Remote Desktop all work.
+  const ivs = [];
   function adapt(ms) {
-    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq') || warming || performance.now() - sceneT0 < 1500) return;
-    per = Math.min(per * 1.0015, Math.max(4, ms));
-    ema = ema * 0.94 + ms * 0.06; acc += ms; good = ms < per * 1.15 + 1 ? good + ms : Math.max(0, good - ms * 10);
-    const i = lv;
-    if (ema > Math.max(22, per * 1.35) && acc > 2500 && i < LEVELS.length - 1) { drops[i]++; acc = good = 0; ema = per; setLevel(i + 1); }
-    else if (i > 0 && good > 6000 && acc > 7000 && drops[i - 1] < 3) { acc = good = 0; setLevel(i - 1); }
+    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq') || warming || performance.now() - sceneT0 < 1500) { ivs.length = 0; return; }
+    ivs.push(ms); if (ivs.length < 60) return;
+    const period = Math.max(4, percentile(ivs, 0.25)); lastPeriod = period; const jank = ivs.filter((x) => x > period * 1.5).length / ivs.length;
+    const cost = TQ ? (meter.ready() ? meter.value() : null) : null; cEma = cost ?? 0; ivs.length = 0;
+    if (TQ && cost == null) return;                                       // timer on but no samples yet
+    const d = decideLevel({ cost, period, jank }), i = lv;
+    if (d === 'down' && i < LEVELS.length - 1) {
+      const j = stepDown({ i, cost, period, jank, px: LEVELS.map((_, k) => px(k)) });
+      drops[i]++; upN = 0; setLevel(j); return;
+    }
+    upN = d === 'up' ? upN + 1 : 0;
+    if (upN >= 4 && i > 0 && drops[i - 1] < 3) { upN = 0; setLevel(i - 1); return; }
+    if (++stableN === 15) remember();                                     // persist a level after ~15 s of steady play
   }
+  let upN = 0, lastPeriod = 16.7;
   function tick(dt) {
     clock += dt; const k = damp(6, dt);
     mouse.x += (mouse.tx - mouse.x) * damp(4, dt); mouse.y += (mouse.ty - mouse.y) * damp(4, dt); black += (blackT - black) * k;
@@ -299,6 +310,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     const wrap = (name) => { const f = gfx[name]; gfx[name] = (...a) => { const gl = gfx.gl, q = gl.createQuery(); gl.beginQuery(TQ.TIME_ELAPSED_EXT, q); f(...a); gl.endQuery(TQ.TIME_ELAPSED_EXT); PARTS.pend.push([q, name, PARTS.cur]); }; };
     wrap('draw'); wrap('post'); }
   let pend = [], cEma = 0, cN = 0, cGood = 0, stableN = 0, sceneT0 = 0, warming = false;
+  const meter = createCostMeter();
   function measure(t, c0, q) {
     const gl = gfx.gl; if (q) gl.endQuery(TQ.TIME_ELAPSED_EXT);
     const cpu = performance.now() - c0;
@@ -316,20 +328,10 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     if (pend.length > 30) { for (const [qq] of pend) gl.deleteQuery(qq); pend = []; }   // driver never answers: stop queueing
   }
   // budget: keep frames under ~12 ms (60 Hz with headroom); step down fast when over, step up slowly when well under
-  function adaptCost(c) {
+  function adaptCost(c) {   // GPU/CPU cost samples feed the robust meter; decisions happen in adapt()
     if (headless || document.hidden || qs.has('fixq')) return;
-    cEma = cN ? cEma * 0.9 + c * 0.1 : c; cN++;
-    const i = lv;
-    // only judge steady playback: not while scenes are being prepared in the background, not in the first ~1.5 s of a scene
-    if (warming || performance.now() - sceneT0 < 1500) { cN = 0; return; }
-    if (cN > 60 && cEma > 12.5 && i < LEVELS.length - 1) {
-      // step down one level; only when far over budget (>2×) jump to the level whose pixel count should fit
-      let j = i + 1; if (cEma > 25) while (j < LEVELS.length - 1 && cEma * px(j) / px(i) > 11) j++;
-      drops[i]++; cN = 0; cGood = 0; setLevel(j); return; }
-    if (++stableN === 900) remember();                                     // persist a level only after ~15 s of steady play
-    const up = i > 0 ? px(i - 1) / px(i) : 0;                           // cost grows with pixel count
-    cGood = i > 0 && cEma * up < 9 ? cGood + 1 : 0;
-    if (cGood > 240 && drops[i - 1] < 3) { cN = 0; cGood = 0; setLevel(i - 1); }
+    if (warming || performance.now() - sceneT0 < 1500) { meter.reset(); return; }
+    meter.push(c);
   }
   function loop(t) {
     requestAnimationFrame(loop); if (paused || frozen) { last = t; return; }
@@ -337,7 +339,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     if (PARTS) { PARTS.cur = { t: Math.round(t), tag: tr ? 'T:' + scenes[tr.from].id + '>' + scenes[tr.to].id : cur >= 0 ? scenes[cur].id + ':' + R[cur].s.beat : '-', draw: 0, post: 0 }; PARTS.rows.push(PARTS.cur);
       const gl = gfx.gl; PARTS.pend = PARTS.pend.filter(([qq, n, row]) => { if (!gl.getQueryParameter(qq, gl.QUERY_RESULT_AVAILABLE)) return true; row[n] += gl.getQueryParameter(qq, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(qq); return false; }); }
     const c0 = performance.now(), q = TQ && !document.hidden && !PARTS ? gfx.gl.createQuery() : null; if (q) gfx.gl.beginQuery(TQ.TIME_ELAPSED_EXT, q);
-    if (!TQ) adapt(ms); tick(Math.min(0.05, Math.max(0, ms / 1000)) * SPEED); frame();
+    adapt(ms); tick(Math.min(0.05, Math.max(0, ms / 1000)) * SPEED); frame();
     measure(t, c0, q);
   }
   if (!headless) {

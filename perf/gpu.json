@@ -1,0 +1,300 @@
+{
+ "profile": "gpu",
+ "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "speed": 3,
+ "overall": {
+  "n": 12569,
+  "cost_p50": 2.1,
+  "cost_p95": 15.89,
+  "cost_p99": 16.71,
+  "cost_max": 42.1,
+  "gpu_p95": 14.82,
+  "cpu_p95": 3.2,
+  "over_budget": 129,
+  "jank_pct": 0.12
+ },
+ "frames": {
+  "n": 12568,
+  "interval_median": 17,
+  "jank": 15,
+  "jank_pct": 0.12,
+  "worst_interval": 100
+ },
+ "longtasks": {
+  "n": 19,
+  "total_ms": 1776,
+  "max": 227,
+  "list": [
+   [
+    37,
+    94
+   ],
+   [
+    210,
+    227
+   ],
+   [
+    449,
+    90
+   ],
+   [
+    635,
+    79
+   ],
+   [
+    839,
+    75
+   ],
+   [
+    1058,
+    57
+   ],
+   [
+    1119,
+    120
+   ],
+   [
+    1261,
+    87
+   ],
+   [
+    1352,
+    80
+   ],
+   [
+    1441,
+    106
+   ],
+   [
+    1703,
+    78
+   ],
+   [
+    1786,
+    70
+   ],
+   [
+    1864,
+    66
+   ],
+   [
+    1935,
+    66
+   ],
+   [
+    2022,
+    75
+   ],
+   [
+    2102,
+    128
+   ],
+   [
+    2335,
+    80
+   ],
+   [
+    2769,
+    144
+   ],
+   [
+    2998,
+    54
+   ]
+  ]
+ },
+ "longtasks_playback": {
+  "n": 0,
+  "total_ms": 0,
+  "max": 0,
+  "list": []
+ },
+ "render_scale_min": 1,
+ "scenes": {
+  "workshop": {
+   "n": 1138,
+   "cost_p50": 1.5,
+   "cost_p95": 16.62,
+   "cost_p99": 16.66,
+   "cost_max": 17.1,
+   "gpu_p95": 16.62,
+   "cpu_p95": 2,
+   "over_budget": 5,
+   "jank_pct": 0.35
+  },
+  "transitions": {
+   "n": 342,
+   "cost_p50": 3,
+   "cost_p95": 5.52,
+   "cost_p99": 8.7,
+   "cost_max": 33.7,
+   "gpu_p95": 5.35,
+   "cpu_p95": 4.1,
+   "over_budget": 3,
+   "jank_pct": 0.0
+  },
+  "paddy": {
+   "n": 934,
+   "cost_p50": 1.4,
+   "cost_p95": 16.62,
+   "cost_p99": 16.68,
+   "cost_max": 17.2,
+   "gpu_p95": 16.62,
+   "cpu_p95": 2.2,
+   "over_budget": 6,
+   "jank_pct": 0.11
+  },
+  "river": {
+   "n": 1098,
+   "cost_p50": 1.6,
+   "cost_p95": 2.4,
+   "cost_p99": 3.8,
+   "cost_max": 17.1,
+   "gpu_p95": 1.01,
+   "cpu_p95": 2.4,
+   "over_budget": 1,
+   "jank_pct": 0.0
+  },
+  "forest": {
+   "n": 938,
+   "cost_p50": 1.7,
+   "cost_p95": 2.8,
+   "cost_p99": 4.11,
+   "cost_max": 19.1,
+   "gpu_p95": 0.86,
+   "cpu_p95": 2.4,
+   "over_budget": 1,
+   "jank_pct": 0.0
+  },
+  "rail": {
+   "n": 1006,
+   "cost_p50": 1.9,
+   "cost_p95": 3.29,
+   "cost_p99": 5.5,
+   "cost_max": 17.0,
+   "gpu_p95": 0.95,
+   "cpu_p95": 2.7,
+   "over_budget": 1,
+   "jank_pct": 0.0
+  },
+  "gorge": {
+   "n": 1002,
+   "cost_p50": 2.1,
+   "cost_p95": 3.66,
+   "cost_p99": 16.58,
+   "cost_max": 16.9,
+   "gpu_p95": 0.94,
+   "cpu_p95": 2.9,
+   "over_budget": 2,
+   "jank_pct": 0.0
+  },
+  "houses": {
+   "n": 1113,
+   "cost_p50": 2.5,
+   "cost_p95": 3.7,
+   "cost_p99": 16.56,
+   "cost_max": 17.2,
+   "gpu_p95": 1.15,
+   "cpu_p95": 3.5,
+   "over_budget": 2,
+   "jank_pct": 0.0
+  },
+  "lagoon": {
+   "n": 1210,
+   "cost_p50": 2.1,
+   "cost_p95": 15.69,
+   "cost_p99": 16.55,
+   "cost_max": 17.2,
+   "gpu_p95": 15.69,
+   "cpu_p95": 3,
+   "over_budget": 4,
+   "jank_pct": 0.08
+  },
+  "tea": {
+   "n": 1008,
+   "cost_p50": 3.86,
+   "cost_p95": 5.31,
+   "cost_p99": 13.1,
+   "cost_max": 21.2,
+   "gpu_p95": 5,
+   "cpu_p95": 3,
+   "over_budget": 4,
+   "jank_pct": 0.0
+  },
+  "ridge": {
+   "n": 1106,
+   "cost_p50": 3.9,
+   "cost_p95": 12.8,
+   "cost_p99": 20.6,
+   "cost_max": 34.3,
+   "gpu_p95": 5.41,
+   "cpu_p95": 3.9,
+   "over_budget": 28,
+   "jank_pct": 0.18
+  },
+  "lanterns": {
+   "n": 1227,
+   "cost_p50": 3.06,
+   "cost_p95": 16.62,
+   "cost_p99": 27.2,
+   "cost_max": 42.1,
+   "gpu_p95": 16.23,
+   "cpu_p95": 3.1,
+   "over_budget": 50,
+   "jank_pct": 0.24
+  },
+  "finale": {
+   "n": 447,
+   "cost_p50": 1.98,
+   "cost_p95": 16.61,
+   "cost_p99": 29.9,
+   "cost_max": 36.9,
+   "gpu_p95": 16.34,
+   "cpu_p95": 2.4,
+   "over_budget": 22,
+   "jank_pct": 0.89
+  }
+ },
+ "worst_beats_gpu_p95": [
+  [
+   16.66,
+   "paddy:2"
+  ],
+  [
+   16.65,
+   "workshop:1"
+  ],
+  [
+   16.64,
+   "workshop:4"
+  ],
+  [
+   16.6,
+   "lanterns:4"
+  ],
+  [
+   16.55,
+   "ridge:3"
+  ],
+  [
+   16.48,
+   "lanterns:3"
+  ],
+  [
+   16.38,
+   "finale:0"
+  ],
+  [
+   16.27,
+   "finale:1"
+  ],
+  [
+   16.24,
+   "lagoon:4"
+  ],
+  [
+   15.75,
+   "workshop:0"
+  ]
+ ]
+}

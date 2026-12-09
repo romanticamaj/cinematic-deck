@@ -112,14 +112,15 @@ export function createGfx(canvas, { headless = false } = {}) {
   // look: { exposure, bloom, threshold, knee, radius, tone:'agx'|'aces'|'none', contrast, saturation, vignette, grain, ca, halation, lift, gain, fade, fadeColor, warm, time }
   g.post = (src, dst, L = {}) => {
     const { exposure = 1, bloom = 0, threshold = 1, knee = 0.5, radius = 0.85, tone = 'agx', contrast = 1, saturation = 1, vignette = 0, grain = 0, ca = 0, halation = 0, lift = [0, 0, 0], gain = [1, 1, 1], fade = 0, fadeColor = [0, 0, 0], warm = 0, time = 0 } = L;
-    if (bloom > 0) {
+    // g.lite: a heavy transition on a weak GPU skips the bloom chain for its 1–2 s (two scenes' post at full res)
+    if (bloom > 0 && !g.lite) {
       let s = src;
       for (let i = 0; i < LV; i++) { dP.u.tA.value = s.texture; dP.u.uPx.value.set(1 / s.width, 1 / s.height); dP.u.uFirst.value = i ? 0 : 1; if (i === 0 && src._vs) dP.u.uSS.value.set(...src._vs); else dP.u.uSS.value.set(1, 1); dP.u.uThr.value = threshold; dP.u.uKnee.value = knee; dP.render(down[i]); s = down[i]; }
       let u = down[LV - 1];
       for (let i = LV - 2; i >= 0; i--) { uP.u.tA.value = u.texture; uP.u.tB.value = down[i].texture; uP.u.uPx.value.set(1 / u.width, 1 / u.height); uP.u.uR.value = radius; uP.render(up[i]); u = up[i]; }
     }
     const G = grade.u;
-    G.tA.value = src.texture; if (src._vs) G.uSS.value.set(...src._vs); else G.uSS.value.set(1, 1); G.tB.value = bloom > 0 ? up[0].texture : black.texture; G.uExp.value = exposure; G.uBloom.value = bloom / LV * 1.6;
+    G.tA.value = src.texture; if (src._vs) G.uSS.value.set(...src._vs); else G.uSS.value.set(1, 1); G.tB.value = bloom > 0 && !g.lite ? up[0].texture : black.texture; G.uExp.value = exposure; G.uBloom.value = bloom / LV * 1.6;
     G.uTone.value = tone === 'aces' ? 2 : tone === 'agx' ? 1 : 0; G.uCon.value = contrast; G.uSat.value = saturation; G.uVig.value = vignette; G.uGrain.value = g.still ? 0 : grain;
     G.uCA.value = ca; G.uHal.value = halation; G.uLift.value.set(...lift); G.uGain.value.set(...gain); G.uFade.value = fade; G.uFadeC.value.set(...fadeColor); G.uWarm.value = warm; G.uTime.value = time;
     grade.render(dst);

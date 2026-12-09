@@ -20,9 +20,9 @@
 [**上課模式**](https://romanticamaj.github.io/cinematic-deck/) ·
 [**離線 HTML**](https://github.com/romanticamaj/cinematic-deck/releases/latest)
 
-<a href="https://romanticamaj.github.io/cinematic-deck/media/demo.mp4"><img src="docs/media/demo-poster.jpg" alt="播放 50 秒示範影片：實際操作範例簡報，一幕一幕往下點，有聲音" width="100%"></a>
+https://github.com/user-attachments/assets/2961530e-6432-47b1-8b78-4c6025213dfe
 
-<sub>▶ <a href="https://romanticamaj.github.io/cinematic-deck/media/demo.mp4"><b>50 秒示範影片（有聲音）</b></a>：實際點過範例簡報，劇情場景、手機投影片回顧、大綱選單，到片尾。</sub>
+<sub>50 秒示範影片（有聲音）：實際點過範例簡報，劇情場景、手機投影片回顧、大綱選單，到片尾。播不出來的話<a href="https://romanticamaj.github.io/cinematic-deck/media/demo.mp4">直接開影片</a>。</sub>
 
 </div>
 

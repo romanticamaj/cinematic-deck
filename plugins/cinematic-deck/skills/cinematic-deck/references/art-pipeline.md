@@ -1,0 +1,42 @@
+# Phase 3 — Art pipeline
+
+Characters, key art and reference images are painted by an image model; geometry, props and the companion are
+built in code. Keep prompts next to their output in `art-src/<group>/prompt.md`.
+
+## Characters (cut-out standees)
+
+1. Write one style anchor and reuse it verbatim in every prompt (material, palette, line quality, lighting).
+2. Ask for: full body, one pose per image (front / side / pointing / sitting / holding a camera…), the character
+   centred, **pure #00FF00 background, no shadow on the ground, no props touching the frame edge**.
+3. Generate with your model. Codex CLI (stdin must be closed):
+   ```bash
+   codex exec --skip-git-repo-check --sandbox workspace-write -C . "$(cat art-src/cast/prompt.md)" < /dev/null > codex-log.txt 2>&1
+   ```
+4. Key and register: `python -I tools/keyart.py art-src/cast/*.png` → `deck/assets/<name>.webp` (900 px tall) and
+   regenerates `deck/scenes/lib/cast.js` (aspect ratios). Use in a scene with
+   `standee(W, 'gary_point', { h: 1.7, aspect: CAST.gary_point })`.
+
+If the user supplies a photo of a real person to base a character on: use it only as a reference for the model,
+never commit it; commit only the stylized result.
+
+## Key art (title card)
+
+A single 1920×1080 painting of the whole film's world → `deck/assets/keyart.webp`. Leave the left third calm for the
+title. The loader veils and slowly pushes it.
+
+## POV phone (slides)
+
+Hands holding a landscape phone, **screen pure #FF00FF**, background #00FF00 →
+`python -I tools/pov.py art-src/pov/pov_phone.png` keys it and writes the screen rectangle to `deck/scenes/lib/pov.js`.
+
+## Prop references
+
+For any prop that matters (a station, a boat, a lantern): generate 2–4 reference images into `art-src/ref/<area>/`
+with a `.md` note of what to copy (proportions, silhouette, materials). Build the prop parametrically in
+`deck/scenes/lib/props-<area>.js` and iterate against the reference (see quality-loop). Don't commit downloaded web
+images; use them only to look.
+
+## Budgets
+
+Assets are inlined into one HTML file: WebP, standees ≤ 900 px tall, key art ≤ 1920 px. The demo's whole film is
+≈ 4.4 MB including fonts.

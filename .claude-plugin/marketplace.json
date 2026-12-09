@@ -1,0 +1,23 @@
+{
+  "name": "cinematic-deck",
+  "owner": {
+    "name": "Gary Hsieh",
+    "url": "https://garyhsieh.com"
+  },
+  "metadata": {
+    "description": "Turn any talk, lesson or slide outline into a cinematic, story-driven, real-time 3D film deck (one offline HTML file).",
+    "version": "1.2.0"
+  },
+  "plugins": [
+    {
+      "name": "cinematic-deck",
+      "source": "./plugins/cinematic-deck",
+      "description": "The full production workflow behind 'A Taiwan Blue Magpie': story design, script, Codex art, three.js scenes, phone-slide recaps, review loop, performance budget and shipping.",
+      "version": "1.2.0",
+      "author": { "name": "Gary Hsieh", "url": "https://garyhsieh.com" },
+      "homepage": "https://github.com/romanticamaj/cinematic-deck",
+      "license": "MIT",
+      "keywords": ["presentation", "slides", "three.js", "webgl", "storytelling", "deck", "film"]
+    }
+  ]
+}

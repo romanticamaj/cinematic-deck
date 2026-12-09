@@ -1,79 +1,174 @@
-# 一隻紙做的鳥 · A Paper Bird — 從文字接龍到 AI Agent
+<div align="center">
 
-一部給一般人看的即時 3D 故事短片，紙紮／紙雕風格，走過台灣的山、海、稻田與竹林。
-生態解說員 Gary 和鳥類攝影師 Angela 為了趕出鳥類調查季報，用竹篾和寫滿字的紙紮了一隻台灣藍鵲。牠一開始只會說話；
-兩天的旅程裡，牠一課一課長出能力：從文字接龍、context、工具、MCP／connector、權限、Chat／Cowork／Code，
-到 Agent、Skill 與排程，最後是一群鳥的 multi-agent。全部畫面都是瀏覽器即時算出來的（three.js + GLSL），不連網。
+# 🎬 Cinematic Deck
 
-- ▶ **看電影（自動播放）**：https://romanticamaj.github.io/from-tokens-to-agents/?auto
-- 🎤 **上課模式（按一下走一拍）**：https://romanticamaj.github.io/from-tokens-to-agents/
-- 🗂 第一版（13 個問題卡版本）：https://romanticamaj.github.io/from-tokens-to-agents/v1.html
+**Turn any talk, lesson or slide outline into a cinematic, story-driven 3D film deck —
+one offline HTML file you can present beat by beat or play as a short film.**
 
-建議用有獨立顯卡的電腦、Chrome 或 Edge 全螢幕觀看。
+A Claude Code skill + a ready-to-fork engine. Story design → script → generated art → real-time three.js scenes →
+phone-slide recaps → review loop → performance budget → release.
 
-## 十一場
+[![Release](https://img.shields.io/github/v/release/romanticamaj/cinematic-deck?color=2a47cf)](https://github.com/romanticamaj/cinematic-deck/releases)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#-install-the-skill)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Made with three.js](https://img.shields.io/badge/made%20with-three.js-black)](https://threejs.org)
 
-| # | 地點・時間 | 場 | 核心思想 |
-|---|---|---|---|
-| 1 | 南投・竹山竹林　深夜 | 紙做的鳥 | 它是從大量文字裡學會語言規律的「接字機」 |
-| 2 | 台東・池上稻田　清晨 | 下一段字 | 它挑接起來最像話的下一段，不是去查證 |
-| 3 | 嘉義・八掌溪　上午 | 一艘紙船 | 它只看得到這一輪送進來的內容，船載得下的有限 |
-| 4 | 嘉義・阿里山檜木林　正午 | 給牠一雙手 | 模型只會寫字；工具把字變成動作 |
-| 5 | 嘉義・阿里山林鐵　午後 | 接頭 | MCP 是共同規格，connector 是接好的整合 |
-| 6 | 花蓮・太魯閣峽谷　黃昏 | 鑰匙 | 權限決定它碰得到什麼；讀到的話不等於授權 |
-| 7 | 宜蘭・山腳村落　夜 | 三個工作間 | 同一隻鳥，放進不同工作間，碰得到的範圍不同 |
-| 8 | 台南・七股潟湖　第二天清晨 | 交給牠一個目標 | Agent ＝ 目標＋工具＋迴圈＋驗收 |
-| 9 | 新北・坪林茶園　上午 | 存成做法 | 做對一次寫成 Skill；記憶在外面；排程按時開始 |
-| 10 | 南投・合歡山　午後 | 一群鳥 | 拆得開才分工；要有人把關；鳥越多越花錢 |
-| 11 | 新北・平溪　夜 | 天燈 | 換工具之前，先問四件事 |
+**English** · [繁體中文](README.zh-TW.md)
 
-故事設計與 Codex 審稿紀錄：[`story/STORY.md`](story/STORY.md)、[`story/codex-review.txt`](story/codex-review.txt)。
+[**▶ Watch the showcase film**](https://romanticamaj.github.io/cinematic-deck/?auto) ·
+[**🎤 Present it**](https://romanticamaj.github.io/cinematic-deck/) ·
+[**⬇ Offline HTML**](https://github.com/romanticamaj/cinematic-deck/releases/latest)
 
-## 操作
+<img src="docs/media/title.jpg" alt="Title card of the showcase film" width="100%">
 
-| 鍵 | 作用 |
+</div>
+
+---
+
+## Why
+
+Slides tell. Films show. Cinematic Deck keeps everything a presenter needs from slides — one idea at a time, a
+recap slide, speaker notes, jump-to-section — and wraps it in a short film: a protagonist, a companion that grows one
+ability per scene, real places, a camera that moves. The result is a **single HTML file** (no server, no internet) that
+runs in any modern browser and adapts its quality to the machine it is shown on.
+
+This repo contains:
+
+- **The skill** (`plugins/cinematic-deck/`) — the complete production workflow, so Claude can make one for *your* topic.
+- **The engine and tooling** (`engine/`, `tools/`) — renderer, transitions, procedural audio, presenter UI, loader,
+  build, lint, visual review, performance benchmark.
+- **A showcase film** (`deck/`) — *A Taiwan Blue Magpie: from next-word prediction to AI agents*, an 11-lesson AI
+  course made with this workflow. Fork it, then replace it with yours. ([making-of notes](deck/README.md))
+
+## 📦 Install the skill
+
+In Claude Code:
+
+```text
+/plugin install cinematic-deck --marketplace romanticamaj/cinematic-deck
+```
+
+or in two steps:
+
+```text
+/plugin marketplace add romanticamaj/cinematic-deck
+/plugin install cinematic-deck@cinematic-deck
+```
+
+Then just ask:
+
+> Turn my workshop outline (`talk.md`) into a cinematic deck — 8 scenes, a curious intern and a paper robot that
+> learns one skill per scene, shown on a projector.
+
+The skill scaffolds from this template, writes the story with you, and walks every phase below.
+
+## 🛠 How it works
+
+```mermaid
+flowchart LR
+  A[Your outline] --> B[Story<br/>STORY.md]
+  B --> C[Script<br/>script.js · facts · slides]
+  C --> D[Art<br/>generated cast · key art]
+  D --> E[Scenes<br/>one file per idea]
+  E --> F{Review loop<br/>shoot · compare · fix}
+  F -->|next scene| E
+  F --> G[Teaching layer<br/>phone slides · outline]
+  G --> H[Performance<br/>perf.py budget]
+  H --> I[Ship<br/>Pages · tag · release]
+```
+
+| Phase | What you get | Guide |
+|---|---|---|
+| 0 Setup | Template builds and plays | [setup](plugins/cinematic-deck/skills/cinematic-deck/references/setup.md) |
+| 1 Story | Premise, cast, one idea per scene, hero beats | [story](plugins/cinematic-deck/skills/cinematic-deck/references/story.md) |
+| 2 Script | Every word on screen, lint-checked; cited facts | [script-format](plugins/cinematic-deck/skills/cinematic-deck/references/script-format.md) |
+| 3 Art | Characters, key art, prop references (green-screen → WebP) | [art-pipeline](plugins/cinematic-deck/skills/cinematic-deck/references/art-pipeline.md) |
+| 4 Scenes | three.js dioramas, camera per beat, shared overlay | [scene-cookbook](plugins/cinematic-deck/skills/cinematic-deck/references/scene-cookbook.md) |
+| 5 Review | Screenshots, contact sheets, "five biggest differences" loop | [quality-loop](plugins/cinematic-deck/skills/cinematic-deck/references/quality-loop.md) |
+| 6 Teaching layer | Phone-slide recaps, reference links, outline, finale | [scene-cookbook](plugins/cinematic-deck/skills/cinematic-deck/references/scene-cookbook.md#teaching-layer) |
+| 7 Performance | Whole-film CPU/GPU benchmark on strong and weak GPUs | [performance](plugins/cinematic-deck/skills/cinematic-deck/references/performance.md) |
+| 8 Ship | GitHub Pages, semver tag, release with offline HTML | [ship](plugins/cinematic-deck/skills/cinematic-deck/references/ship.md) |
+
+## ✨ What every deck gets
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/phone-in-hand.jpg" alt="POV: the protagonist lifts a phone"><br><b>Phone-slide recap.</b> Each scene ends in first person: the hero lifts a phone, we push into a plain slide with the key points — drawn at native resolution — then back to the story.</td>
+<td width="50%"><img src="docs/media/phone-slide.jpg" alt="Full-frame recap slide with reference links"><br><b>Cited, clickable references.</b> One official link per vendor under every slide; every number on screen points to a verified source.</td>
+</tr>
+<tr>
+<td><img src="docs/media/outline.jpg" alt="Outline drawer"><br><b>Built for presenting.</b> Outline drawer (title card, every scene, every slide), section shortcuts, speaker notes, holds that wait for you, autoplay for the film version.</td>
+<td><img src="docs/media/finale.jpg" alt="Finale map"><br><b>Bookends.</b> A game-style title card with a loading bird, and a finale that maps every lesson and ends on your link.</td>
+</tr>
+</table>
+
+- **One offline file** — fonts subset to the glyphs you use, assets inlined; ~4–5 MB.
+- **Smooth everywhere** — everything is preloaded behind the title card (parallel shader compile); quality adapts to
+  *measured* GPU cost and lowers only the 3D layer so text stays sharp; the canvas maps 1:1 to device pixels.
+- **Phones** — rotate prompt, tap / swipe, safe areas.
+- **Quality tooling** — `npm run lint` (story rules), `npm run verify` (every beat, errors, requests),
+  `tools/perf.py` (whole-film frame budget), `shot.py` / `sheet.py` (visual review).
+
+## 🐦 Showcase: *A Taiwan Blue Magpie*
+
+An ecology guide and a bird photographer build a paper Taiwan blue magpie to finish a bird-survey report. Over two days
+across Taiwan it grows — words, context, tools, MCP, permissions, rooms to work in, a goal, a habit, a flock — one
+lesson per scene. (Traditional Chinese.)
+
+<table>
+<tr>
+<td><img src="docs/media/scene-workshop.jpg" alt="Scene 1 — the paper bird"></td>
+<td><img src="docs/media/scene-lagoon.jpg" alt="Scene 8 — give it a goal"></td>
+</tr>
+<tr>
+<td><img src="docs/media/scene-ridge.jpg" alt="Scene 10 — a flock"></td>
+<td><img src="docs/media/scene-lanterns.jpg" alt="Scene 11 — four questions on sky lanterns"></td>
+</tr>
+</table>
+
+Measured with `tools/perf.py` over the whole film: RTX 5070 Ti — p95 8.6 ms, worst frame 22.7 ms; a 2-CU integrated
+GPU (worst case) — p95 16.2 ms, 4 % of frames over budget.
+
+## ⌨️ Presenting
+
+| Key | Action |
 |---|---|
-| → / 空白鍵 / 點一下 | 下一拍 |
-| ← | 上一拍 |
-| A | 自動播放開／關（自動播放時顯示字幕） |
-| M | 靜音 |
-| N / P | 講者備註 ／ 另開備註視窗 |
-| O | 全部場景總覽 |
-| B 或 . | 黑屏 |
-| F | 全螢幕 |
-| ? | 說明 |
+| → / Space / click · ← | next / previous beat |
+| Shift + ← → · `[` `]` | previous / next scene |
+| 1–9, 0 · S · T / ☰ | jump to scene · this scene's slide · outline |
+| A · M · N / P · F · H | autoplay · sound · notes / notes window · fullscreen · help |
 
-網址加 `#river` 或 `#river-3` 可以直接跳到某一場、某一拍。旁白字幕一直顯示在下方黑邊。
+URL: `?auto` film · `?fast` start before preload finishes · `#river-3` deep link · `?prof` frame log.
 
-## 文字從哪裡來
+## 🧰 Use it without Claude
 
-- 全片的台詞、字幕、講者備註都在 [`deck/script.js`](deck/script.js)，改字只改這一個檔。
-- 畫面上出現的每個數字或事實，都指向 [`deck/facts.js`](deck/facts.js) 的出處（[garyhsieh.com](https://www.garyhsieh.com) 部落格與 AI 概念實驗室）。
-- 角色 Gary 與 Angela 的紙紮造型由 Codex 生成（`art-src/cast/`），`python -I tools/keyart.py art-src/cast/*.png` 去背後嵌入。
-- 藍鵲是程式生成的參數化模型（`deck/scenes/lib/paper.js` 的 `MAGPIE`）：比例、配色、羽片數、尾羽長度、燈籠腹的亮度都是一個數字，`magpie(W, { tail: { len: 1.8 } })` 就能改。外形以 Codex 畫的設定圖（`art-src/bird2/magpie_sheet.png`）為參考，逐輪「找出五個最大差異 → 修 → 重拍」對齊；`deck-dev-bird/` 是只有鳥的實驗台（含拆層除錯視角）。
-- 場景小物件（天燈、十分老街、船、瀑布、車站、蚵寮、茶屋……）同樣用「Codex 參考圖 → 道具實驗台 → 五大差異迴圈」打磨，參數化建在 `deck/scenes/lib/props-*.js`；參考圖與 prompt 在 `art-src/ref/<區域>/`。
-- 開場是靜態的「遊戲標題畫面」：Codex 畫的全台紙紮全景（`deck/assets/keyart.webp`，參考 `art-src/ref/title/`）、電影字體標題、讀取中引信；讀完按任意鍵或點擊開始（同時開聲音），`?auto` 會自己開始，`?title` 停在標題畫面（拍海報用）。標題文字在 `deck/deck.json` 的 `card`。
-- 每一課結束都有一拍「手機投影片」：主角視角拿起手機（Codex 畫的剪紙雙手，`art-src/pov/` → `tools/pov.py` → `deck/assets/pov_phone.webp`），推進到螢幕滿版看一張傳統投影片（這一課的重點，逐點出現），再拉出、放下手機回到故事。內容在 `deck/script.js` 的 `SLIDES`，畫法在 `deck/scenes/lib/phone.js`（疊在場景最後一格上，不動場景鏡頭與轉場）。
-- 投影片下方「參考資料」：OpenAI／Claude／Gemini／Copilot 各一個官方連結（`deck/script.js` 的 `REFS`），圖示是自繪的簡化標誌，投影片滿版時才可點擊、開新分頁。
-- 載入：片頭會把十二場全部準備好才出現「點擊開始」（建場景、平行編譯著色器、上傳貼圖、每拍先畫一次），播放時只剩渲染；等待時一隻小藍鵲沿著進度線飛（純 CSS transform，由瀏覽器合成執行緒動畫，不搶預載）。想要一秒就開始、其餘邊播邊準備，網址加 `?fast`。
-- 3D 場景緩衝區固定配置成全尺寸，降畫質只縮小繪製範圍（viewport），換等級、轉場降解析度都不重新配置記憶體；相鄰場景的緩衝區在抵達後 0.4 秒才取回，不在轉場當下。
-- 效能量測：`python -I tools/perf.py docs/index.html --profile gpu|igpu|cpu4` 自動播完整部片，每一格記 CPU 時間與 GPU 時間（timer query，不受螢幕更新率／遠端桌面影響），輸出各課 p50/p95/p99、超過 16.7 ms 的格數與主執行緒長任務。`?prof` 開啟逐格紀錄、`?prof=parts` 拆場景繪製／後製、`?fixq` 鎖全解析度、`?lv=N` 指定品質等級、`?speed=N` 加速播放、`?msaa=N` 覆寫多重取樣。
-- 自適應畫質：依實測每格成本（GPU timer）調整，先降 3D 場景的解析度（字幕、投影片、文字維持清晰），不夠才全部降；轉場（同時畫兩場）時若算起來會超時，暫時再降一點、轉完復原；裝置收斂的等級會記在 localStorage，下次直接從那裡開始。
-- 上課跳轉：右上角 ☰（或按 T）從右側滑出目錄，每一課與每一課的投影片都能點擊跳轉；快捷鍵 Shift+←/→ 或 `[` `]` 上一段／下一段、1–9／0 跳到第 N 段、S 跳到本課投影片、H 看全部快捷鍵。手動模式下投影片會停在滿版，按下一步才離開；自動播放才會播完拉出、放下手機。
-- 手機：偵測到觸控裝置且直式時，先出現「請把手機橫過來」的旋轉指引（可選擇仍要直式觀看）；第一次輕點會嘗試全螢幕並鎖定橫向（Android 有效，iOS 不支援時安靜略過）。輕點＝下一步、左右滑＝上一步／下一步，長按不會誤觸返回；手機上渲染解析度上限較低、字幕放大一級，並避開瀏海與 Home 條。
-- 目錄第一列是「片頭」，可回到片頭卡；聲音開關在右上角、☰ 左邊。
-- 片尾（`deck/scenes/finale.js`）：比照片頭的主視覺＋片名，右側十一課一張地圖，最後是 garyhsieh.com（可點擊）。
-- 右下角的推進提示是底部黑邊裡的「場記板」：幕數 · 每拍刻度 ·「繼續」細線箭頭；自動播放時箭頭線會像引信一樣填滿倒數。
-- `npm run lint` 檢查每一場的節奏和字數規則；`npm test` 跑單元測試。
+```bash
+npx degit romanticamaj/cinematic-deck my-talk && cd my-talk
+# fonts → fonts-src/ then: python -I engine/tools/make-fonts.py
+npm run build && npm test && npm run lint && npm run verify
+```
 
-## 自己建置
+Requirements: Node 20+, Python 3.10+ (`pip install fonttools brotli playwright pillow numpy`,
+`python -m playwright install chromium`). Then follow the phase guides above.
 
-需要 Node 20+、Python 3.10+（`pip install fonttools brotli playwright pillow`，再 `playwright install chromium`）。
+<details>
+<summary>Repository layout</summary>
 
-1. 字型：把 Noto Sans TC、Noto Serif TC、JetBrains Mono 的可變字型放進 `fonts-src/`，執行 `python -I engine/tools/make-fonts.py`（細節見檔頭）。
-2. `npm run build` → 產生單一檔案 `docs/index.html`。
-3. `npm run verify` → 逐場逐拍截圖、檢查錯誤、網路請求和影格時間，輸出在 `verify-out/`。
+```text
+.claude-plugin/marketplace.json     marketplace manifest (this repo is installable)
+plugins/cinematic-deck/             the skill: SKILL.md + references/
+engine/                             renderer, transitions, audio, presenter UI, loader (fork of 3D Showdeck)
+tools/                              build · lint · verify · perf · keyart · pov · sheet
+deck/                               the showcase film: script.js, facts.js, scenes/, assets/
+story/                              story design + model review of the showcase
+art-src/                            prompts and generated art sources
+docs/                               the built film (GitHub Pages) + README media
+```
+</details>
 
-## 致謝
+## 🙏 Credits
 
-引擎改寫自 [3D Showdeck](https://github.com/dr-jun/3d-showdeck)（MIT）。授權細節見 [NOTICE.md](NOTICE.md)。
+Engine adapted from [3D Showdeck](https://github.com/dr-jun/3d-showdeck) (MIT) · [three.js](https://threejs.org) (MIT) ·
+Noto Sans/Serif TC, JetBrains Mono (OFL). Details in [NOTICE.md](NOTICE.md).
+
+Made by [Gary Hsieh](https://garyhsieh.com) · [MIT](LICENSE)

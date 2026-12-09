@@ -5,9 +5,9 @@
 兩天的旅程裡，牠一課一課長出能力：從文字接龍、context、工具、MCP／connector、權限、Chat／Cowork／Code，
 到 Agent、Skill 與排程，最後是一群鳥的 multi-agent。全部畫面都是瀏覽器即時算出來的（three.js + GLSL），不連網。
 
-- ▶ **看電影（自動播放）**：https://romanticamaj.github.io/cinematic-deck/?auto
-- 🎤 **上課模式（按一下走一拍）**：https://romanticamaj.github.io/cinematic-deck/
-- 🗂 第一版（13 個問題卡版本）：https://romanticamaj.github.io/cinematic-deck/v1.html
+- **看電影（自動播放）**：https://romanticamaj.github.io/cinematic-deck/?auto
+- **上課模式（按一下走一拍）**：https://romanticamaj.github.io/cinematic-deck/
+- 第一版（13 個問題卡版本）：https://romanticamaj.github.io/cinematic-deck/v1.html
 
 建議用有獨立顯卡的電腦、Chrome 或 Edge 全螢幕觀看。
 
@@ -31,7 +31,7 @@
 
 ## 操作
 
-快捷鍵與上課操作見主 README 的「上課操作」（[繁中](../README.zh-TW.md#️-上課操作)・[English](../README.md#️-presenting)）：☰／T 目錄、S 本課投影片、K 暫停、Shift+←/→ 換場、1–9 跳場、A 自動播放。
+快捷鍵與上課操作見主 README 的「上課操作」（[繁中](../README.zh-TW.md#上課操作)・[English](../README.md#presenting)）：☰／T 目錄、S 本課投影片、K 暫停、Shift+←/→ 換場、1–9 跳場、A 自動播放。
 
 ## 文字從哪裡來
 

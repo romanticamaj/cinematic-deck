@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎬 Cinematic Deck
+# Cinematic Deck
 
 **把任何演講、課程或投影片大綱，做成有故事、有電影感的即時 3D「電影簡報」——
 一個離線 HTML 檔，上課時一拍一拍講，也能當短片自動播放。**
@@ -9,15 +9,15 @@
 手機投影片重點 → 審圖迴圈 → 效能預算 → 發布。
 
 [![Release](https://img.shields.io/github/v/release/romanticamaj/cinematic-deck?color=2a47cf)](https://github.com/romanticamaj/cinematic-deck/releases)
-[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#-安裝-skill)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#安裝-skill)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Made with three.js](https://img.shields.io/badge/made%20with-three.js-black)](https://threejs.org)
 
 [English](README.md) · **繁體中文**
 
-[**▶ 看範例短片**](https://romanticamaj.github.io/cinematic-deck/?auto) ·
-[**🎤 上課模式**](https://romanticamaj.github.io/cinematic-deck/) ·
-[**⬇ 離線 HTML**](https://github.com/romanticamaj/cinematic-deck/releases/latest)
+[**看範例短片**](https://romanticamaj.github.io/cinematic-deck/?auto) ·
+[**上課模式**](https://romanticamaj.github.io/cinematic-deck/) ·
+[**離線 HTML**](https://github.com/romanticamaj/cinematic-deck/releases/latest)
 
 <img src="docs/media/title.jpg" alt="範例短片的片頭" width="100%">
 
@@ -38,7 +38,7 @@
 - **範例短片**（`deck/`）——《一隻台灣藍鵲：從文字接龍，到會做事的 AI 代理人》，用這套流程做的十一課 AI 課程。
   先 fork，再換成你的內容。（[製作筆記](deck/README.md)）
 
-## 📦 安裝 skill
+## 安裝 skill
 
 在 Claude Code 裡：
 
@@ -59,7 +59,7 @@
 
 skill 會從這個範本開專案，先跟你一起寫故事，再一步步走完下面每個階段。
 
-## 🛠 製作流程
+## 製作流程
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ flowchart LR
 | 7 效能 | 強弱兩種 GPU 上整部片的 CPU／GPU 量測 | [performance](plugins/cinematic-deck/skills/cinematic-deck/references/performance.md) |
 | 8 發布 | GitHub Pages、版本 tag、附離線 HTML 的 release | [ship](plugins/cinematic-deck/skills/cinematic-deck/references/ship.md) |
 
-## ✨ 每一部都有
+## 每一部都有
 
 <table>
 <tr>
@@ -104,7 +104,7 @@ flowchart LR
 - **手機**——直式時提示橫放、輕點／滑動、避開瀏海。
 - **品質工具**——`npm run lint`（故事規則）、`npm run verify`（每一拍、錯誤、網路請求）、`tools/perf.py`（整部片的畫格預算）、`shot.py`／`sheet.py`（審圖）。
 
-## 🐦 範例：《一隻台灣藍鵲》
+## 範例：《一隻台灣藍鵲》
 
 生態解說員 Gary 和鳥類攝影師 Angela 為了趕出鳥類調查季報，用竹篾和寫滿字的紙紮了一隻台灣藍鵲。
 兩天走過台灣的山海，牠一課一課長出能力：文字接龍、上下文、工具、MCP、權限、三個工作間、目標、做法、一群鳥。
@@ -136,7 +136,7 @@ flowchart LR
 
 `tools/perf.py` 整部片量測：RTX 5070 Ti p95 8.6 ms、最慢一格 22.7 ms；2 核心內顯（最差情境）p95 16.2 ms、超時 4%。
 
-## ⌨️ 上課操作
+## 上課操作
 
 | 鍵 | 作用 |
 |---|---|
@@ -148,7 +148,7 @@ flowchart LR
 
 網址：`?auto` 短片模式 · `?fast` 不等預載完就開始 · `#river-3` 直接跳到某場某拍 · `?prof` 逐格效能紀錄。
 
-## 🧰 不用 Claude 也能用
+## 不用 Claude 也能用
 
 ```bash
 npx degit romanticamaj/cinematic-deck my-talk && cd my-talk
@@ -177,7 +177,7 @@ docs/                               建置好的短片（GitHub Pages）與 READ
 ```
 </details>
 
-## 🙏 致謝
+## 致謝
 
 引擎改寫自 [3D Showdeck](https://github.com/dr-jun/3d-showdeck)（MIT）· [three.js](https://threejs.org)（MIT）·
 Noto Sans／Serif TC、JetBrains Mono（OFL）。詳見 [NOTICE.md](NOTICE.md)。

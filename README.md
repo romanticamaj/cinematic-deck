@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎬 Cinematic Deck
+# Cinematic Deck
 
 **Turn any talk, lesson or slide outline into a cinematic, story-driven 3D film deck —
 one offline HTML file you can present beat by beat or play as a short film.**
@@ -9,15 +9,15 @@ A Claude Code skill + a ready-to-fork engine. Story design → script → genera
 phone-slide recaps → review loop → performance budget → release.
 
 [![Release](https://img.shields.io/github/v/release/romanticamaj/cinematic-deck?color=2a47cf)](https://github.com/romanticamaj/cinematic-deck/releases)
-[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#-install-the-skill)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#install-the-skill)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Made with three.js](https://img.shields.io/badge/made%20with-three.js-black)](https://threejs.org)
 
 **English** · [繁體中文](README.zh-TW.md)
 
-[**▶ Watch the showcase film**](https://romanticamaj.github.io/cinematic-deck/?auto) ·
-[**🎤 Present it**](https://romanticamaj.github.io/cinematic-deck/) ·
-[**⬇ Offline HTML**](https://github.com/romanticamaj/cinematic-deck/releases/latest)
+[**Watch the showcase film**](https://romanticamaj.github.io/cinematic-deck/?auto) ·
+[**Present it**](https://romanticamaj.github.io/cinematic-deck/) ·
+[**Offline HTML**](https://github.com/romanticamaj/cinematic-deck/releases/latest)
 
 <img src="docs/media/title.jpg" alt="Title card of the showcase film" width="100%">
 
@@ -40,7 +40,7 @@ This repo contains:
 - **A showcase film** (`deck/`) — *A Taiwan Blue Magpie: from next-word prediction to AI agents*, an 11-lesson AI
   course made with this workflow. Fork it, then replace it with yours. ([making-of notes](deck/README.md))
 
-## 📦 Install the skill
+## Install the skill
 
 In Claude Code:
 
@@ -62,7 +62,7 @@ Then just ask:
 
 The skill scaffolds from this template, writes the story with you, and walks every phase below.
 
-## 🛠 How it works
+## How it works
 
 ```mermaid
 flowchart LR
@@ -89,7 +89,7 @@ flowchart LR
 | 7 Performance | Whole-film CPU/GPU benchmark on strong and weak GPUs | [performance](plugins/cinematic-deck/skills/cinematic-deck/references/performance.md) |
 | 8 Ship | GitHub Pages, semver tag, release with offline HTML | [ship](plugins/cinematic-deck/skills/cinematic-deck/references/ship.md) |
 
-## ✨ What every deck gets
+## What every deck gets
 
 <table>
 <tr>
@@ -109,7 +109,7 @@ flowchart LR
 - **Quality tooling** — `npm run lint` (story rules), `npm run verify` (every beat, errors, requests),
   `tools/perf.py` (whole-film frame budget), `shot.py` / `sheet.py` (visual review).
 
-## 🐦 Showcase: *A Taiwan Blue Magpie*
+## Showcase: *A Taiwan Blue Magpie*
 
 An ecology guide and a bird photographer build a paper Taiwan blue magpie to finish a bird-survey report. Over two days
 across Taiwan it grows — words, context, tools, MCP, permissions, rooms to work in, a goal, a habit, a flock — one
@@ -129,7 +129,7 @@ lesson per scene. (Traditional Chinese.)
 Measured with `tools/perf.py` over the whole film: RTX 5070 Ti — p95 8.6 ms, worst frame 22.7 ms; a 2-CU integrated
 GPU (worst case) — p95 16.2 ms, 4 % of frames over budget.
 
-## ⌨️ Presenting
+## Presenting
 
 | Key | Action |
 |---|---|
@@ -141,7 +141,7 @@ GPU (worst case) — p95 16.2 ms, 4 % of frames over budget.
 
 URL: `?auto` film · `?fast` start before preload finishes · `#river-3` deep link · `?prof` frame log.
 
-## 🧰 Use it without Claude
+## Use it without Claude
 
 ```bash
 npx degit romanticamaj/cinematic-deck my-talk && cd my-talk
@@ -170,7 +170,7 @@ docs/                               the built film (GitHub Pages) + README media
 ```
 </details>
 
-## 🙏 Credits
+## Credits
 
 Engine adapted from [3D Showdeck](https://github.com/dr-jun/3d-showdeck) (MIT) · [three.js](https://threejs.org) (MIT) ·
 Noto Sans/Serif TC, JetBrains Mono (OFL). Details in [NOTICE.md](NOTICE.md).

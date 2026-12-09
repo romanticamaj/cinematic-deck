@@ -1,0 +1,153 @@
+{
+ "level": {
+  "amb": 0.3,
+  "sfx": 0.5
+ },
+ "scenes": {
+  "workshop": {
+   "amb": "amb-workshop",
+   "pool": [
+    "sfx-workshop-owl",
+    "sfx-workshop-bamboo",
+    "sfx-workshop-paper"
+   ],
+   "every": [
+    8,
+    20
+   ],
+   "gain": [
+    0.5,
+    0.9
+   ]
+  },
+  "paddy": {
+   "amb": "amb-paddy",
+   "pool": [
+    "sfx-paddy-egret",
+    "sfx-paddy-sparrow"
+   ],
+   "every": [
+    8,
+    20
+   ],
+   "gain": [
+    0.5,
+    0.9
+   ]
+  },
+  "river": {
+   "amb": "amb-river"
+  },
+  "forest": {
+   "amb": "amb-forest",
+   "pool": [
+    "sfx-forest-woodpecker"
+   ],
+   "every": [
+    10,
+    24
+   ],
+   "gain": [
+    0.5,
+    0.9
+   ]
+  },
+  "rail": {
+   "amb": "amb-rail",
+   "pool": [
+    "sfx-rail-whistle"
+   ],
+   "every": [
+    14,
+    28
+   ],
+   "gain": [
+    0.4,
+    0.7
+   ]
+  },
+  "gorge": {
+   "amb": "amb-gorge",
+   "pool": [
+    "sfx-gorge-rockfall"
+   ],
+   "every": [
+    12,
+    26
+   ],
+   "gain": [
+    0.4,
+    0.8
+   ]
+  },
+  "houses": {
+   "amb": "amb-houses",
+   "pool": [
+    "sfx-houses-hammer",
+    "sfx-houses-kettle",
+    "sfx-houses-dog"
+   ],
+   "every": [
+    8,
+    20
+   ],
+   "gain": [
+    0.4,
+    0.8
+   ]
+  },
+  "lagoon": {
+   "amb": "amb-lagoon",
+   "pool": [
+    "sfx-lagoon-gull"
+   ],
+   "every": [
+    10,
+    24
+   ],
+   "gain": [
+    0.4,
+    0.8
+   ]
+  },
+  "tea": {
+   "amb": "amb-tea",
+   "pool": [
+    "sfx-tea-bird"
+   ],
+   "every": [
+    8,
+    20
+   ],
+   "gain": [
+    0.5,
+    0.9
+   ]
+  },
+  "ridge": {
+   "amb": "amb-ridge",
+   "pool": [
+    "sfx-ridge-flock"
+   ],
+   "every": [
+    10,
+    24
+   ],
+   "gain": [
+    0.5,
+    0.9
+   ]
+  },
+  "lanterns": {
+   "amb": "amb-lanterns"
+  },
+  "finale": {
+   "amb": "amb-finale"
+  }
+ },
+ "cues": {
+  "workshop:2": "sfx-workshop-magpie",
+  "finale:1": "sfx-finale-magpie",
+  "lanterns:2": "sfx-lanterns-whoosh"
+ }
+}

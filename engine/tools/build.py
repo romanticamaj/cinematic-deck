@@ -65,6 +65,14 @@ for f in (sorted(ASSET_DIR.rglob('*')) if ASSET_DIR.exists() else []):
     key = f.relative_to(ASSET_DIR).as_posix().rsplit('.', 1)[0]
     assets[key] = 'data:' + MIME[f.suffix.lower()] + ';base64,' + base64.b64encode(f.read_bytes()).decode()
 fonts_js += 'window.__ASSETS={' + ','.join(f'"{k}":"{v}"' for k, v in assets.items()) + '};'
+# recorded music: deck/audio/*.ogg → window.__AUDIO = {key: base64}. Its own <script> AFTER the film's code, so the
+# loader shows before the browser parses ~9 MB of base64; the audio engine reads it lazily (after the first click).
+AUDIO_DIR = DECK / 'audio'
+skip = set((meta.get('music') or {}).get('exclude', []))   # e.g. a title-card loop: nothing can play before the first click
+audio = {f.stem: base64.b64encode(f.read_bytes()).decode() for f in (sorted(AUDIO_DIR.glob('*.ogg')) if AUDIO_DIR.exists() else []) if f.stem not in skip}
+audio_js = 'window.__AUDIO={' + ','.join(f'"{k}":"{v}"' for k, v in audio.items()) + '};' if audio else ''
+# deck/audio/sfx.json: ambience beds + one-shot pools + fixed cues (see engine/src/audio/ambience.js)
+if (AUDIO_DIR / 'sfx.json').exists(): audio_js += 'window.__SFX=' + json.dumps(json.loads((AUDIO_DIR / 'sfx.json').read_text(encoding='utf-8')), ensure_ascii=False) + ';'
 
 
 (DECK / 'build').mkdir(exist_ok=True)
@@ -283,6 +291,7 @@ html = f"""<!doctype html>
 {lic}
 Fonts: Noto Sans TC, Noto Serif TC, JetBrains Mono — SIL Open Font License 1.1 (https://openfontlicense.org) */
 {js}</script>
+<script>{audio_js}</script>
 </body>
 </html>
 """
@@ -291,4 +300,4 @@ out = DECK / 'build' / name
 out.write_text(html, encoding='utf-8')
 out_js.unlink()
 ext = re.findall(r'(?:src|href)\s*=\s*["\'](?!data:|#|blob:)([^"\']+)', html)
-print(f'{out}  {out.stat().st_size/1e6:.2f} MB  assets={len(assets)}  glyphs={len(text)}  fonts={sum(len(v) for v in fonts.values())/1e6:.2f} MB  ext-refs={ext[:5]}')
+print(f'{out}  {out.stat().st_size/1e6:.2f} MB  assets={len(assets)}  audio={len(audio)}  glyphs={len(text)}  fonts={sum(len(v) for v in fonts.values())/1e6:.2f} MB  ext-refs={ext[:5]}')

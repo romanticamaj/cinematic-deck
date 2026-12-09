@@ -1,6 +1,8 @@
 // Procedural score and sound effects for the Vision 2030 deck. No audio files: every sound is synthesized by bank.js.
 import { createBank, PADF, R0, INSTR, HIT_VARIANTS } from './bank.js';
 import { rng, seedOf, clamp, TAU } from './dsp.js';
+import { musicPlan, b64ToBuffer, loopEndFor } from './music.js';
+import { sfxPlan, pickNext, nextDelay } from './ambience.js';
 
 // ---- just-intonation harmony in one key (D)
 const CH = {
@@ -301,7 +303,86 @@ export function createAudio(opts = {}) {
     st.E.master.gain.value = st.muted ? 0 : 1; st.E.wire();
     return st.E;
   };
+  // ---- recorded music (deck/audio/*.ogg, inlined by build.py). A scene with a loop plays it instead of its synth bed;
+  // until the loop is decoded the synth bed plays and then crossfades into it. Only the current scene, its neighbours and
+  // the current scene's stingers stay decoded (a 48 s stereo loop is ~18 MB of PCM), so memory stays flat on phones.
+  const MUS = { plan: null, buf: {}, busy: {}, order: opts.scenes || Object.keys(opts.beats || {}) };
+  const files = () => { try { return opts.files ? opts.files() : null; } catch (e) { return null; } };
+  const EMPTY = { loops: {}, stingers: {}, level: 0 };
+  const plan = () => { if (MUS.plan) return MUS.plan; const f = files(); if (!f) return EMPTY; return (MUS.plan = musicPlan(f, MUS.order, opts.musicCfg)); };
+  // ---- ambience (deck/audio/sfx.json → window.__SFX): one bed per scene that crossfades on EVERY scene change (even when
+  // the music is shared), plus real-world one-shots drawn at random intervals and fixed cues on 'scene:beat'.
+  const EMPTY_SFX = { scenes: {}, cues: {}, level: { amb: 0, sfx: 0 } };
+  const sfx = () => { if (MUS.sfx) return MUS.sfx; const f = files(); if (!f) return EMPTY_SFX; let c = null; try { c = opts.sfx ? opts.sfx() : null; } catch (e) { /* none */ } return (MUS.sfx = sfxPlan(c, f)); };
+  const sc = (id) => sfx().scenes[id] || null;
+  const ambOf = (id) => (sc(id) || {}).amb || null;
+  const want = () => {
+    const P = plan(), A = sfx(), i = MUS.order.indexOf(st.scene), ks = new Set();
+    for (const j of [i, i + 1, i - 1]) { const id = MUS.order[j]; if (id && P.loops[id]) ks.add(P.loops[id]); if (id && ambOf(id)) ks.add(ambOf(id)); }
+    for (const at in P.stingers) if (at.split(':')[0] === st.scene) ks.add(P.stingers[at]);
+    for (const k of (sc(st.scene) || { pool: [] }).pool) ks.add(k);
+    for (const at in A.cues) if (at.split(':')[0] === st.scene) ks.add(A.cues[at]);
+    return ks;
+  };
+  const bus = (name, lvl) => { const E = st.E; if (!E[name]) { E[name] = E.ctx.createGain(); E[name].gain.value = lvl; E[name].connect(E.master); } return E[name]; };
+  const ambBus = () => bus('ambBus', sfx().level.amb), sfxBus = () => bus('sfxBus', sfx().level.sfx);
+  const slideNow = () => opts.slideBeat && opts.slideBeat[st.scene] === st.beat;
+  const duckAmb = () => { const E = st.E; if (!E || !E.ambBus) return; const g = E.ambBus.gain; E.hold(g, E.now); g.setTargetAtTime(sfx().level.amb * (slideNow() ? 0.5 : 1), E.now, 0.6); };
+  const swapAmb = (fade) => {
+    const E = st.E, k = ambOf(st.playing); if (!E || (st.amb && st.amb.key === k)) return;
+    const old = st.amb; st.amb = null;
+    if (old) { E.hold(old.g.gain, E.now); old.g.gain.linearRampToValueAtTime(0, E.now + fade); try { old.src.stop(E.now + fade + 0.1); } catch (e) { /* ignore */ } old.src.onended = () => { try { old.src.disconnect(); old.g.disconnect(); } catch (e) { /* ignore */ } }; }
+    const s0 = sc(st.playing); MUS.sfxNext = E.now + (s0 ? nextDelay([3, s0.every[0]]) : 0);
+    const b = k && MUS.buf[k]; if (!b) return;
+    const t = E.now, src = E.ctx.createBufferSource(), g = E.ctx.createGain();
+    src.buffer = b; src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(b.duration, loopEndFor(b.duration));
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + Math.max(0.05, fade));
+    src.connect(g); g.connect(ambBus()); src.start(t, Math.random() * b.duration * 0.5); // random start: revisits don't sound identical
+    st.amb = { key: k, src, g }; duckAmb();
+  };
+  const oneShots = (now) => {
+    const s0 = sc(st.playing); if (!s0 || !s0.pool.length || now < (MUS.sfxNext || 0)) return; // not gated on quiet: that flag mutes scenes being pre-rendered, not the live one
+    if (slideNow() || st.clock < (st.trUntil || 0)) { MUS.sfxNext = now + 2; return; } // the presenter is talking / a cut is running
+    const k = pickNext(s0.pool.filter((x) => MUS.buf[x]), MUS.sfxLast); MUS.sfxNext = now + nextDelay(s0.every);
+    if (!k) return; MUS.sfxLast = k;
+    st.E.play(MUS.buf[k], now, { dest: sfxBus(), g: s0.gain[0] + (s0.gain[1] - s0.gain[0]) * Math.random(), pan: (Math.random() * 2 - 1) * 0.5 });
+  };
+  const musBus = () => bus('musBus', plan().level);
+  const startMusic = (key, fade) => {
+    const E = st.E, b = MUS.buf[key]; if (!E || !b) return;
+    const ctx = E.ctx, t = ctx.currentTime, src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = b; src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(b.duration, loopEndFor(b.duration));
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + Math.max(0.05, fade));
+    src.connect(g); g.connect(musBus()); src.start(t);
+    st.mus = { key, src, g };
+  };
+  const stopMusic = (fade) => {
+    const m = st.mus; if (!m) return; st.mus = null;
+    const t = st.E.now; st.E.hold(m.g.gain, t); m.g.gain.linearRampToValueAtTime(0, t + Math.max(0.05, fade));
+    try { m.src.stop(t + fade + 0.1); } catch (e) { /* ignore */ }
+    m.src.onended = () => { try { m.src.disconnect(); m.g.disconnect(); } catch (e) { /* ignore */ } };
+  };
+  const arrived = (key) => {
+    if (st.playing && ambOf(st.playing) === key && !(st.amb && st.amb.key === key)) swapAmb(2.5);
+    if (!st.playing || plan().loops[st.playing] !== key || (st.mus && st.mus.key === key)) return;
+    if (st.bed) { st.bed.stop(2.5); st.old.push(st.bed); st.bed = null; }
+    startMusic(key, 2.5);
+  };
+  const load = () => {
+    if (!st.E || st.offline) return; const f = files(); if (!f) return;
+    const ks = want();
+    for (const k of Object.keys(MUS.buf)) if (!ks.has(k) && !(st.mus && st.mus.key === k) && !(st.amb && st.amb.key === k)) delete MUS.buf[k];
+    for (const k of ks) {
+      if (MUS.buf[k] || MUS.busy[k]) continue;
+      MUS.busy[k] = 'loading';
+      const done = (b) => { delete MUS.busy[k]; if (want().has(k)) { MUS.buf[k] = b; arrived(k); } };
+      try { st.ctx.decodeAudioData(b64ToBuffer(f[k]), done, (e) => { MUS.busy[k] = 'failed'; note(e); }); } catch (e) { MUS.busy[k] = 'failed'; note(e); }
+    }
+  };
   const startBed = (fade) => {
+    st.playing = st.scene; load(); swapAmb(Math.max(2, fade));
+    const mk = plan().loops[st.scene];
+    if (mk && MUS.buf[mk]) { startMusic(mk, Math.max(2, fade)); return; }
     const k = (opts.beds && opts.beds[st.scene]) || st.scene; // a scene picks a bed with `bed: '<name>'`
     const E = st.E; if (!E || !st.scene || !BEDS[k]) return;
     st.bed = new Bed(E, k, BEDS[k], st.beat, fade, beats[st.scene] || 4);
@@ -310,11 +391,15 @@ export function createAudio(opts = {}) {
     const E = st.E, p = st.pending && st.pending.to === st.scene && st.clock - st.pending.at < 2 ? st.pending : null, d = p ? p.dur : 0.9;
     st.pending = null;
     if (st.bed) { const old = st.bed; old.stop(Math.max(0.6, d * 0.85)); st.old.push(old); }
+    if (st.mus && plan().loops[st.scene] === st.mus.key) { st.bed = null; st.playing = st.scene; load(); swapAmb(Math.max(2, d * 1.2)); return; } // shared bed: keep playing
+    stopMusic(Math.max(1.5, d * 1.2));
     st.bed = null; startBed(Math.max(1, d * 1.05));
   };
   const tick = () => {
     const E = st.E; if (!E) return; const now = E.now;
     E.wire();
+    if (st.playing && (!st.mus || (ambOf(st.playing) && !st.amb)) && now - (MUS.tried || 0) > 0.5) { MUS.tried = now; load(); } // files can arrive after the scene starts
+    oneShots(now);
     if (st.bed) st.bed.tick(now);
     st.old = st.old.filter((b) => (now > b.end ? (b.free(), false) : true));
     st.tvoices.length = 0;
@@ -349,9 +434,18 @@ export function createAudio(opts = {}) {
     emit: safe((type, d = {}) => {
       if (!running() || !ensure()) return;
       if (type === 'transition') {
-        st.pending = { to: d.to, dur: +d.dur || 1, at: st.clock };
+        st.pending = { to: d.to, dur: +d.dur || 1, at: st.clock }; st.trUntil = st.clock + (+d.dur || 1);
         if (!api.quiet) transitionSound(st.E, d.name, +d.dur || 1, st.tvoices);
-      } else if (type === 'beat') { if (st.bed && d.scene === st.bed.id && typeof d.beat === 'number') st.bed.to(d.beat); }
+      } else if (type === 'beat') {
+        if (st.bed && d.scene === st.bed.id && typeof d.beat === 'number') st.bed.to(d.beat);
+        const sk = plan().stingers[`${d.scene}:${d.beat}`], sb = sk && MUS.buf[sk];
+        if (sb && !api.quiet) {
+          const E = st.E, t = E.now; E.play(sb, t, { dest: musBus(), g: 1 });
+          if (st.mus) { const g = st.mus.g.gain; E.hold(g, t); g.linearRampToValueAtTime(0.45, t + 0.6); g.setValueAtTime(0.45, t + 6); g.linearRampToValueAtTime(1, t + 9); }
+        }
+        const ck = sfx().cues[`${d.scene}:${d.beat}`], cb = ck && MUS.buf[ck];
+        if (cb && !api.quiet) { st.E.play(cb, st.E.now, { dest: sfxBus(), g: 1 }); MUS.sfxNext = Math.max(MUS.sfxNext || 0, st.E.now + 6); }
+      }
       else if (type === 'back') { if (!api.quiet) st.E.hitNow('page', { gain: 0.3, pitch: 0.85, dest: st.E.hitBus }); }
     }),
     hit: safe((name, o = {}) => { if (api.quiet || !running() || !ensure()) return; st.E.hitNow(name, { gain: o.gain ?? 1, pitch: o.pitch ?? 1, pan: o.pan ?? 0 }); }),
@@ -360,12 +454,12 @@ export function createAudio(opts = {}) {
       st.clock += dt || 0; st.dt = dt || 0.016; st.lastUpd = typeof performance !== 'undefined' ? performance.now() : 0;
       if (scene) st.scene = scene;
       if (!running() || !ensure()) { st.beat = beat; return; }
-      if (st.scene && (!st.bed || st.bed.id !== st.scene)) { st.beat = beat; if (st.bed) switchScene(); else startBed(st.started ? 0.9 : 1.5); st.started = true; }
-      else if (beat !== st.beat) { st.beat = beat; st.bed && st.bed.to(beat); }
+      if (st.scene && st.playing !== st.scene) { st.beat = beat; if (st.started) switchScene(); else startBed(1.5); st.started = true; }
+      else if (beat !== st.beat) { st.beat = beat; st.bed && st.bed.to(beat); duckAmb(); }
       tick();
     }),
-    stats: () => ({ state: st.ctx ? st.ctx.state : 'none', running: running(), scene: st.scene, beat: st.beat, bank: bank.stats(), voices: st.bed ? st.bed.list.length : 0, error: st.err ? String(st.err.message || st.err) : null }),
-    _: st,
+    stats: () => ({ state: st.ctx ? st.ctx.state : 'none', running: running(), scene: st.scene, beat: st.beat, bank: bank.stats(), voices: st.bed ? st.bed.list.length : 0, music: st.mus ? st.mus.key : null, amb: st.amb ? st.amb.key : null, sfxLast: MUS.sfxLast || null, decoded: Object.keys(MUS.buf), musicErr: Object.keys(MUS.busy).filter((k) => MUS.busy[k] === 'failed'), busy: { ...MUS.busy }, playing: st.playing, error: st.err ? String(st.err.message || st.err) : null }),
+    _: st, _mus: MUS, _want: () => [...want()],
   };
   return api;
 }

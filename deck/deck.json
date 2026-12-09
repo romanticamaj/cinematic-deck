@@ -44,5 +44,19 @@
       "transitionCostP50": 18,
       "transitionJankPct": 10
     }
+  },
+  "music": {
+    "level": 0.8,
+    "loops": {
+      "river": "paddy",
+      "rail": "forest",
+      "tea": "lagoon"
+    },
+    "stingers": {
+      "lanterns-release": "lanterns:2"
+    },
+    "exclude": [
+      "title"
+    ]
   }
 }

@@ -17,6 +17,22 @@ DECK = pathlib.Path(args[0]).resolve(); ver = args[1]
 dev = '--dev' in sys.argv
 meta = json.loads((DECK / 'deck.json').read_text(encoding='utf-8'))
 DECK_NAME, DECK_TITLE, DECK_LANG = meta['name'], meta.get('title', meta['name']), meta.get('lang', 'en')
+# optional Open Graph / Twitter card (deck.json "og": {url, image, description, site}); image is relative to url
+import html as _html
+def _og_tags():
+    og = meta.get('og') or {}
+    if not og.get('url'): return ''
+    e = lambda v: _html.escape(str(v), quote=True)
+    img = og['url'].rstrip('/') + '/' + og['image'].lstrip('/') if og.get('image') else ''
+    desc = og.get('description', '')
+    t = [f'<meta name="description" content="{e(desc)}">', f'<link rel="canonical" href="{e(og["url"])}">',
+         '<meta property="og:type" content="website">', f'<meta property="og:url" content="{e(og["url"])}">',
+         f'<meta property="og:title" content="{e(DECK_TITLE)}">', f'<meta property="og:description" content="{e(desc)}">',
+         f'<meta property="og:site_name" content="{e(og.get("site", DECK_TITLE))}">', f'<meta property="og:locale" content="{e({"zh-Hant": "zh_TW", "zh-TW": "zh_TW", "zh-Hans": "zh_CN", "zh-CN": "zh_CN", "ko": "ko_KR", "ja": "ja_JP", "en": "en_US"}.get(DECK_LANG, DECK_LANG.replace("-", "_")))}">',
+         '<meta name="twitter:card" content="summary_large_image">', f'<meta name="twitter:title" content="{e(DECK_TITLE)}">', f'<meta name="twitter:description" content="{e(desc)}">']
+    if img: t[5:5] = [f'<meta property="og:image" content="{e(img)}">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">', f'<meta property="og:image:alt" content="{e(DECK_TITLE)}">']; t.append(f'<meta name="twitter:image" content="{e(img)}">')
+    return '\n'.join(t) + '\n'
+OG_TAGS = _og_tags()
 entry = 'src/main_dev.js' if dev else 'src/main.js'
 
 chars = set(chr(c) for c in range(0x20, 0x7F))
@@ -256,6 +272,7 @@ html = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{DECK_TITLE}</title>
+{OG_TAGS}
 <style>{CSS}</style>
 </head>
 <body>

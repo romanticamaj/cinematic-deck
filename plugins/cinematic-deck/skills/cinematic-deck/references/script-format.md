@@ -64,6 +64,8 @@ export const FACTS = { 'F-02': { claim: '…', short: '…', source: 'site · da
 
 `card` drives the title card; `name` names the build files.
 
+Add `"og": { "url": "https://<user>.github.io/<repo>/", "image": "og.jpg", "description": "…", "site": "…" }` for link previews: the build writes Open Graph + Twitter-card tags; put a 1200×630 `og.jpg` (crop of the title card) in `docs/`.
+
 ## Finale
 
 The last SCRIPT entry can be `{ id: 'finale', finale: true, … }` with 2 beats (6 s + a 10 s hero) and no slide; its

@@ -20,9 +20,15 @@ phone-slide recaps → review loop → performance budget → release.
 [**Present it**](https://romanticamaj.github.io/cinematic-deck/) ·
 [**Offline HTML**](https://github.com/romanticamaj/cinematic-deck/releases/latest)
 
+<p>
+<a href="https://romanticamaj.github.io/cinematic-deck/?auto"><img src="docs/media/title.jpg" width="32%" alt="Title card"></a>
+<a href="https://romanticamaj.github.io/cinematic-deck/"><img src="docs/media/outline.jpg" width="32%" alt="Outline drawer over a story scene"></a>
+<a href="https://romanticamaj.github.io/cinematic-deck/"><img src="docs/media/phone-slide.jpg" width="32%" alt="Phone-slide recap"></a>
+</p>
+
 https://github.com/user-attachments/assets/2961530e-6432-47b1-8b78-4c6025213dfe
 
-<sub>50-second demo, with sound — clicking through the showcase deck: story scenes, phone-slide recaps, the outline drawer, and the finale. <a href="https://romanticamaj.github.io/cinematic-deck/media/demo.mp4">Open the video</a> if it doesn’t play here.</sub>
+<sub>50-second demo, with sound — clicking through the showcase deck: story scenes, phone-slide recaps, the outline drawer, and the finale. On a phone, or if it doesn’t play here, <a href="https://romanticamaj.github.io/cinematic-deck/media/demo.mp4"><b>▶ watch it on GitHub Pages</b></a>.</sub>
 
 </div>
 
